@@ -118,7 +118,7 @@ jobs:
       - name: Photograph it in the simulator
         working-directory: products/ios
         continue-on-error: true
-        timeout-minutes: 20
+        timeout-minutes: 25
         env:
           KINDS: ${{ inputs.all_devices && 'duo phone tablet' || 'duo' }}
         run: python3 -B -u ci/screenshots.py build/simulator/Build/Products/Debug-iphonesimulator/Foldfinch.app build/screenshots $KINDS

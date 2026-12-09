@@ -47,7 +47,19 @@ ul, ol { list-style: none; }
   --t-fast: 150ms;
   --t-mid: 260ms;
   --t-big: 380ms;
-  --rail: 60px;
+  /* The safe areas, set by whatever hosts the app. The app always fills the display; these only say where
+     the system draws over it. */
+  --st: 0px;
+  --sr: 0px;
+  --sb: 0px;
+  --sl: 0px;
+  /* Where the system keeps a column for vertical bars, its width; and how far down its clock reaches. */
+  --rail: 0px;
+  --rail-top: 164px;
+  /* The width the system's clock takes at the trailing end of a tall top band. */
+  --cluster: 132px;
+  --edge-l: calc(18px + var(--sl));
+  --edge-r: calc(18px + var(--sr));
   color: var(--label);
   background: var(--bg);
   font-size: calc(16px * var(--ts));
@@ -123,7 +135,13 @@ ul, ol { list-style: none; }
 /* Unfolded, the list already carries the offline note; one is enough. */
 .app[data-layout="regular"] .pane-detail .note-offline { display: none; }
 
-.pane-inner { padding: 18px 18px 40px; min-height: 100%; }
+/* Content keeps clear of the system's own drawing; the surface behind it never stops short of an edge. */
+.pane-inner { padding: calc(var(--st) + 18px) var(--edge-r) calc(var(--sb) + 40px) var(--edge-l); min-height: 100%; }
+/* Beside the column the content comes as close as the buttons in it allow. */
+.app[data-rail="right"] { --edge-r: var(--rail); }
+.app[data-rail="left"] { --edge-l: var(--rail); }
+.app[data-rail][data-layout="regular"] { --rail-top: 118px; }
+.app[data-rail][data-short] { --rail-top: 14px; }
 
 .app[data-layout="compact"][data-view="list"] .pane-list { left: 0; }
 .app[data-layout="compact"][data-view="list"] .pane-detail { left: 100%; visibility: hidden; transition-delay: 0s, 0s, 0s, var(--t-big); }
@@ -136,9 +154,13 @@ ul, ol { list-style: none; }
 /* The fold sits between the panes. Nothing crosses it, so half-folding changes nothing. */
 .app[data-layout="regular"] .pane-detail { box-shadow: -1px 0 0 var(--sep); }
 
-.app[data-bars="vertical"][data-layout="compact"] .pane-inner,
-.app[data-bars="vertical"] .pane-detail .pane-inner { padding-right: calc(var(--rail) + 14px); }
-.app[data-bars="horizontal"] .pane-inner { padding-top: 62px; padding-bottom: 104px; }
+.app[data-bars="horizontal"] .pane-inner { padding-bottom: calc(var(--sb) + 96px); }
+.app[data-bars="horizontal"] .pane-detail .pane-inner { padding-top: calc(var(--st) + 62px); }
+/* A tall top band holds only the system's clock at its trailing end, so the title and the toolbar move into it. */
+.app[data-band] .pane-list .pane-inner { padding-top: 26px; }
+.app[data-band] .pane-detail .pane-inner { padding-top: calc(var(--st) + 6px); }
+.app[data-band] .pane-list .pane-inner > .large-title,
+.app[data-band] .pane-list .pane-inner > .large-title + .foot { margin-right: var(--cluster); }
 
 /* ───────────────────────── Bars: Liquid Glass, controls only ───────────────────────── */
 
@@ -158,9 +180,13 @@ ul, ol { list-style: none; }
 .toolbar, .tabbar { position: absolute; z-index: 5; display: flex; align-items: center; gap: 8px; pointer-events: none; }
 .toolbar > *, .tabbar > * { pointer-events: auto; }
 
-.status { display: grid; justify-items: center; gap: 3px; font-size: 11px; font-weight: 650; letter-spacing: 0.01em; color: var(--label); padding-bottom: 4px; }
-.status svg { width: 15px; height: 15px; }
-.app:not([data-chrome]) .status { display: none; }
+/* A stand-in for the system's clock, drawn only where no system draws one: the board and a desktop preview. */
+.status { position: absolute; z-index: 6; display: none; justify-items: center; align-items: center; gap: 6px; font-size: 15px; font-weight: 650; color: var(--label); pointer-events: none; }
+.status svg { width: 19px; height: 19px; }
+.app[data-status][data-rail]:not([data-short]) .status { display: grid; top: calc(var(--rail-top) - 84px); width: var(--rail); }
+.app[data-status][data-rail="right"] .status { right: 0; }
+.app[data-status][data-rail="left"] .status { left: 0; }
+.app[data-status][data-band] .status { display: flex; top: 30px; right: 28px; }
 
 .tool {
   width: 42px;
@@ -184,17 +210,24 @@ ul, ol { list-style: none; }
 .tab span { font-size: 10px; font-weight: 600; }
 .tab[aria-selected="true"] { color: var(--tint); background: var(--tint-soft); }
 
-.app[data-bars="vertical"] .toolbar { top: 12px; right: 9px; bottom: auto; flex-direction: column; width: 42px; }
-.app[data-bars="vertical"][data-chrome="outer"] .toolbar { top: 58px; }
-.app[data-bars="vertical"] .tabbar { right: 6px; bottom: 12px; flex-direction: column; }
+/* Vertical bars live in the system's column: the toolbar under its clock, the tabs at its foot. */
+.app[data-bars="vertical"] .toolbar { top: var(--rail-top); flex-direction: column; width: 42px; }
+.app[data-rail="right"] .toolbar { right: calc((var(--rail) - 42px) / 2); }
+.app[data-rail="left"] .toolbar { left: calc((var(--rail) - 42px) / 2); }
+.app[data-bars="vertical"] .tabbar { bottom: max(12px, calc(var(--sb) + 8px)); flex-direction: column; }
+.app[data-rail="right"] .tabbar { right: calc((var(--rail) - 48px) / 2); }
+.app[data-rail="left"] .tabbar { left: calc((var(--rail) - 48px) / 2); }
 .app[data-bars="vertical"] .tabs { flex-direction: column; }
 .app[data-bars="vertical"] .tab { width: 40px; height: 44px; }
 .app[data-bars="vertical"] .tab span { display: none; }
 .app[data-bars="vertical"] .tool-spacer { display: none; }
 
-.app[data-bars="horizontal"] .toolbar { top: 10px; left: 12px; right: 12px; }
-.app[data-bars="horizontal"] .status { display: none; }
-.app[data-bars="horizontal"] .tabbar { left: 0; right: 0; bottom: 14px; justify-content: center; }
+.app[data-bars="horizontal"] .toolbar { top: calc(var(--st) + 10px); left: calc(12px + var(--sl)); right: calc(12px + var(--sr)); }
+.app[data-band] .toolbar { top: calc((var(--st) - 42px) / 2); right: calc(var(--cluster) + 8px); }
+.app[data-bars="horizontal"] .tabbar { left: 0; right: 0; bottom: max(14px, calc(var(--sb) - 8px)); justify-content: center; }
+/* With two panes, each bar stays on its own side of the fold. */
+.app[data-bars="horizontal"][data-layout="regular"] .toolbar { left: calc(50% + 12px); }
+.app[data-bars="horizontal"][data-layout="regular"] .tabbar { right: 50%; }
 .app[data-bars="horizontal"] .tab { width: 78px; height: 50px; }
 
 /* ───────────────────────── Type and common pieces ───────────────────────── */
@@ -356,15 +389,14 @@ button.row:active, .row.is-selected { background: var(--tint-soft); }
 
 .sheet-layer { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
 .scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.32); opacity: 0; transition: opacity var(--t-mid) ease; }
-.sheet { position: absolute; left: 8px; right: 8px; bottom: 8px; max-height: calc(100% - 44px); overflow-y: auto; border-radius: 30px; padding: 8px 16px 18px; transform: translateY(105%); transition: transform var(--t-big) var(--ease); scrollbar-width: none; }
+.sheet { position: absolute; left: calc(8px + var(--sl)); right: calc(8px + var(--sr)); bottom: max(8px, var(--sb)); max-height: calc(100% - 44px - var(--st)); overflow-y: auto; border-radius: 30px; padding: 8px 16px 18px; transform: translateY(105%); transition: transform var(--t-big) var(--ease); scrollbar-width: none; }
 .sheet::-webkit-scrollbar { display: none; }
 .app[data-theme="dark"] .scrim { background: rgba(0, 0, 0, 0.56); }
 .sheet-layer.is-open { pointer-events: auto; }
 .sheet-layer.is-open .scrim { opacity: 1; }
 .sheet-layer.is-open .sheet { transform: none; }
 /* Unfolded, a sheet keeps to the trailing half so it never sits across the fold. */
-.app[data-layout="regular"] .sheet { left: calc(50% + 14px); right: 14px; }
-.app[data-bars="vertical"] .sheet { right: calc(var(--rail) + 6px); }
+.app[data-layout="regular"] .sheet { left: calc(50% + 14px); right: calc(14px + var(--sr)); }
 .sheet-grab { width: 38px; height: 5px; border-radius: 3px; background: var(--label-3); opacity: 0.5; margin: 0 auto 10px; }
 .sheet-head { display: flex; align-items: flex-start; gap: 10px; }
 .sheet-title { font-size: calc(20px * var(--ts)); font-weight: 720; letter-spacing: -0.01em; flex: 1; }
@@ -374,15 +406,14 @@ button.row:active, .row.is-selected { background: var(--tint-soft); }
 .route-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .badge { display: inline-block; font-size: 11px; font-weight: 680; letter-spacing: 0.03em; text-transform: uppercase; padding: 2px 8px; border-radius: 8px; background: var(--tint-soft); color: var(--tint); margin-left: 6px; vertical-align: 2px; }
 
-.toast { position: absolute; left: 50%; bottom: 84px; z-index: 20; transform: translate(-50%, 20px); opacity: 0; padding: 10px 18px; border-radius: 22px; font-weight: 620; font-size: 14px; transition: transform var(--t-mid) var(--ease), opacity var(--t-mid) ease; pointer-events: none; white-space: nowrap; }
+.toast { position: absolute; left: 50%; bottom: calc(var(--sb) + 84px); z-index: 20; transform: translate(-50%, 20px); opacity: 0; padding: 10px 18px; border-radius: 22px; font-weight: 620; font-size: 14px; transition: transform var(--t-mid) var(--ease), opacity var(--t-mid) ease; pointer-events: none; white-space: nowrap; }
 .toast.is-on { transform: translate(-50%, 0); opacity: 1; }
 
 /* ───────────────────────── Host pages: Safari and the Share Sheet ───────────────────────── */
 
 .host { position: absolute; inset: 0; overflow-y: auto; background: var(--surface); scrollbar-width: none; }
 .host::-webkit-scrollbar { display: none; }
-.host-inner { max-width: 640px; margin: 0 auto; padding: 22px 18px 60px; }
-.app[data-bars="vertical"] .host-inner { padding-right: calc(var(--rail) + 12px); }
+.host-inner { max-width: 640px; margin: 0 auto; padding: calc(var(--st) + 22px) var(--edge-r) calc(var(--sb) + 60px) var(--edge-l); }
 .host-note { text-align: center; margin-bottom: 14px; }
 .host-lockup { display: flex; gap: 14px; align-items: center; }
 .host-get { margin-left: auto; height: 30px; width: 72px; border-radius: 15px; background: var(--sep); }
@@ -391,8 +422,10 @@ button.row:active, .row.is-selected { background: var(--tint-soft); }
 .host-stats .host-block { height: 46px; }
 .host-shots { display: flex; gap: 10px; overflow: hidden; margin-top: 18px; }
 .host-shots .host-block { flex: none; width: 150px; height: 250px; }
-.host-rail { position: absolute; z-index: 5; right: 9px; top: 58px; bottom: 12px; width: 42px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.host-rail { position: absolute; z-index: 5; top: var(--rail-top); bottom: 12px; width: 42px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
 .app:not([data-bars="vertical"]) .host-rail { display: none; }
+.app[data-rail="right"] .host-rail { right: calc((var(--rail) - 42px) / 2); }
+.app[data-rail="left"] .host-rail { left: calc((var(--rail) - 42px) / 2); }
 .host-rail .tool { opacity: 0.75; }
 
 .sec { margin: 18px 0; border-radius: 22px; background: var(--bg); border: 0.5px solid var(--sep); overflow: hidden; }
@@ -408,11 +441,10 @@ button.row:active, .row.is-selected { background: var(--tint-soft); }
 .sec-hidden .cap { flex: 1; }
 .mark { width: 18px; height: 18px; flex: none; color: var(--label-2); }
 
-.share-sheet { z-index: 7; position: absolute; left: 8px; right: 8px; bottom: 8px; top: 34px; border-radius: 30px; overflow: hidden; animation: rise var(--t-big) var(--ease) both; }
+.share-sheet { z-index: 7; position: absolute; left: calc(8px + var(--sl)); right: calc(8px + var(--sr)); bottom: max(8px, var(--sb)); top: calc(var(--st) + 34px); border-radius: 30px; overflow: hidden; animation: rise var(--t-big) var(--ease) both; }
 .app[data-layout="regular"] .share-sheet { left: 22%; right: 22%; top: 28px; bottom: 28px; }
 .share-scroll { position: absolute; inset: 0; overflow-y: auto; padding: 16px 16px 24px; scrollbar-width: none; }
 .share-scroll::-webkit-scrollbar { display: none; }
-.app[data-bars="vertical"][data-layout="compact"] .share-scroll { padding-right: 62px; }
 .share-close { position: absolute; top: 12px; right: 12px; z-index: 2; background: var(--surface-2); }
 .share-dim { position: absolute; inset: 0; z-index: 6; background: rgba(0, 0, 0, 0.3); }
 
@@ -459,16 +491,15 @@ button.row:active, .row.is-selected { background: var(--tint-soft); }
 .board ul.asks li { padding: 12px 16px; border-radius: 14px; background: #1a1a20; color: #d6d6de; line-height: 1.45; }
 .board ul.asks b { color: #fff; }
 
-.solo { position: fixed; inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
-.solo-probe { position: fixed; top: 0; right: 0; width: env(safe-area-inset-right, 0px); height: 1px; pointer-events: none; }
-/* The system's trailing status column: the app extends into it and puts its rail there. */
-.solo[data-system-rail] { right: 0; }
-.app[data-chrome="system"] { --rail: var(--system-rail, 84px); }
-.app[data-chrome="system"] .status { display: none; }
-.app[data-bars="vertical"][data-chrome="system"] .toolbar { top: 164px; right: calc((var(--rail) - 42px) / 2); }
-.app[data-bars="vertical"][data-chrome="system"] .tabbar { right: calc((var(--rail) - 48px) / 2); }
-.solo-btn { position: fixed; z-index: 60; left: 8px; bottom: 8px; width: 34px; height: 34px; border-radius: 50%; background: rgba(20, 20, 26, 0.62); opacity: 0.8; color: #fff; display: grid; place-items: center; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
+/* Alone, the app takes the whole display, under the system's clock and home indicator as well. */
+.solo { position: fixed; inset: 0; }
+/* Two measuring sticks for the safe areas: each is as wide and as tall as the two insets at its corner. */
+.solo-probe { position: fixed; pointer-events: none; visibility: hidden; }
+.solo-probe.is-lead { top: 0; left: 0; width: env(safe-area-inset-left, 0px); height: env(safe-area-inset-top, 0px); }
+.solo-probe.is-trail { bottom: 0; right: 0; width: env(safe-area-inset-right, 0px); height: env(safe-area-inset-bottom, 0px); }
+.solo-btn { position: fixed; z-index: 60; left: calc(8px + env(safe-area-inset-left, 0px)); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); width: 34px; height: 34px; border-radius: 50%; background: rgba(20, 20, 26, 0.62); opacity: 0.8; color: #fff; display: grid; place-items: center; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
 .solo-btn svg { width: 17px; height: 17px; }
-.solo-panel { position: fixed; z-index: 61; left: 10px; right: 10px; bottom: 60px; max-width: 420px; max-height: 72%; overflow-y: auto; padding: 16px; border-radius: 22px; background: #17171d; color: #f4f4f6; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); display: grid; gap: 14px; }
+.solo-btn[hidden] { display: none; }
+.solo-panel { position: fixed; z-index: 61; left: calc(10px + env(safe-area-inset-left, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); max-width: 420px; max-height: 72%; overflow-y: auto; padding: 16px; border-radius: 22px; background: #17171d; color: #f4f4f6; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); display: grid; gap: 14px; }
 .solo-panel[hidden] { display: none; }
 .solo-panel .seg { flex-wrap: wrap; }
