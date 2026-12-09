@@ -8,6 +8,16 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 
 ## Decided
 
+### App icons come from Apple's documented lookup, shown as decoration
+
+- **Date:** 2026-12-09 · **By:** Wolf
+- **Decision:** show each app's icon in list rows and in the detail view. No popularity sorting for now.
+- **Source:** Apple's documented lookup interface, by numeric App Store ID, in batches, cached on the device. It needs no key. No SDK or authenticated Apple route returns another developer's app metadata to an app: StoreKit only presents Apple's own page, and the App Store Connect and Server APIs cover a developer's own apps.
+- **Conditions from Apple's terms for that interface:** an icon is promotional content for the app it depicts, so it appears only with that app and near an Apple-approved "Download on the App Store" badge that links to its store page. The stated rate limit is approximately 20 calls a minute.
+- **Why no popularity sorting:** the App Store Review Guidelines forbid an interface that presents third-party apps like the App Store, and allow a collection for a specific need. Icons beside a compatibility answer are the second; a ranked, rated grid drifts toward the first.
+- **Not established:** a maximum number of IDs per lookup request; whether an icon URL may be requested at another size; whether the terms, written for websites, are meant to cover use inside an app; whether the system link-preview framework returns icons for App Store links, which would avoid the terms question.
+- **Consequence:** Apple becomes a third host the app contacts. The privacy text must say so.
+
 ### Bundle identifiers and the first delivery path
 
 - **Date:** 2026-12-09 · **By:** the signing owner (identifiers), Lead (adoption)
