@@ -32,6 +32,8 @@ SCENES = [
     ("first-use", "scenario=first", "light"),
     ("safari", f"surface=safari&open=1&app={NOTION}", "light"),
     ("share", f"surface=share&app={NETFLIX}", "light"),
+    # Stand-in icons, drawn by the page. No real icon is fetched for a photograph.
+    ("icons", f"detail=1&icons=1&app={NETFLIX}", "light"),
     ("lookup-dark", "tab=lookup", "dark"),
     ("disagree-dark", f"detail=1&app={NOTION}", "dark"),
 ]
@@ -135,6 +137,9 @@ def photograph_scenes(udid: str, destination: Path, prefix: str, names: tuple | 
             continue
         if wanted != appearance:
             simctl("ui", udid, "appearance", wanted)
+            # The simulator redraws everything when its appearance changes, and an app launched meanwhile
+            # can take longer to draw than the wait below allows.
+            time.sleep(12)
             appearance = wanted
         simctl("terminate", udid, BUNDLE, check=False)
         # Every launch names a scene. A launch without one would fetch the communities' real files.

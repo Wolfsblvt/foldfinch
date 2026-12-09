@@ -7,7 +7,9 @@ import WebKit
 ///
 /// This is a carrier for judging the direction on a real device, not the product's interface. The page is
 /// bundled with the app and cannot reach the network itself. It asks the app, by provider id, for a
-/// directory's file; `FeedStore` fetches and keeps those files. A link that leaves the page opens in the browser.
+/// directory's file; `FeedStore` fetches and keeps those files. It asks, by App Store ID, for the icons of
+/// the apps on screen; `IconStore` fetches and keeps those, and Apple's badge with them. A link that leaves
+/// the page opens in the browser.
 struct DirectionView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator {
         // A launch that names a scene is a photograph: it reads the bundled sample and asks no provider.
@@ -67,19 +69,21 @@ struct DirectionView: UIViewRepresentable {
 
     @MainActor
     final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandlerWithReply {
-        /// The three things the page may ask the app for: a directory's file, what the person kept, and
-        /// to be taken to a place in the system's Settings.
-        static let ports = ["feeds", "settings", "system"]
+        /// The four things the page may ask the app for: a directory's file, what the person kept, to be
+        /// taken to a place in the system's Settings, and the icons of the apps it is showing.
+        static let ports = ["feeds", "settings", "system", "icons"]
         private static let keptKey = "kept"
         /// The Safari Web Extension's identifier, as fixed in docs/DECISIONS.md.
         private static let safariExtension = "com.wolfsblvt.foldfinch.SafariExtension"
 
         private let sample: Bool
         private let store: FeedStore
+        private let icons: IconStore
 
         init(sample: Bool) {
             self.sample = sample
             store = FeedStore(sample: sample)
+            icons = IconStore(sample: sample)
         }
 
         /// Answers the page. Only the bundled page's main frame is heard, and it can name a provider only by
@@ -119,6 +123,20 @@ struct DirectionView: UIViewRepresentable {
                 guard body["open"] as? String == "safari-extensions" else { return (nil, "not understood") }
                 if sample { return ("none", nil) }
                 return (await Self.openSafariExtensions(), nil)
+            case "icons":
+                // The page names apps only by App Store ID. Which address that means is decided here.
+                guard let ids = body["ids"] as? [NSNumber],
+                    let size = (body["size"] as? String).flatMap(IconStore.Size.init(rawValue:))
+                else { return (nil, "not understood") }
+                let answer = await icons.icons(for: ids.map(\.intValue), size: size)
+                var images: [String: Any] = [:]
+                for (id, image) in answer.images { images[String(id)] = image }
+                // An app without an icon is told apart from one not answered yet, which is left out.
+                for id in answer.none { images[String(id)] = NSNull() }
+                var reply: [String: Any] = ["icons": images, "again": NSNull(), "badge": NSNull()]
+                if let again = answer.again { reply["again"] = again }
+                if let badge = answer.badge { reply["badge"] = badge }
+                return (reply, nil)
             default:
                 return (nil, "not understood")
             }

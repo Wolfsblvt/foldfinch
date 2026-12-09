@@ -2,8 +2,8 @@ import Foundation
 
 /// The community directories' data files: fetched over HTTPS, and the last good copy of each kept on the device.
 ///
-/// This is the app's only network traffic. It asks each provider for its documented file, sends nothing about
-/// the person or what they look up, and keeps no cookies. Which files exist is not written here: the list is
+/// It asks each provider for its documented file, sends nothing about the person or what they look up, and
+/// keeps no cookies. The only other traffic is `IconStore` asking Apple for app icons. Which files exist is not written here: the list is
 /// generated from the provider registry in `compat-core` and bundled as `feeds.json`.
 ///
 /// The store does not interpret a file. Reading it into observations is the core's job; here a file only has
