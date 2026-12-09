@@ -21,9 +21,16 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
   - **Rejected:** the artwork download from Apple's marketing guidelines, which is licensed to members of the developer programme, is not transferable, and would put Apple's file in or beside a public repository. And showing no real icon until the App Store release.
   - **Still open:** whether Apple means the badge and the icons to be used inside an app at all. Its tool calls the embed an accommodation and grants no permission with it.
   - **Where it is first judged:** a test build on Wolf's devices. No build had shown a real icon or the real badge when this was written.
+  - **Seen on a device, 2026-12-09:** on the first test build with icons the app reached Apple, the badge arrived and sat under the name, icons arrived, and Wolf did not read the result as store-like. The pace was too slow.
+- **The list form, decided 2026-12-09 by Wolf:** one lookup request names several App Store IDs, as `id=a,b,c`.
+  - **Why:** with one app per request, about three of nine rows had an icon by the time he had looked round the first screen.
+  - **What it is, said plainly:** this form is not documented for `id`. Apple's examples show `id` with one app, and show the comma-separated list for the lookup's other ID parameters. It has answered for App Store IDs every time it was tried. It is used by the owner's decision, knowing that.
+  - **How many:** twenty per request, chosen while building. No screen of the app holds more rows, so a screen fills from one request, and one answer stays near 210 KB. The 3.2 seconds between requests stay, under Apple's stated pace.
+  - **Unchanged, and still off:** the `country` parameter and the 512 pixel icon.
+  - **Order:** what is on screen is asked about first, from the top down. In the first build, rows that had left the screen through a filter, a search or another tab kept their turn, so the rows on screen waited behind them. That is removed.
 - **Established while building, 2026-12-09:**
   - The system link-preview framework does return an app's icon for an App Store link, but only as a wide card with the icon in its middle, one whole page load of two to four seconds per app, with no batching. Measured on macOS, not on iOS. The Lead kept the lookup.
-  - Apple's documentation shows the lookup for one App Store ID per request. The list form is documented only for other kinds of ID, though it answers for App Store IDs when tried. So "in batches" is not established. The owner has not chosen the list form, and the build asks about one app per request.
+  - Apple's documentation shows the lookup for one App Store ID per request. The list form is documented only for other kinds of ID, though it answers for App Store IDs when tried. So "in batches" was not established. The first build with icons asked about one app per request; the list form was chosen after it, as above.
   - Apple documents icons of 60 and 100 pixels. A 512 pixel address comes back too, undocumented and unused.
   - Apple's marketing tools hand out, for any app and without signing in, an embed that loads the badge from Apple's server. Read from the tool's own page; the address answers with an SVG that says it may be kept a week.
   - Details are in [Providers](providers.md#apples-lookup-for-app-icons).

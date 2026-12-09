@@ -92,23 +92,29 @@ These are the sites' own search forms, not guessed parameters. The link is a sea
 
 Not a compatibility source and not in the provider registry: it says nothing about how an app runs. It is where the app gets an app's icon, by [Wolf's decision](DECISIONS.md). Read on 2026-12-09 from Apple's [lookup examples](https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/LookupExamples.html) and its [Search API page and terms](https://performance-partners.apple.com/search-api).
 
-- **Request:** `https://itunes.apple.com/lookup?id=<App Store ID>`. No key. Apple's examples include an app looked up by its ID in exactly this form.
+- **Request:** `https://itunes.apple.com/lookup?id=<App Store ID>`, with up to twenty IDs separated by commas. No key. Apple's examples include an app looked up by one ID in this form. Several IDs in one `id` are not documented; see [the list form](#the-list-form-used-and-not-documented-for-id).
 - **What we read:** `trackId`, to match the answer to the app asked about, and `artworkUrl100`, the icon at 100 × 100 pixels. Apple documents `artworkUrl60` and `artworkUrl100`. The picture is fetched from the address in that field, only over HTTPS and only from Apple's image host, and is kept only if its bytes are a JPEG or PNG.
-- **Pace:** Apple states a limit of about 20 calls a minute, and says it may change. The app leaves 3.2 seconds between lookups, waits a minute after a failed one and five after a refusal.
+- **Pace:** Apple states a limit of about 20 calls a minute, and says it may change. The app leaves 3.2 seconds between lookups however many apps each names, waits a minute after a failed one and five after a refusal.
+- **Order:** the page names the rows on screen from the top down, the app someone opened before the rows, and the lookup asks about the first twenty of them. Rows that have left the screen are not asked about.
 - **Kept on the device:** each icon for 30 days, and "no icon" for 7, in the app's cache folder. Apple's page asks large sites to cache.
 - **Apple's conditions:** its terms treat an app icon as promotional content. It may appear only where the app it belongs to is being promoted, near an Apple-approved "Download on the App Store" badge that links to the store, not as entertainment in its own right, and not to promote anything else. Apple may ask for its removal. So an icon appears only with its own app, and in an answer beside the badge, which opens the app's store page.
 - **Addresses contacted:** `itunes.apple.com` for the lookup, and Apple's image host, a name ending in `mzstatic.com`, for the picture.
-- **What Apple learns:** which App Store IDs were asked for, from which network address. The requests carry no account, cookie or device identifier.
+- **What Apple learns:** which App Store IDs were asked for, from which network address. One request names the apps of one screen together. The requests carry no account, cookie or device identifier.
 
-**Not documented, and so not used:**
+### The list form: used, and not documented for `id`
+
+Apple's examples show `id` with one App Store ID. They show a comma-separated list only for the lookup's other ID parameters, as in `amgArtistId=468749,5723`. The app sends `id=a,b,c` all the same, by [the owner's decision](DECISIONS.md) of 2026-12-09: on a test build, one app per request filled about three of nine rows in the time it took to look round the first screen.
+
+- **What was observed.** On 2026-12-09, `id=a,b,c` answered for each app and left an unknown ID out. On 2026-12-10, from a desk and not from the app, requests naming 9, 20 and 40 apps each came back with every app, in the order asked, at about 10.5 KB per app, in 0.5, 0.7 and 1.0 seconds.
+- **Twenty per request.** No screen of the app holds more rows than that: the tallest, the unfolded Duo held upright, holds about fourteen. So a screen fills from one request, and one answer stays near 210 KB. `IconStore` has one constant for it.
+- **If Apple stops answering it.** Nothing documented promises this form. A refused or failed request makes the app wait and try again; an app missing from an answer is taken to have no icon for a week. In either case rows keep their lettered tiles, and nothing an answer says depends on an icon.
+
+**Not documented, and not used:**
 
 | What | Documented | Observed on 2026-12-09 |
 | --- | --- | --- |
-| Several App Store IDs in one request | Only for other kinds of ID, as in `amgArtistId=468749,5723` | `id=a,b,c` answered for each; an unknown ID was left out |
 | `country`, for the person's own store | For search, not in any lookup example | Not tried. Without it the lookup reads the US store, and an app absent there gets no icon |
 | `artworkUrl512` | No | Returned alongside the documented fields |
-
-One app per request means a screen of rows fills in over about half a minute. Whether to use the list form is an open question for the owner, who has not chosen it; `IconStore` has one constant for it, set to one.
 
 ### Apple's badge
 
