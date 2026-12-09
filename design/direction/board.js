@@ -109,7 +109,7 @@ function board() {
       control("Device", segmented({ outer: "Folded", inner: "Unfolded" }, view.pose, fold)),
       control("App", appSelect(view.appId, (appId) => { view.appId = appId; live.set({ appId, picked: true, view: "detail" }); })),
       control("Situation", segmented(SCENARIOS, view.scenario, (scenario) => { view.scenario = scenario; live.set({ scenario }); })),
-      control("Appearance", segmented({ light: "Light", dark: "Dark" }, view.theme, (theme) => { view.theme = theme; live.set({ theme }); paint(); })),
+      control("Appearance", segmented({ light: "Light", dark: "Dark" }, view.theme, (theme) => { view.theme = theme; live.set({ theme }); })),
       control("Text", segmented({ default: "Default", large: "Larger" }, view.text, (text) => { view.text = text; live.set({ text }); })),
       control("Motion", segmented({ full: "Full", reduced: "Reduced" }, view.motion, (motion) => { view.motion = motion; live.set({ motion }); })),
       control("Glass", segmented({ glass: "Glass", solid: "Reduced transparency" }, view.glass, (glass) => { view.glass = glass; live.set({ glass }); })));
@@ -183,7 +183,7 @@ function solo() {
     control("Surface", segmented(SURFACES, view.surface, (surface) => { view.surface = surface; remount(); })),
     control("App", appSelect(view.appId, (appId) => { view.appId = appId; live.set({ appId, picked: true, view: "detail" }); })),
     control("Situation", segmented(SCENARIOS, view.scenario, (scenario) => { view.scenario = scenario; live.set({ scenario }); })),
-    control("Appearance", segmented({ light: "Light", dark: "Dark" }, view.theme, (theme) => { view.theme = theme; live.set({ theme }); })),
+    control("Appearance", segmented({ light: "Light", dark: "Dark" }, view.theme, (theme) => { view.theme = theme; live.set({ theme }); paint(); })),
     control("Text", segmented({ default: "Default", large: "Larger" }, view.text, (text) => { view.text = text; live.set({ text }); })),
     el("a", { href: "#board", style: "color:#7fb2ff;font-weight:600", onclick: () => setTimeout(start) }, "Show the board instead"));
   const button = el("button", { class: "solo-btn", "aria-label": "Prototype controls", onclick: () => { panel.hidden = !panel.hidden; } });
@@ -191,8 +191,10 @@ function solo() {
   document.body.replaceChildren(holder, button, panel, probe);
   remount();
   const reshape = () => { const next = chrome(); if (next !== live.state.chrome) { live.set({ chrome: next }); live.refit(); } };
-  addEventListener("resize", reshape);
-  leave = () => { removeEventListener("resize", reshape); document.body.style.background = ""; };
+  // The safe areas can arrive after the page has started, without the window changing size.
+  const watch = new ResizeObserver(reshape);
+  watch.observe(probe);
+  leave = () => { watch.disconnect(); document.body.style.background = ""; };
 }
 
 /** Undoes what the current view did to the page before the other one takes over. */

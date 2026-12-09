@@ -73,7 +73,7 @@ The app builds in the [`iOS app` workflow](../.github/workflows/ios-build.yml) o
 2. builds the design direction into the app's resources;
 3. generates the Xcode project from [`products/ios/project.yml`](../products/ios/project.yml) with a digest-pinned XcodeGen;
 4. builds the Release device app unsigned and uploads it as `foldfinch-unsigned`, with its SHA-256 in the run summary;
-5. builds for the simulator and uploads photographs of the app on the Duo simulator as `foldfinch-screenshots`. A run started by hand can add an iPhone and an iPad. The photographs are evidence for people; a failure there does not fail the run.
+5. builds for the simulator and uploads photographs of the app on the Duo simulator as `foldfinch-screenshots`. A run started by hand can add an iPhone and an iPad. The Duo simulator starts folded and has no command to unfold it, so the photograph of its inner display is an attempt and may be black. The photographs are evidence for people; a failure there does not fail the run.
 
 The workflow holds no secrets and signs nothing. An unsigned build cannot be installed; signing and delivery to test devices happen outside this repository. What the app is today is in [its README](../products/ios/README.md).
 

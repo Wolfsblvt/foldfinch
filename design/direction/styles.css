@@ -460,7 +460,7 @@ button.row:active, .row.is-selected { background: var(--tint-soft); }
 .board ul.asks b { color: #fff; }
 
 .solo { position: fixed; inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
-.solo-probe { position: fixed; top: 0; right: 0; width: env(safe-area-inset-right, 0px); height: 0; pointer-events: none; }
+.solo-probe { position: fixed; top: 0; right: 0; width: env(safe-area-inset-right, 0px); height: 1px; pointer-events: none; }
 /* The system's trailing status column: the app extends into it and puts its rail there. */
 .solo[data-system-rail] { right: 0; }
 .app[data-chrome="system"] { --rail: var(--system-rail, 84px); }
