@@ -1,6 +1,6 @@
 # Foldfinch
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-2f6f4e)](LICENSE)
+[![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-2f6f4e)](LICENSE)
 [![For iPhone Duo](https://img.shields.io/badge/for-iPhone%20Duo-1d1d1f)](docs/VISION.md)
 [![No server, no account](https://img.shields.io/badge/data-on--device%20only-3a6ea5)](docs/ARCHITECTURE.md)
 [![Status: early development](https://img.shields.io/badge/status-early%20development-b8860b)](#where-it-stands)

@@ -4,7 +4,7 @@
 
 How to contribute to this project, and the one permission it asks of contributors beyond the ordinary open-source baseline. The general guidance comes from the [shared contributing guide](https://github.com/Wolfsblvt/.github/blob/main/CONTRIBUTING.md); this file adds what is specific here and wins where the two differ.
 
-Standing: the owner has accepted the rights section in principle. Its exact wording still gets a check against current app store terms before the first outside contribution is accepted. The repository is not public yet.
+Standing: the owner has accepted the rights section in principle. Its exact wording still gets a check against current app store terms before the first outside contribution is accepted. Outside contributions are not being accepted yet.
 
 ## Before you start
 
@@ -35,4 +35,4 @@ If you do not agree, please do not submit contributions to this repository.
 
 ## Security
 
-Do not report a vulnerability in a public issue. A private reporting route will be named here before the first release.
+Do not report a vulnerability in a public issue. Use [private vulnerability reporting](https://github.com/Wolfsblvt/foldfinch/security/advisories/new) on GitHub.
