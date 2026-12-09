@@ -147,6 +147,11 @@ ul, ol { list-style: none; }
 .app[data-layout="compact"][data-view="list"] .pane-detail { left: 100%; visibility: hidden; transition-delay: 0s, 0s, 0s, var(--t-big); }
 .app[data-layout="compact"][data-view="detail"] .pane-list { left: -28%; opacity: 0; visibility: hidden; transition-delay: 0s, 0s, 0s, var(--t-big); }
 .app[data-layout="compact"][data-view="detail"] .pane-detail { left: 0; }
+/* Swipe back: the answer follows the finger and the list shows from under it, as a navigation stack does. */
+.app[data-layout="compact"] .pane-detail { touch-action: pan-y; }
+.app[data-dragging] .pane { transition: none; }
+.app[data-dragging][data-view="detail"] .pane-detail { left: var(--drag, 0px); box-shadow: -1px 0 0 var(--sep), -24px 0 48px rgb(0 0 0 / 0.14); }
+.app[data-dragging][data-view="detail"] .pane-list { visibility: visible; opacity: var(--drag-part, 0); left: calc(-28% + 28% * var(--drag-part, 0)); }
 .app[data-layout="regular"] .pane-list { left: 0; width: 50%; }
 .app[data-layout="regular"] .pane-detail { left: 50%; width: 50%; }
 .app[data-layout="regular"] .pane-list .pane-inner { padding-right: 22px; }
@@ -327,8 +332,11 @@ button.row:active, .row.is-selected { background: var(--tint-soft); }
 .owners { margin-top: 12px; padding: 16px; border-radius: 26px; background: var(--surface); }
 .owners h3 { font-size: calc(18px * var(--ts)); font-weight: 700; letter-spacing: -0.01em; }
 .owners p { margin-top: 4px; }
-.quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
-.quick a { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 16px; background: var(--surface-2); text-decoration: none; min-height: 58px; transition: background var(--t-fast) ease; }
+/* Plain blocks in a flex row. As a grid of flex columns, WebKit kept each card at its one-line height after
+   the pane narrowed, and the wrapped line ran out under the button below. */
+.quick { display: flex; align-items: stretch; gap: 8px; margin: 12px 0; }
+.quick a { display: block; flex: 1 1 0; min-width: 0; padding: 10px 12px; border-radius: 16px; background: var(--surface-2); text-decoration: none; min-height: 58px; transition: background var(--t-fast) ease; }
+.quick .cap { display: block; margin-top: 2px; }
 .quick a:active { background: var(--tint-soft); }
 .quick .q-name { font-weight: 650; font-size: calc(14.5px * var(--ts)); color: var(--tint); display: flex; align-items: center; gap: 4px; }
 .quick .q-name svg { width: 13px; height: 13px; }

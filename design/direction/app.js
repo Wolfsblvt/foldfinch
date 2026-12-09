@@ -856,6 +856,50 @@ export function mount(container, options = {}) {
   render();
   if (options.report) openReport(getApp(st.appId), options.report);
 
+  // Swipe back. In the single-column layout a drag to the right on the answer pulls it aside; let go past a
+  // third of the way, or flick, and it goes back to the list. The Back button stays first in the toolbar.
+  /** @type {{ id: number, x: number, y: number, at: number, live: boolean } | null} */
+  let drag = null;
+  let dragged = false;
+  detailPane.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse" || st.layout !== "compact" || st.view !== "detail") return;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, at: event.timeStamp, live: false };
+  });
+  detailPane.addEventListener("pointermove", (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const dx = event.clientX - drag.x, dy = Math.abs(event.clientY - drag.y);
+    if (!drag.live) {
+      // A mostly vertical move is a scroll, and stays one.
+      if (dy > 12 && dy > dx) { drag = null; return; }
+      if (dx < 12 || dx < dy * 1.5) return;
+      drag.live = true;
+      root.dataset.dragging = "";
+      detailPane.setPointerCapture(event.pointerId);
+    }
+    const width = root.clientWidth, moved = Math.max(0, Math.min(dx, width));
+    root.style.setProperty("--drag", `${moved}px`);
+    root.style.setProperty("--drag-part", String(moved / width));
+  });
+  /** @param {PointerEvent} event */
+  const release = (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const { live, x, at } = drag;
+    drag = null;
+    if (!live) return;
+    const dx = event.clientX - x, speed = dx / Math.max(1, event.timeStamp - at);
+    // Without the attribute the panes animate again, from where the finger left them.
+    delete root.dataset.dragging;
+    root.style.removeProperty("--drag");
+    root.style.removeProperty("--drag-part");
+    dragged = true;
+    setTimeout(() => { dragged = false; }, 60);
+    if (event.type === "pointerup" && (dx > root.clientWidth / 3 || (dx > 40 && speed > 0.5))) set({ view: "list", picked: false });
+  };
+  detailPane.addEventListener("pointerup", release);
+  detailPane.addEventListener("pointercancel", release);
+  // The end of a drag is not a tap on whatever was under the finger.
+  detailPane.addEventListener("click", (event) => { if (dragged) { event.preventDefault(); event.stopPropagation(); } }, true);
+
   /** @type {ResizeObserver | null} */
   let observer = null;
   if (st.auto) {

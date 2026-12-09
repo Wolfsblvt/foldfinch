@@ -86,6 +86,7 @@ The report sheet routes by what the person wants to say. Their own experience go
 - **Unfolded:** two equal panes split on the hinge. The list is on the leading half and the answer on the trailing half. Nothing crosses the fold, so half-folding changes nothing.
 - **On a device with no such column,** an ordinary iPhone or an iPad, bars are horizontal: toolbar at the top, tabs floating at the bottom. With two panes each bar stays on its own side of the middle.
 - **Unfolding adds, it never rearranges.** The answer keeps its place and size; the list arrives beside it. Selection, scroll position, open evidence and an open sheet all survive the fold. Sheets stay on the trailing half.
+- **Going back.** With one column, Back is the first button of the toolbar: under the clock in the system's column, or at the leading end of a horizontal toolbar. A swipe to the right on the answer goes back too, and the answer follows the finger while it does.
 - **Four places:** Look Up, Shortlist, Communities, Settings.
 
 Apple's guidance used: the Human Interface Guidelines and [Preparing your app for iPhone Duo](https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo).
