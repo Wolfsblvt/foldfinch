@@ -1,0 +1,127 @@
+name: iOS app
+run-name: iOS app · unsigned build · ${{ github.event.pull_request.head.sha || github.sha }}
+
+# Builds products/ios unsigned on a hosted macOS runner and photographs it in the simulator.
+# This workflow holds no secrets and signs nothing. Signing and delivery happen outside this repository.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - products/ios/**
+      - design/direction/**
+      - packages/compat-core/**
+      - fixtures/**
+      - package.json
+      - .github/workflows/ios.yml
+  push:
+    branches: [main]
+    paths:
+      - products/ios/**
+      - design/direction/**
+      - packages/compat-core/**
+      - fixtures/**
+      - package.json
+      - .github/workflows/ios.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    if: github.repository == 'Wolfsblvt/foldfinch'
+    # The iPhone Duo only gives its inner display to apps built with the iOS 27.1 SDK or later.
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Build the commit itself, not its merge with main, so the artifact belongs to one commit.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Run the tests
+        run: npm test
+      - name: Build the design direction into the app
+        run: |
+          node design/direction/build.mjs products/ios/Foldfinch/Resources/direction.html
+          test -s products/ios/Foldfinch/Resources/direction.html
+      - name: Install digest-pinned XcodeGen
+        run: bash products/ios/ci/tools.sh
+      - name: Generate the Xcode project
+        working-directory: products/ios
+        run: xcodegen generate
+      - name: Build the unsigned device app
+        id: device
+        working-directory: products/ios
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild build -quiet -project Foldfinch.xcodeproj -scheme Foldfinch -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build/device \
+            CODE_SIGNING_ALLOWED=NO "CURRENT_PROJECT_VERSION=$BUILD_NUMBER" 2>&1 | tee build/device.log
+          mkdir -p build/ipa/Payload
+          cp -R build/device/Build/Products/Release-iphoneos/Foldfinch.app build/ipa/Payload/
+          (cd build/ipa && zip --quiet --recurse-paths -X ../Foldfinch-unsigned.ipa Payload)
+          digest=$(shasum -a 256 build/Foldfinch-unsigned.ipa | cut -d ' ' -f 1)
+          echo "Foldfinch-unsigned.ipa  build $BUILD_NUMBER  sha256 $digest"
+          echo "sha256=$digest" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        with:
+          name: foldfinch-unsigned
+          path: products/ios/build/Foldfinch-unsigned.ipa
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+      - name: Summarize the build
+        env:
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          IPA_SHA256: ${{ steps.device.outputs.sha256 }}
+          ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ steps.upload.outputs.artifact-digest }}
+        run: |
+          {
+            echo "### Unsigned build"
+            echo
+            echo "| | |"
+            echo "| --- | --- |"
+            echo "| Run | \`$GITHUB_RUN_ID\` |"
+            echo "| Build number | \`$GITHUB_RUN_NUMBER\` |"
+            echo "| Commit | \`$COMMIT\` |"
+            echo "| \`Foldfinch-unsigned.ipa\` SHA-256 | \`$IPA_SHA256\` |"
+            echo "| Artifact \`foldfinch-unsigned\` | id \`$ARTIFACT_ID\`, digest \`$ARTIFACT_DIGEST\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Build for the simulator
+        working-directory: products/ios
+        run: |
+          set -o pipefail
+          xcodebuild build -quiet -project Foldfinch.xcodeproj -scheme Foldfinch -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/simulator \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/simulator.log
+      - name: Photograph it on each kind of device
+        working-directory: products/ios
+        run: python3 -B ci/screenshots.py build/simulator/Build/Products/Debug-iphonesimulator/Foldfinch.app build/screenshots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: foldfinch-screenshots
+          path: products/ios/build/screenshots
+          retention-days: 7
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: foldfinch-build-logs
+          path: products/ios/build/*.log
+          retention-days: 3
+          if-no-files-found: ignore

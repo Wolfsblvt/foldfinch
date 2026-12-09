@@ -15,7 +15,7 @@ npm run design:build
 That writes one self-contained file, `artifacts/design-direction/index.html`, with no network needs. On a desktop, open it from disk.
 
 - **In a wide window** it is a board: one live device you can fold and unfold, controls for app, situation, appearance, text size, motion and transparency, a wall of the key screens, the proposed words, and the open choices.
-- **In a narrow window, or with `#solo` on the address,** it is the prototype alone, filling the window and following its shape. On a Duo this is the honest way to look at it: fold and unfold the device and the layout follows. The small round button opens the same controls. An iPhone may preview a local HTML file without running its scripts, so on the device the file has to arrive through something that runs it, such as a page served over the local network. That route is not set up here.
+- **In a narrow window, or with `#solo` on the address,** it is the prototype alone, filling the window and following its shape. On a Duo this is the honest way to look at it: fold and unfold the device and the layout follows. The small round button opens the same controls. An iPhone may preview a local HTML file without running its scripts, so on the device it arrives inside the [iOS shell app](../../products/ios/README.md), which shows exactly this view full screen.
 
 The device frames on the board are 466 × 678 points folded and 951 × 669 points unfolded. Those come from Apple's published screenshot sizes for the two displays (1398 × 2034 and 2007 × 2853 pixels) at an assumed 3x scale. The aspect ratios are Apple's; the scale factor is an assumption.
 
@@ -100,7 +100,7 @@ The disagreement cases come from five extra records cut unaltered from the live 
 
 Checked in a desktop browser at both device sizes, light and dark: the list and the answer, folding with a sheet open, the report sheet, evidence disclosure, all four tabs, the Safari section collapsed and open, the Share Sheet, loading with sources arriving one at a time, a source that cannot be reached, offline, first use, larger text, and that the built file contains no local paths. The reading rules have automated tests.
 
-Not checked: anything on a physical Duo, including the real fold, the real safe areas and the real glass. VoiceOver and keyboard traversal. Performance. Whether the assumed 3x scale is right. Native SwiftUI: none is written, and there is no build route for it yet.
+Not checked: anything on a physical Duo, including the real fold, the real safe areas and the real glass. VoiceOver and keyboard traversal. Performance. Whether the assumed 3x scale is right. Native SwiftUI: no product interface is written; the iOS app is a shell around this page.
 
 ## Open choices
 

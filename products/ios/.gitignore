@@ -1,0 +1,4 @@
+*.xcodeproj
+build/
+Foldfinch/Info.plist
+Foldfinch/Resources/

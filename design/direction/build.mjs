@@ -2,7 +2,7 @@
 /**
  * Builds the rendered design direction into one self-contained HTML file.
  *
- *   node design/direction/build.mjs
+ *   node design/direction/build.mjs [output file]
  *
  * The file opens straight from disk, on a desktop or on a Duo, with no server and no network.
  * Its data is not hand-written: the provider specimens in `fixtures/` are normalized here by the
@@ -14,7 +14,8 @@ import { fileURLToPath } from "node:url";
 import { loadSpecimens, root } from "./specimens.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const out = resolve(root, "artifacts/design-direction/index.html");
+// A product that carries the direction names its own output file; the default is the one people open.
+const out = resolve(root, process.argv[2] ?? "artifacts/design-direction/index.html");
 
 const { observations, snapshots, developers } = loadSpecimens();
 
