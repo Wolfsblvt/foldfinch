@@ -1,3 +1,4 @@
+import SafariServices
 import SwiftUI
 import UIKit
 import WebKit
@@ -66,9 +67,12 @@ struct DirectionView: UIViewRepresentable {
 
     @MainActor
     final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandlerWithReply {
-        /// The two things the page may ask the app for: a directory's file, and what the person kept.
-        static let ports = ["feeds", "settings"]
+        /// The three things the page may ask the app for: a directory's file, what the person kept, and
+        /// to be taken to a place in the system's Settings.
+        static let ports = ["feeds", "settings", "system"]
         private static let keptKey = "kept"
+        /// The Safari Web Extension's identifier, as fixed in docs/DECISIONS.md.
+        private static let safariExtension = "com.wolfsblvt.foldfinch.SafariExtension"
 
         private let sample: Bool
         private let store: FeedStore
@@ -108,11 +112,40 @@ struct DirectionView: UIViewRepresentable {
                     return (true, nil)
                 }
                 let kept = sample ? nil : UserDefaults.standard.string(forKey: Self.keptKey)
-                let reply: [String: Any] = ["sample": sample, "kept": Self.orNull(kept)]
+                let reply: [String: Any] = ["sample": sample, "kept": Self.orNull(kept), "extensions": Self.extensions]
                 return (reply, nil)
+            case "system":
+                // The one place the page may ask to be taken. A photograph stays where it is.
+                guard body["open"] as? String == "safari-extensions" else { return (nil, "not understood") }
+                if sample { return ("none", nil) }
+                return (await Self.openSafariExtensions(), nil)
             default:
                 return (nil, "not understood")
             }
+        }
+
+        /// The extensions this build carries, by bundle identifier, so the page never explains how to
+        /// turn on something that is not there.
+        private static var extensions: [String] {
+            guard let folder = Bundle.main.builtInPlugInsURL,
+                let found = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            else { return [] }
+            return found.compactMap { Bundle(url: $0)?.bundleIdentifier }
+        }
+
+        /// Opens Safari's extension settings where the system offers that, and otherwise this app's own
+        /// page in Settings. Answers where it went: "extensions", "settings" or "none".
+        private static func openSafariExtensions() async -> String {
+            if #available(iOS 26.2, *) {
+                do {
+                    try await SFSafariSettings.openExtensionsSettings(forIdentifiers: [safariExtension])
+                    return "extensions"
+                } catch {
+                    // Not offered here, or the extension is not in this build. The app's page is the next best place.
+                }
+            }
+            guard let settings = URL(string: UIApplication.openSettingsURLString) else { return "none" }
+            return await UIApplication.shared.open(settings) ? "settings" : "none"
         }
 
         /// The page reads a missing value as `null`.

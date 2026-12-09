@@ -17,64 +17,65 @@ import { BASIS_STRENGTH } from "../../packages/compat-core/src/observation.js";
 
 /**
  * How the app sits on the unfolded display. `word` is the compact label; `gloss` is the one line
- * that keeps the label from promising more than the source said.
+ * under it, said the way a person would say it. It never promises more than the source said.
  * @type {Record<string, { word: string, gloss: string }>}
  */
 export const PRESENTATION_WORDS = {
   "duo-specific": {
     word: "Designed for Duo",
-    gloss: "Does something made for the Duo: its own layout folded and unfolded, the hinge, or the outer display.",
+    gloss: "Made for the Duo. It changes when you fold and unfold, or uses the hinge or the outer display.",
   },
   "fills-display": {
     word: "Fills the display",
-    gloss: "Resizes to the inner display with no borders. That says nothing about how good the layout is.",
+    gloss: "Uses the whole inner display, no bars. It may still be the phone layout, just wider.",
   },
   letterboxed: {
     word: "Letterboxed",
-    gloss: "Keeps its phone layout, with borders beside it, when the Duo is unfolded.",
+    gloss: "Stays phone-sized when you unfold, with bars on both sides.",
   },
   partial: {
     word: "Mixed",
-    gloss: "The source reports mixed behaviour and does not say which parts.",
+    gloss: "Works in some places and not in others. The directory doesn't say where.",
   },
   mentioned: {
     word: "Support mentioned",
-    gloss: "A source mentions Duo support without saying how the app looks unfolded.",
+    gloss: "Said to support the Duo. No word yet on how it looks unfolded.",
   },
   listed: {
-    word: "Listed, nothing known",
-    gloss: "A directory lists this app and has established nothing about it yet.",
+    word: "Listed, no details",
+    gloss: "It's in a directory, but nobody has filled in how it runs.",
   },
   unrecognized: {
-    word: "Status we can't read",
-    gloss: "The source uses a status this version does not know. Its own word is shown as written.",
+    word: "Unknown status",
+    gloss: "The directory uses a status this version doesn't know yet. You'll see their own wording.",
   },
   nothing: {
     word: "Nothing known yet",
-    gloss: "No source we can read lists this app. That is not a sign it works badly, or well.",
+    gloss: "No directory has this app yet.",
   },
   disagree: {
     word: "Sources disagree",
-    gloss: "The sources describe this app differently. Both are shown; neither is picked.",
+    gloss: "The directories say different things about this one.",
   },
 };
 
 /**
- * What a statement rests on. `standing` sorts every basis into one of three plain classes:
- * someone saw it on a device, someone said it, or it was worked out from data.
+ * What a statement rests on. `short` is the label; `phrase` is the sentence that follows "Not tested
+ * on a Duo." in an answer. `standing` sorts every basis into one of three plain classes: someone saw
+ * it on a device, someone said it, or it was worked out from data.
  * @type {Record<string, { short: string, phrase: string, standing: "seen" | "said" | "inferred" | "none" }>}
  */
 export const BASIS_WORDS = {
-  "device-test": { short: "Tested on a Duo", phrase: "tested on a Duo", standing: "seen" },
-  "community-report": { short: "Owner report", phrase: "reported by an owner", standing: "seen" },
-  "platform-editorial": { short: "Apple showcase", phrase: "shown by Apple", standing: "said" },
-  "developer-claim": { short: "Developer says", phrase: "according to the developer", standing: "said" },
-  "store-listing": { short: "Store listing", phrase: "according to its store listing", standing: "said" },
-  press: { short: "Press", phrase: "according to press coverage", standing: "said" },
-  "build-metadata": { short: "Build metadata", phrase: "inferred from build metadata", standing: "inferred" },
-  "directory-listing": { short: "Directory listing", phrase: "taken from another directory", standing: "inferred" },
-  none: { short: "No evidence given", phrase: "with no evidence given", standing: "none" },
-  unrecognized: { short: "Basis we can't read", phrase: "on a basis this version does not know", standing: "none" },
+  "device-test": { short: "Tested on a Duo", phrase: "Someone ran it on a Duo.", standing: "seen" },
+  "community-report": { short: "Owner report", phrase: "Going by an owner's report.", standing: "seen" },
+  "platform-editorial": { short: "Apple showcase", phrase: "Going by Apple's showcase.", standing: "said" },
+  "developer-claim": { short: "Developer says", phrase: "Going by the developer.", standing: "said" },
+  "store-listing": { short: "Store listing", phrase: "Going by its App Store listing.", standing: "said" },
+  press: { short: "Press", phrase: "Going by press coverage.", standing: "said" },
+  "build-metadata": { short: "Build data", phrase: "Going by the app's build data.", standing: "inferred" },
+  "directory-listing": { short: "Another directory", phrase: "Going by another directory.", standing: "inferred" },
+  none: { short: "No source given", phrase: "No source given.", standing: "none" },
+  unrecognized: { short: "Unknown source", phrase: "From a kind of source this version doesn't know yet.", standing: "none" },
 };
 
 const STATED = new Set(["duo-specific", "fills-display", "letterboxed", "partial"]);
@@ -97,7 +98,7 @@ export function statementKind(observation) {
  */
 export function deviceLine(observation) {
   if (observation.deviceTested === true) return "Tested on a Duo";
-  return observation.deviceTested === false ? "Not tested on a device" : "No device test on record";
+  return observation.deviceTested === false ? "Not tested on a Duo" : "No Duo test yet";
 }
 
 /** @param {string | null} url */

@@ -45,21 +45,30 @@ The drawing is **solid only when a source says someone ran the app on a device**
 
 ### The words
 
-| What a source says | Word shown | The line that keeps it honest |
+| What a source says | Word shown | The line under it |
 | --- | --- | --- |
-| A layout made for the Duo | **Designed for Duo** | Does something made for the Duo: its own layout folded and unfolded, the hinge, or the outer display. |
-| Resizes, no borders | **Fills the display** | That says nothing about how good the layout is. |
-| Phone layout with borders | **Letterboxed** | Keeps its phone layout, with borders beside it, when the Duo is unfolded. |
-| Mixed behaviour | **Mixed** | The source does not say which parts. |
-| Support is mentioned, no presentation | **Support mentioned** | A source mentions Duo support without saying how the app looks unfolded. |
-| Listed with nothing established | **Listed, nothing known** | A directory lists this app and has established nothing about it yet. |
-| A status this version does not know | **Status we can't read** | The source's own word is shown as written. |
-| No source lists the app | **Nothing known yet** | That is not a sign it works badly, or well. |
-| Sources differ | **Sources disagree** | Both are shown; neither is picked. |
+| A layout made for the Duo | **Designed for Duo** | Made for the Duo. It changes when you fold and unfold, or uses the hinge or the outer display. |
+| Resizes, no borders | **Fills the display** | Uses the whole inner display, no bars. It may still be the phone layout, just wider. |
+| Support is mentioned, no presentation | **Support mentioned** | Said to support the Duo. No word yet on how it looks unfolded. |
+| Phone layout with borders | **Letterboxed** | Stays phone-sized when you unfold, with bars on both sides. |
+| Mixed behaviour | **Mixed** | Works in some places and not in others. The directory doesn't say where. |
+| Listed with nothing established | **Listed, no details** | It's in a directory, but nobody has filled in how it runs. |
+| A status this version does not know | **Unknown status** | The directory's own wording is shown. |
+| No source lists the app | **Nothing known yet** | No directory has this app yet. |
+| Sources differ | **Sources disagree** | The directories say different things about this one. |
 
-"Designed for Duo" was chosen to stay clear of Apple's "made for" badge wording and of "Built for Duo", which is one directory's own label. Each source's own word is always shown beside ours.
+"Designed for Duo" was chosen to stay clear of Apple's "made for" badge wording and of "Built for Duo", which is one directory's own label. A source's own word is shown when it is a status this version cannot place; otherwise its record is one tap away.
 
-What a statement rests on gets its own short words: Tested on a Duo, Owner report, Apple showcase, Developer says, Store listing, Press, Build metadata, Directory listing, No evidence given. The device line has three values, because "they said no" and "they did not say" are different facts: **Tested on a Duo**, **Not tested on a device**, **No device test on record**.
+What a statement rests on gets its own short words: Tested on a Duo, Owner report, Apple showcase, Developer says, Store listing, Press, Build data, Another directory, No source given. The device line has three values, because "they said no" and "they did not say" are different facts: **Tested on a Duo**, **Not tested on a Duo**, **No Duo test yet**. An answer puts the two together as a person would: "No Duo test yet. Going by the app's build data."
+
+### How it talks
+
+The interface speaks like a person who knows the subject, in short sentences, to "you". It calls itself Foldfinch.
+
+- **One plain sentence, not a caveat on every line.** That almost nothing is tested is said once on Look Up, shown by the filled or outlined drawing on every answer, and explained under "How to read an answer". It is not repeated beside every fact.
+- **An untested or unknown answer is never dressed up.** Plain wording is not softer wording: "No Duo test yet" and "Nothing known yet" stay exactly that.
+- **Loading and failure say what to do,** not what they do not prove: "Couldn't reach WorksOnDuo. Try again in a moment."
+- **Legal and provenance lines live in one place.** Independence from Apple and the communities is in Settings → About. Each directory's credit stays under an answer, as its licence asks.
 
 The words and rules are in [`reading.js`](reading.js), with tests in [`reading.test.js`](reading.test.js).
 
@@ -67,7 +76,7 @@ The words and rules are in [`reading.js`](reading.js), with tests in [`reading.t
 
 - **Agreement** reads as that one statement, led by the source with the strongest basis, then the most recent check.
 - **Difference** reads as "Sources disagree". Every side is kept and shown side by side with its source. No side is picked, even when one has the stronger basis.
-- **One origin, not two.** When two sources cite the same evidence link, the answer says so. Two directories repeating one announcement are one piece of evidence.
+- **Same source.** When two sources cite the same evidence link, the answer says so. Two directories repeating one announcement are one finding.
 - **One row per source, always, in a fixed order.** A community with no readable data has the same row as one with a feed; it holds a link where the statement would be. When that community gains a feed the row fills in and nothing moves. This is the part that lets the product get better without a redesign.
 - **A source that is still loading or cannot be reached is never read as "nothing known".** The answer says "Checking" or "Couldn't check" and names the source.
 
@@ -75,20 +84,20 @@ The words and rules are in [`reading.js`](reading.js), with tests in [`reading.t
 
 In the app the prototype reads the directories' real files, about 2,700 apps on 2026-12-09, and Look Up is built for that size.
 
-- **Search** matches as you type: names that start with what you typed first, then a word that starts with it, then anywhere in the name, then the developer. A pasted App Store link is looked up by its ID, and if no directory lists the app, the name in the link is shown as "taken from the link".
-- **A row of answers** under the count narrows the list: Tested on a Duo, then each word, each with its number. The numbers are the honest picture in one line: how little is tested, how much is said or inferred.
+- **Search** matches as you type: names that start with what you typed first, then a word that starts with it, then anywhere in the name, then the developer. A pasted App Store link is looked up by its ID, and if no directory lists the app, the name in the link is shown with its App Store ID. The field has one focus ring and a clear button.
+- **A row of answers** under the count narrows the list: Tested on a Duo, then each word, each with its number. The better answers come first, so Support mentioned sits before Letterboxed. The numbers are the honest picture in one line: how little is tested, how much is said or inferred.
 - **The saved copy shows first.** Answers appear from what is on the device while the app asks for newer data. A directory that arrives later fills in without taking the keyboard or the scroll position.
-- **Old data says so.** Offline, or when a directory cannot be read, the last good copy stays and a note says when it was saved. Nothing read at all is "The directories couldn't be read", never "no apps".
-- **Settings → Directories on this device** shows when each provider last changed its data and when this copy was saved, with **Check for newer data**.
+- **Old data says so.** Offline, or when a directory cannot be read, the last good copy stays and a note says when it was downloaded. Nothing read at all is "Couldn't load the directories", never "no apps".
+- **Settings → Directory data** shows when each provider last updated its data and when this copy was downloaded, with **Check for newer data**. An answer no longer repeats it.
 - The first-use cards stay until the first app is opened.
 
 The joining, counting and search are in [`library.js`](library.js) and the conversation with the app in [`live.js`](live.js), both with tests.
 
 ### Reporting is first-class
 
-"Has anyone tried it on a Duo?" sits directly under the answer, above the per-source list, with quick links into the two owner-report communities and one primary action: **Report how it runs on yours**.
+"What owners say" sits directly under the answer, above the per-source list, with quick links into the two owner-report communities and one primary action: **Report how it runs**.
 
-The report sheet routes by what the person wants to say. Their own experience goes to a community that collects owner reports. A correction goes to the source whose record is wrong. A missing app goes to the directory that could list it. The app sends nothing itself and prefills nothing; where a form has no documented prefill, the action is "Copy link and open". A person can choose a default report site.
+The report sheet routes by what the person wants to say. It follows a finger dragging it down and closes when let go far enough, or flicked; a short drag settles back. Their own experience goes to a community that collects owner reports. A correction goes to the source whose record is wrong. A missing app goes to the directory that could list it. The app sends nothing itself and prefills nothing; where a form has no documented prefill, the action is "Copy link and open". A person can choose a default report site.
 
 ### Folded and unfolded
 
@@ -99,7 +108,7 @@ The report sheet routes by what the person wants to say. Their own experience go
 - **Unfolded:** two equal panes split on the hinge. The list is on the leading half and the answer on the trailing half. Nothing crosses the fold, so half-folding changes nothing.
 - **On a device with no such column,** an ordinary iPhone or an iPad, bars are horizontal: toolbar at the top, tabs floating at the bottom. With two panes each bar stays on its own side of the middle.
 - **Unfolding adds, it never rearranges.** The answer keeps its place and size; the list arrives beside it. Selection, scroll position, open evidence and an open sheet all survive the fold. Sheets stay on the trailing half.
-- **Going back.** With one column, Back is the first button of the toolbar: under the clock in the system's column, or at the leading end of a horizontal toolbar. A swipe to the right on the answer goes back too, and the answer follows the finger while it does.
+- **Going back.** With one column, Back is the first button of the toolbar: under the clock in the system's column, or at the leading end of a horizontal toolbar. A swipe to the right on the answer goes back too, and the answer follows the finger while it does. Tapping the tab you are already in also steps back to its list, with the list where it was left; tapping it again goes to the top.
 - **Four places:** Look Up, Shortlist, Communities, Settings.
 
 Apple's guidance used: the Human Interface Guidelines and [Preparing your app for iPhone Duo](https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo).
@@ -116,6 +125,13 @@ Apple's guidance used: the Human Interface Guidelines and [Preparing your app fo
 The Safari section is one line under the app's name on its App Store page, marked as community data that an extension added and Apple did not. It opens in place to the same rows as the app, and it can be hidden.
 
 The Share Sheet lookup shows the whole answer, the quick links and the report action without leaving the App Store. The system decides where that sheet sits; the prototype's placement is a guess.
+
+**Turning them on** is its own screen for each, under Settings → In Safari and the App Store, and from the first-use cards.
+
+- Numbered steps, one action each, with the system's own names for things.
+- **A button wherever the app can take the person there.** "Open Settings" opens Safari's extension settings directly on iOS 26.2 and later, which is the first version that lets an app do that; on an older system, or if that fails, it opens the app's own page in Settings, and the written path stays under the button. The Share Sheet has nothing to switch on, so its button opens an App Store page to try it on.
+- **A build without the extension says so.** The app tells the page which extensions it carries. Where one is missing, its row and its screen say "Not in this build yet" and show how it will work, instead of sending someone to look for a switch that is not there.
+- Not there yet: showing whether the Safari section is on. The system can report that from iOS 26.2, but only for an extension that exists.
 
 ## What is real and what is a stand-in
 

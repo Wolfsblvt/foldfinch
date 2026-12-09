@@ -110,7 +110,7 @@ const TIME = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digi
  */
 function fmtSaved(iso) {
   const time = iso ? Date.parse(iso) : NaN;
-  if (Number.isNaN(time)) return "at a time that wasn't recorded";
+  if (Number.isNaN(time)) return "earlier";
   if (/** @type {string} */ (iso).length > 10 && DAY.format(time) === DAY.format(Date.now())) return `today at ${TIME.format(time)}`;
   return `on ${(/** @type {string} */ (iso).length > 10 ? DAY : DATE).format(time)}`;
 }
@@ -210,6 +210,9 @@ export const EXAMPLES = [6776621908, 363590051, 1232780281, 922103212, ABSENT?.a
 
 // ───────────────────────── One mounted instance ─────────────────────────
 
+// What the app calls itself in its own sentences, and what Settings lists its extensions under.
+const APP = "Foldfinch";
+
 const TABS = /** @type {const} */ ([
   { id: "lookup", label: "Look Up", icon: "search" },
   { id: "shortlist", label: "Shortlist", icon: "bookmark" },
@@ -240,6 +243,12 @@ export function mount(container, options = {}) {
     // Set by a host that reads the real directories: check them again, and keep what the person chose.
     onRefresh: /** @type {(() => void) | null} */ (null),
     onKeep: /** @type {((kept: { saved: number[], defaultSite: string | null, intro: boolean }) => void) | null} */ (null),
+    // The extensions this build of the app carries, by bundle identifier. Nothing means a browser or the
+    // sample, where the setup screens are shown as they are meant to be.
+    built: /** @type {string[] | null} */ (null),
+    // Asks the app to open a place in the system's Settings. Resolves to where it went, or "none".
+    onOpen: /** @type {((place: string) => Promise<unknown>) | null} */ (null),
+    lastApp: /** @type {number | null} */ (null),
     ...options,
   };
   /** @type {number[]} */ let timers = [];
@@ -294,7 +303,7 @@ export function mount(container, options = {}) {
 
   function retry() {
     if (!st.onRefresh) return set({ scenario: "loading" });
-    say("Checking the directories");
+    say("Checking for newer data");
     st.onRefresh();
   }
   function keep() {
@@ -303,10 +312,10 @@ export function mount(container, options = {}) {
   /** How current one directory's copy is, as a sentence or two. @param {(typeof PROVIDERS)[number]} provider */
   function currentLine(provider) {
     const source = copies[provider.id];
-    if (status(provider.id) === "pending") return "Checking…";
-    if (status(provider.id) === "failed" || !source) return "Couldn't be reached. Nothing of theirs is shown until it can.";
+    if (status(provider.id) === "pending") return "Loading…";
+    if (status(provider.id) === "failed" || !source) return "Couldn't load it. Try again when you're online.";
     const changed = fmtDate(source.providerUpdatedAt);
-    return `${changed ? "Their data last changed " + changed : "They don't say when their data last changed"}. This copy was saved ${fmtSaved(source.savedAt)}.`;
+    return `${changed ? "Updated " + changed + ", downloaded " : "Downloaded "}${fmtSaved(source.savedAt)}.`;
   }
 
   function startScenario() {
@@ -345,7 +354,7 @@ export function mount(container, options = {}) {
       return h("section", { class: "reading k-nothing", "aria-busy": "true" },
         h("p", { class: "eyebrow" }, "On iPhone Duo"),
         h("div", { class: "reading-top" }, h("div", { class: "hero skel" }),
-          h("div", {}, h("p", { class: "reading-word skel" }, "Checking"), h("p", { class: "reading-gloss skel" }, "Reading the directories"))),
+          h("div", {}, h("p", { class: "reading-word skel" }, "Checking"), h("p", { class: "reading-gloss skel" }, "Loading the directories"))),
         h("p", { class: "foot", role: "status", style: "display:flex;gap:8px;align-items:center;margin-top:12px" },
           h("span", { class: "spin", "aria-hidden": "true" }), `Checking ${waiting.map((provider) => provider.name).join(" and ")}.`));
     }
@@ -355,7 +364,7 @@ export function mount(container, options = {}) {
       return h("section", { class: "reading reading-enter k-nothing" }, h("p", { class: "eyebrow" }, "On iPhone Duo"),
         h("div", { class: "reading-top" }, glyph("nothing", false, "hero"),
           h("div", {}, h("p", { class: "reading-word" }, "Couldn't check"),
-            h("p", { class: "reading-gloss" }, `${names} couldn't be reached. That says nothing about the app.`))),
+            h("p", { class: "reading-gloss" }, `Couldn't reach ${names}. Try again in a moment.`))),
         h("button", { class: "btn btn-soft", style: "margin-top:12px", onclick: retry }, "Try again"));
     }
     const reading = readApp(observations);
@@ -379,28 +388,26 @@ export function mount(container, options = {}) {
 
     const standing = h("div", { class: "standing" }, h("span", { class: `dot ${reading.tested ? "is-tested" : ""}`, "aria-hidden": "true" }));
     const line = h("div", {});
-    if (reading.kind === "nothing") {
-      line.append(h("span", { class: "strong" }, "No report means unknown."), " Not broken, and not fine.");
-    } else if (reading.kind === "disagree") {
-      line.append(h("span", { class: "strong" }, reading.tested ? "One side was tested on a device." : "Neither side was tested on a device."),
+    if (reading.kind === "disagree") {
+      line.append(h("span", { class: "strong" }, reading.tested ? "One of them tested it on a Duo." : "Neither tested it on a Duo."),
         h("span", { class: "foot" }, reading.sides.flatMap((side) => side.observations).map((/** @type {any} */ item) =>
-          `${providerById(item.provider)?.name} looked at ${item.appVersion ? "version " + item.appVersion : "an unstated version"}${fmtDate(item.checkedAt) ? " on " + fmtDate(item.checkedAt) : ""}`).join("; ") + "."));
+          `${providerById(item.provider)?.name} checked ${item.appVersion ? "version " + item.appVersion : "it"}${fmtDate(item.checkedAt) ? " on " + fmtDate(item.checkedAt) : ""}`).join("; ") + "."));
     } else if (reading.lead) {
       const lead = reading.lead;
-      line.append(h("span", { class: "strong" }, deviceLine(lead) + (reading.tested ? "." : ",")),
-        reading.tested ? "" : ` ${BASIS_WORDS[lead.basis].phrase}.`,
+      line.append(h("span", { class: "strong" }, deviceLine(lead) + "."),
+        reading.tested ? "" : ` ${BASIS_WORDS[lead.basis].phrase}`,
         h("span", { class: "foot" }, [providerById(lead.provider)?.name, fmtDate(lead.checkedAt) && "checked " + fmtDate(lead.checkedAt),
           lead.appVersion && "version " + lead.appVersion].filter(Boolean).join(" · ")));
     }
-    standing.append(line);
-    section.append(standing);
+    // With nothing known, the words above have said all there is.
+    if (reading.kind !== "nothing") { standing.append(line); section.append(standing); }
 
     for (const provider of waiting) {
       section.append(h("p", { class: "foot", style: "display:flex;gap:8px;align-items:center;margin-top:10px" },
-        h("span", { class: "spin", "aria-hidden": "true" }), `Still checking ${provider.name}. This can change.`));
+        h("span", { class: "spin", "aria-hidden": "true" }), `Still loading ${provider.name}.`));
     }
     for (const provider of failed) {
-      section.append(h("p", { class: "foot", style: "margin-top:10px" }, `${provider.name} couldn't be reached, so this may be incomplete.`));
+      section.append(h("p", { class: "foot", style: "margin-top:10px" }, `Couldn't reach ${provider.name}, so their part is missing.`));
     }
     return section;
   }
@@ -414,13 +421,13 @@ export function mount(container, options = {}) {
       if (!link) continue;
       quick.append(h("a", { href: link.url, target: "_blank", rel: "noopener noreferrer" },
         h("span", { class: "q-name" }, provider.name, icon("out")),
-        h("span", { class: "cap" }, link.kind === "search" ? `Opens their search for “${app.name}”` : "Opens their site")));
+        h("span", { class: "cap" }, link.kind === "search" ? `Search for “${app.name}”` : "Open their site")));
     }
     return h("section", { class: "owners" },
-      h("h3", {}, "Has anyone tried it on a Duo?"),
-      h("p", { class: "foot" }, "Owners report in two communities that publish nothing an app may read yet. Look there, and add what you see."),
+      h("h3", {}, "What owners say"),
+      h("p", { class: "foot" }, `Duo owners post how apps run on these sites. ${APP} can't show their reports yet, so have a look there.`),
       quick,
-      h("button", { class: "btn btn-primary btn-wide", onclick: () => openReport(app, "tried") }, icon("flag"), "Report how it runs on yours"));
+      h("button", { class: "btn btn-primary btn-wide", onclick: () => openReport(app, "tried") }, icon("flag"), "Report how it runs"));
   }
 
   /** @param {string} key @param {string} label @param {Node} body */
@@ -450,17 +457,17 @@ export function mount(container, options = {}) {
     const link = providerLinks({ name: app.name, observations: app.observations }).find((item) => item.provider === provider.id);
 
     if (!provider.feed) {
-      row.append(h("p", { class: "src-quiet" }, `Owners report here. ${provider.name} publishes no data an app may read, so this is a link, not an answer.`),
+      row.append(h("p", { class: "src-quiet" }, "Owners post reports here. Have a look on their site."),
         h("div", { class: "src-actions" },
           link ? ext(link.url, link.kind === "search" ? `Search for “${app.name}”` : `Open ${provider.name}`) : null,
           h("button", { class: "btn btn-plain", onclick: () => openReport(app, "tried") }, "Report there")));
     } else if (status(provider.id) === "pending") {
-      row.append(h("p", { class: "src-quiet", style: "display:flex;gap:8px;align-items:center" }, h("span", { class: "spin", "aria-hidden": "true" }), "Checking…"));
+      row.append(h("p", { class: "src-quiet", style: "display:flex;gap:8px;align-items:center" }, h("span", { class: "spin", "aria-hidden": "true" }), "Loading…"));
     } else if (status(provider.id) === "failed") {
-      row.append(h("p", { class: "src-quiet" }, `Couldn't reach ${provider.name}. That says nothing about this app.`),
+      row.append(h("p", { class: "src-quiet" }, `Couldn't reach ${provider.name}.`),
         h("div", { class: "src-actions" }, h("button", { class: "btn btn-plain", onclick: retry }, "Try again")));
     } else if (!observation) {
-      row.append(h("p", { class: "src-quiet" }, "Doesn't list this app."),
+      row.append(h("p", { class: "src-quiet" }, "Not listed here."),
         h("div", { class: "src-actions" }, h("button", { class: "btn btn-plain", onclick: () => openReport(app, "missing") }, `Suggest it to ${provider.name}`)));
     } else {
       const kind = statementKind(observation);
@@ -468,8 +475,11 @@ export function mount(container, options = {}) {
       row.append(
         h("div", { class: "src-say" }, glyph(kind, observation.deviceTested === true),
           h("div", {}, h("p", { class: "src-word" }, PRESENTATION_WORDS[kind].word),
-            h("p", { class: "cap" }, `Their word: “${observation.originalLabel ?? observation.originalStatus}”`))),
-        h("p", { class: "foot src-meta" }, [basis.short, deviceLine(observation), observation.appVersion && "version " + observation.appVersion,
+            // Their own wording is the answer when it is a status this version cannot place.
+            kind === "unrecognized" ? h("p", { class: "cap" }, `They call it “${observation.originalLabel ?? observation.originalStatus}”`) : null)),
+        // The filled mark already says a test happened. The line under it says where the answer comes from, and when.
+        h("p", { class: "foot src-meta" }, [basis.short, observation.deviceTested === true && observation.basis !== "device-test" && "Tested on a Duo",
+          observation.appVersion && "version " + observation.appVersion,
           fmtDate(observation.checkedAt) && "checked " + fmtDate(observation.checkedAt)].filter(Boolean).join(" · ")));
       if (observation.summary) row.append(h("p", { class: "src-summary" }, observation.summary));
       if (observation.evidence.length) {
@@ -479,7 +489,7 @@ export function mount(container, options = {}) {
             item.url ? h("a", { href: item.url, target: "_blank", rel: "noopener noreferrer" }, hostOf(item.url)) : h("span", { class: "cap" }, "no link"),
             h("span", { class: "ev-date" }, fmtDate(item.date) ?? "")));
         }
-        row.append(disclosure(`${app.id}:${provider.id}`, `What it rests on (${observation.evidence.length})`, list));
+        row.append(disclosure(`${app.id}:${provider.id}`, `Sources (${observation.evidence.length})`, list));
       }
       row.append(h("div", { class: "src-actions" },
         observation.recordUrl ? ext(observation.recordUrl, `Open on ${provider.name}`) : null,
@@ -496,8 +506,8 @@ export function mount(container, options = {}) {
     frag.append(card);
     for (const shared of readApp(visible(app)).shared) {
       frag.append(h("div", { class: "shared" }, icon("link"),
-        h("p", {}, h("span", { class: "strong" }, "One origin, not two. "),
-          `${shared.providers.map((id) => providerById(id)?.name).join(" and ")} both rest on the same page at ${hostOf(shared.url)}. Count it once.`)));
+        h("p", {}, h("span", { class: "strong" }, "Same source. "),
+          `${shared.providers.map((id) => providerById(id)?.name).join(" and ")} both point to the same page at ${hostOf(shared.url)}, so that's one finding.`)));
     }
     return frag;
   }
@@ -505,7 +515,7 @@ export function mount(container, options = {}) {
   function notes() {
     if (st.scenario === "offline") {
       return h("div", { class: "note note-offline", role: "status" }, icon("alert"),
-        h("span", {}, `Offline. Showing what was saved on ${fmtDate(data.cutOn)}. Links to the communities need a connection.`));
+        h("span", {}, `You're offline. This is the data from ${fmtDate(data.cutOn)}.`));
     }
     // A refresh that failed keeps the last good copy. Say so, and say how old it is.
     const behind = feeds.filter((provider) => copies[provider.id]?.problem && copies[provider.id].state === "ok");
@@ -514,8 +524,8 @@ export function mount(container, options = {}) {
     const offline = behind.every((provider) => copies[provider.id].problem === "offline");
     return h("div", { class: "note note-offline", role: "status" }, icon("alert"),
       h("span", {}, offline
-        ? `Offline. Showing what was saved ${fmtSaved(oldest)}. Links to the communities need a connection.`
-        : `${behind.map((provider) => provider.name).join(" and ")} couldn't be read just now. Showing what was saved ${fmtSaved(oldest)}.`,
+        ? `You're offline. This is the data downloaded ${fmtSaved(oldest)}.`
+        : `Couldn't update ${behind.map((provider) => provider.name).join(" and ")}. This is the data downloaded ${fmtSaved(oldest)}.`,
         h("button", { class: "btn btn-plain", onclick: retry }, "Try again")));
   }
 
@@ -526,52 +536,46 @@ export function mount(container, options = {}) {
     const inner = h("div", { class: "pane-inner" }, notes(),
       h("header", { class: "app-head" }, monogram(app.name, app.id, "lg"),
         h("div", {}, h("h2", { class: "app-name" }, appName(app)),
-          h("p", { class: "foot" }, app.developer ?? "Name taken from the link"),
-          h("p", { class: "cap" }, `App Store ID ${app.id}`))),
+          // An app known only from a pasted link has no developer on record. Its ID is what identifies it.
+          h("p", { class: "foot" }, app.developer ?? `App Store ID ${app.id}`))),
       readingBlock(app), ownersBlock(app),
       h("h3", { class: "section-title" }, "What each source says"), sources(app));
-
-    const fresh = h("div", { class: "card" });
-    for (const provider of feeds) {
-      fresh.append(h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, provider.name),
-        h("p", { class: "row-sub" }, currentLine(provider)))));
-    }
-    inner.append(h("h3", { class: "section-title" }, "How current this is"), fresh,
-      h("div", { class: "credit cap" }, ...feeds.map((provider) => h("p", {}, /** @type {any} */ (provider.feed).attribution)),
-        h("p", {}, "App names belong to their owners. This app is independent: not affiliated with Apple or with these communities.")),
+    // How old each directory's copy is lives in Settings, and a note says so here when a copy is behind.
+    inner.append(
+      h("div", { class: "credit cap" }, ...feeds.map((provider) => h("p", {}, /** @type {any} */ (provider.feed).attribution))),
       h("button", { class: "btn btn-plain", style: "margin-top:10px", onclick: () => select({ type: "legend" }) }, "How to read an answer"));
     return inner;
   }
 
   function legendDetail() {
     const kinds = h("div", { class: "card legend" });
-    for (const kind of ["duo-specific", "fills-display", "letterboxed", "partial", "mentioned", "nothing", "disagree"]) {
+    for (const kind of ["duo-specific", "fills-display", "mentioned", "letterboxed", "partial", "nothing", "disagree"]) {
       kinds.append(h("div", { class: "row" }, glyph(kind, false),
         h("div", { class: "row-main" }, h("p", { class: "strong" }, PRESENTATION_WORDS[kind].word), h("p", { class: "row-sub" }, PRESENTATION_WORDS[kind].gloss))));
     }
     const marks = h("div", { class: "card legend" },
-      h("div", { class: "row" }, glyph("letterboxed", true), h("div", { class: "row-main" }, h("p", { class: "strong" }, "Solid: someone ran it on a Duo"), h("p", { class: "row-sub" }, "A source says a physical device was used."))),
-      h("div", { class: "row" }, glyph("letterboxed", false), h("div", { class: "row-main" }, h("p", { class: "strong" }, "Hollow: said or inferred"), h("p", { class: "row-sub" }, "A developer, a store listing, Apple's showcase or build metadata. Not a test."))));
+      h("div", { class: "row" }, glyph("letterboxed", true), h("div", { class: "row-main" }, h("p", { class: "strong" }, "Filled in: tested on a Duo"), h("p", { class: "row-sub" }, "Someone ran the app on the real thing."))),
+      h("div", { class: "row" }, glyph("letterboxed", false), h("div", { class: "row-main" }, h("p", { class: "strong" }, "Outline: not tested"), h("p", { class: "row-sub" }, "It comes from the developer, the App Store listing, Apple or the app's build data."))));
     const survey = data.survey;
     const read = feeds.filter((provider) => status(provider.id) === "ok" && copies[provider.id]);
     const stands = sample
-      ? `On ${fmtDate(survey.date)}, ${survey.worksonduo.deviceTested} of ${survey.worksonduo.records.toLocaleString("en")} WorksOnDuo records and ${survey.duokits.deviceTested} of ${survey.duokits.records.toLocaleString("en")} DuoKits records rested on a device test. Reports from owners are what is missing, and they go to the communities.`
+      ? `On ${fmtDate(survey.date)}, ${survey.worksonduo.deviceTested} of ${survey.worksonduo.records.toLocaleString("en")} apps in WorksOnDuo and ${survey.duokits.deviceTested} of ${survey.duokits.records.toLocaleString("en")} in DuoKits were tested on a real Duo. Reports from owners are what's missing.`
       : read.length
-        ? `In the copies on this device, ${read.map((provider) => `${copies[provider.id].deviceTested} of ${copies[provider.id].records.toLocaleString("en")} ${provider.name} records`).join(" and ")} rest on a device test. Reports from owners are what is missing, and they go to the communities.`
-        : "The directories haven't been read yet.";
-    return h("div", { class: "pane-inner" }, h("h2", { class: "large-title" }, "Reading an answer"),
-      h("p", { class: "foot", style: "margin-top:6px" }, "Every answer is about iPhone Duo, whatever device you read it on. The picture is the unfolded display and how the app sits on it."),
+        ? `Right now ${read.map((provider) => `${copies[provider.id].deviceTested} of ${copies[provider.id].records.toLocaleString("en")} apps in ${provider.name}`).join(" and ")} ${read.length === 1 && copies[read[0].id].deviceTested === 1 ? "was" : "were"} tested on a real Duo. Reports from owners are what's missing.`
+        : "The directories haven't loaded yet.";
+    return h("div", { class: "pane-inner" }, h("h2", { class: "large-title" }, "How to read an answer"),
+      h("p", { class: "foot", style: "margin-top:6px" }, "The little picture is the Duo unfolded, and how the app sits on it."),
       h("h3", { class: "section-title" }, "How it looks unfolded"), kinds,
       h("h3", { class: "section-title" }, "How we know"), marks,
-      h("h3", { class: "section-title" }, "Where the evidence stands"),
+      h("h3", { class: "section-title" }, "How much is tested"),
       h("div", { class: "card" }, h("div", { class: "row" }, h("div", { class: "row-main" },
         h("p", { class: "row-sub" }, stands)))),
-      h("button", { class: "btn btn-soft btn-wide", style: "margin-top:12px", onclick: () => set({ tab: "communities" }) }, "See the communities"));
+      h("button", { class: "btn btn-soft btn-wide", style: "margin-top:12px", onclick: () => set({ tab: "communities" }) }, "Where to report"));
   }
 
   function defaultSiteCard() {
     const card = h("div", { class: "card", role: "radiogroup", "aria-label": "My default report site" });
-    const choices = [{ id: null, name: "Ask each time", sub: "Choose when you report." },
+    const choices = [{ id: null, name: "Ask each time", sub: "Pick a site whenever you report." },
       ...PROVIDERS.filter((provider) => provider.ownerReports).map((provider) => ({ id: provider.id, name: provider.name, sub: hostOf(provider.homepage) }))];
     for (const choice of choices) {
       card.append(h("button", { class: "row", role: "radio", "aria-checked": String(st.defaultSite === choice.id), onclick: () => set({ defaultSite: choice.id }) },
@@ -595,39 +599,79 @@ export function mount(container, options = {}) {
       // The sample is a handful of records, so its counts are the survey's of the full file. The real file counts itself.
       const survey = sample ? data.survey[provider.id] : ok ? source : null;
       about.append(
-        h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, "What we read"),
+        h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, `What ${APP} uses`),
           h("p", { class: "row-sub" }, sample && ok
-            ? `Their public data file, last changed ${fmtDate(source.providerUpdatedAt)}. ${source.records} apps in this sample; ${survey.records.toLocaleString("en")} in the full file on ${fmtDate(data.survey.date)}.`
-            : ok ? `Their public data file, ${source.records.toLocaleString("en")} apps. ${currentLine(provider)}` : `Their public data file. ${currentLine(provider)}`))),
-        h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, "Tested on a device"),
+            ? `Their public app list. ${source.records} apps in this sample, ${survey.records.toLocaleString("en")} in the full list on ${fmtDate(data.survey.date)}.`
+            : ok ? `Their public app list, ${source.records.toLocaleString("en")} apps. ${currentLine(provider)}` : `Their public app list. ${currentLine(provider)}`))),
+        h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, "Tested on a Duo"),
           h("p", { class: "row-sub" }, survey
-            ? `${survey.deviceTested} of ${survey.records.toLocaleString("en")} records. The rest is what listings, developers and build data say.`
-            : "Not known until their file has been read."))),
+            ? `${survey.deviceTested} of ${survey.records.toLocaleString("en")} apps. The rest comes from listings, developers and build data.`
+            : "Not loaded yet."))),
         h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, "Licence and credit"),
           h("p", { class: "row-sub" }, provider.feed.attribution))));
     } else {
-      about.append(h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, "No data to read, yet"),
-        h("p", { class: "row-sub" }, "This community publishes no data an app may read, so nothing of theirs appears in answers. Every app still links to them, and reports go to them."))));
+      about.append(h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, "Links only, for now"),
+        h("p", { class: "row-sub" }, `${provider.name} doesn't share its reports with other apps yet, so ${APP} links to them instead of showing them.`))));
     }
     inner.append(h("div", { style: "height:12px" }), about,
       h("div", { class: "route-actions", style: "margin-top:14px" },
-        provider.reportUrl ? ext(provider.reportUrl, provider.ownerReports ? "Report there" : "Submit to them", "btn btn-primary") : null,
+        provider.reportUrl ? ext(provider.reportUrl, provider.ownerReports ? "Report there" : "Suggest a change", "btn btn-primary") : null,
         ext(provider.homepage, `Visit ${provider.name}`, "btn btn-soft")));
     if (provider.ownerReports) {
       inner.append(h("h3", { class: "section-title" }, "My default report site"), h("div", { class: "card" },
         h("button", { class: "row", role: "switch", "aria-checked": String(st.defaultSite === provider.id), onclick: () => set({ defaultSite: st.defaultSite === provider.id ? null : provider.id }) },
-          h("span", { class: "radio", "aria-hidden": "true" }), h("span", { class: "row-main" }, `Send my own reports to ${provider.name}`))));
+          h("span", { class: "radio", "aria-hidden": "true" }), h("span", { class: "row-main" }, `Use ${provider.name} for my reports`))));
     }
     return inner;
   }
 
-  function guideDetail() {
-    /** @param {string} title @param {string[]} steps */
-    const block = (title, steps) => [h("h3", { class: "section-title" }, title), h("div", { class: "card" }, h("ol", { class: "steps" }, ...steps.map((step) => h("li", {}, h("span", {}, step)))))];
-    return h("div", { class: "pane-inner" }, h("h2", { class: "large-title" }, "Where it shows up"),
-      h("p", { class: "foot", style: "margin-top:6px" }, "Both work without this app being open."),
-      ...block("On App Store pages in Safari", ["Open Settings, then Apps, Safari, Extensions.", "Turn this extension on.", "Allow it on apps.apple.com. It asks for no other site.", "Open any app's page in Safari. The section appears under the app's name."]),
-      ...block("From the App Store app", ["Open an app's page in the App Store.", "Tap Share.", "Choose Check Duo compatibility. The first time, find it under Edit Actions."]));
+  /** Whether this build carries the Safari section or the Share Sheet action. @param {"safari" | "share"} which */
+  const built = (which) => !st.built || st.built.some((id) => id.endsWith(which === "safari" ? ".SafariExtension" : ".ShareExtension"));
+
+  /** Straight to Safari's extension settings where the system allows it. Otherwise the way there is said. */
+  async function openSafariSettings() {
+    const went = st.onOpen ? await st.onOpen("safari-extensions").catch(() => "none") : "none";
+    if (went === "none") say("Settings, then Apps, Safari, Extensions");
+  }
+
+  /** An app to try the Share Sheet on: the last one looked at, else a saved one, else any listed one. */
+  function tryApp() {
+    const id = st.lastApp ?? [...st.saved][0] ?? library.listed[0]?.id;
+    return id ? getApp(id) : null;
+  }
+
+  /**
+   * How to turn on one of the two places outside the app: numbered, one action a step, and a button
+   * wherever the app can take the person there itself.
+   * @param {"safari" | "share"} which
+   */
+  function guideDetail(which) {
+    /** @param {string} title @param {(Node | null)[]} more */
+    const step = (title, ...more) => h("li", {}, h("div", { class: "step" }, h("p", { class: "strong" }, title), ...more));
+    /** @param {string} text */
+    const hint = (text) => h("p", { class: "row-sub" }, text);
+    const soon = built(which) ? null
+      : h("div", { class: "note note-soon", role: "status" }, icon("alert"),
+        h("span", {}, `This build doesn't have it yet. Here's how ${which === "safari" ? "you'll turn it on" : "it will work"}.`));
+    if (which === "share") {
+      const app = tryApp();
+      return h("div", { class: "pane-inner" }, h("h2", { class: "large-title" }, "Share Sheet"),
+        h("p", { class: "foot", style: "margin:6px 0 14px" }, "Check an app without leaving the App Store."), soon,
+        h("div", { class: "card" }, h("ol", { class: "steps" },
+          step("Open an app in the App Store", app ? ext(storeUrl(app), `Open ${appName(app)}`, "btn btn-soft") : null),
+          step("Tap Share"),
+          step("Tap Check Duo compatibility", hint("Not in the list? Scroll to the end, tap Edit Actions and add it.")))),
+        h("p", { class: "cap", style: "margin:10px 4px 0" }, "There's nothing to switch on in Settings for this one."));
+    }
+    return h("div", { class: "pane-inner" }, h("h2", { class: "large-title" }, "Safari"),
+      h("p", { class: "foot", style: "margin:6px 0 14px" }, "The Duo answer, right on an app's App Store page."), soon,
+      h("div", { class: "card" }, h("ol", { class: "steps" },
+        step("Open Safari's extensions",
+          h("button", { class: "btn btn-primary", onclick: openSafariSettings }, icon("gear"), "Open Settings"),
+          hint("Or go to Settings, Apps, Safari, Extensions.")),
+        step(`Tap ${APP} and turn it on`),
+        step("Allow it on apps.apple.com", hint("That's the only site it asks for.")),
+        step("Open any app's page in Safari", hint("The answer sits under the app's name.")))));
   }
 
   function renderDetail() {
@@ -636,7 +680,7 @@ export function mount(container, options = {}) {
     let content;
     if (item?.type === "app") content = appDetail(getApp(item.id));
     else if (item?.type === "provider" && providerById(item.id)) content = providerDetail(/** @type {any} */ (providerById(item.id)));
-    else if (item?.type === "guide") content = guideDetail();
+    else if (item?.type === "guide") content = guideDetail(item.id === "share" ? "share" : "safari");
     else content = legendDetail();
     detailPane.replaceChildren(content);
     detailPane.scrollTop = detailPane.dataset.key === JSON.stringify(item) ? top : 0;
@@ -663,14 +707,24 @@ export function mount(container, options = {}) {
 
   function lookupList() {
     const pane = h("div", { class: "pane-inner" }, h("h1", { class: "large-title" }, "Look Up"),
-      h("p", { class: "foot", style: "margin-top:4px" }, "What is actually known about an app on iPhone Duo."));
-    const input = h("input", { type: "search", placeholder: "App name or App Store link", "aria-label": "App name or App Store link", value: st.query });
+      h("p", { class: "foot", style: "margin-top:4px" }, "How apps run on iPhone Duo."));
+    const input = h("input", { type: "search", placeholder: "App name or App Store link", "aria-label": "App name or App Store link", value: st.query,
+      enterkeyhint: "search", autocapitalize: "off", autocorrect: "off", spellcheck: "false" });
     let refill = () => {};
-    input.addEventListener("input", () => { st.query = input.value; st.shown = PAGE; refill(); });
+    const clear = h("button", { class: "field-clear", type: "button", "aria-label": "Clear search", onclick: () => {
+      input.value = "";
+      st.query = "";
+      st.shown = PAGE;
+      clear.hidden = true;
+      refill();
+      input.focus();
+    } }, icon("close"));
+    clear.hidden = !st.query;
+    input.addEventListener("input", () => { st.query = input.value; st.shown = PAGE; clear.hidden = !input.value; refill(); });
     // Everything under the field is redrawn when a directory arrives. The field itself stays, so that
     // data arriving while someone types never takes the keyboard away.
     const below = h("div", {});
-    pane.append(h("label", { class: "field" }, icon("search"), input), below);
+    pane.append(h("label", { class: "field" }, icon("search"), input, clear), below);
     redrawLookup = () => { listWatch?.disconnect(); listWatch = null; below.replaceChildren(); drawBelow(below); };
     drawBelow(below);
     return pane;
@@ -682,9 +736,9 @@ export function mount(container, options = {}) {
 
     if (st.scenario === "first" || st.intro) {
       inner.append(h("div", { class: "ways" },
-        h("div", { class: "way" }, icon("paste"), h("div", {}, h("p", { class: "strong" }, "Paste an App Store link"), h("p", { class: "row-sub" }, "Any app, by its App Store ID. Nothing is matched by name."))),
-        h("button", { class: "way", onclick: () => select({ type: "guide" }) }, icon("compass"), h("div", { class: "row-main" }, h("p", { class: "strong" }, "See it on App Store pages"), h("p", { class: "row-sub" }, "Turn on the Safari section."))),
-        h("button", { class: "way", onclick: () => select({ type: "guide" }) }, icon("share"), h("div", { class: "row-main" }, h("p", { class: "strong" }, "Check from the App Store app"), h("p", { class: "row-sub" }, "Share, then Check Duo compatibility.")))));
+        h("div", { class: "way" }, icon("paste"), h("div", {}, h("p", { class: "strong" }, "Paste an App Store link"), h("p", { class: "row-sub" }, "Works for any app, listed here or not."))),
+        h("button", { class: "way", onclick: () => select({ type: "guide", id: "safari" }) }, icon("compass"), h("div", { class: "row-main" }, h("p", { class: "strong" }, "See it on App Store pages"), h("p", { class: "row-sub" }, "Turn it on in Safari."))),
+        h("button", { class: "way", onclick: () => select({ type: "guide", id: "share" }) }, icon("share"), h("div", { class: "row-main" }, h("p", { class: "strong" }, "Check from the App Store app"), h("p", { class: "row-sub" }, "Share, then Check Duo compatibility.")))));
     }
     const total = library.listed.length;
     const reading = feeds.filter((provider) => status(provider.id) === "pending");
@@ -692,17 +746,17 @@ export function mount(container, options = {}) {
       // Nothing read yet is not "no apps". Say which it is: still reading, or could not.
       inner.append(reading.length
         ? h("div", { class: "truth", role: "status", style: "display:flex;gap:10px;align-items:center" }, h("span", { class: "spin", "aria-hidden": "true" }),
-          h("p", {}, `Reading ${reading.map((provider) => provider.name).join(" and ")}.`))
-        : h("div", { class: "truth" }, h("p", {}, h("b", {}, "The directories couldn't be read."), " That says nothing about any app. A pasted App Store link still opens the communities for it."),
+          h("p", {}, `Loading ${reading.map((provider) => provider.name).join(" and ")}…`))
+        : h("div", { class: "truth" }, h("p", {}, h("b", {}, "Couldn't load the directories."), " Check your connection and try again."),
           h("button", { class: "btn btn-soft", style: "margin-top:10px", onclick: retry }, "Try again")));
     } else {
       const from = feeds.filter((provider) => (copies[provider.id]?.records ?? 0) > 0).length;
       inner.append(h("button", { class: "truth", onclick: () => select({ type: "legend" }) },
         h("p", {}, h("b", {}, `${total.toLocaleString("en")} apps`),
           ` from ${from === 1 ? "one directory" : from === 2 ? "two directories" : from + " directories"}${sample ? " in this sample" : ""}. `,
-          h("b", {}, `${library.counts.tested.toLocaleString("en")} tested on a device.`)),
-        h("p", { class: "cap", style: "margin-top:3px" }, "Most answers are what a listing or a build says. How to read an answer"),
-        reading.length ? h("p", { class: "cap", role: "status", style: "margin-top:3px" }, `Still reading ${reading.map((provider) => provider.name).join(" and ")}.`) : null));
+          h("b", {}, `${library.counts.tested.toLocaleString("en")} tested on a real Duo.`)),
+        h("p", { class: "cap", style: "margin-top:3px" }, "The rest comes from listings and build data. How to read an answer"),
+        reading.length ? h("p", { class: "cap", role: "status", style: "margin-top:3px" }, `Still loading ${reading.map((provider) => provider.name).join(" and ")}.`) : null));
     }
 
     // Narrowing by answer. The counts are the honest picture in one row: how little is tested, how much is inferred.
@@ -758,16 +812,16 @@ export function mount(container, options = {}) {
       draw(st.shown);
       const more = h("div", { class: "more", "aria-hidden": "true" });
       const filterWord = st.filter === "tested" ? "Tested on a Duo" : st.filter ? PRESENTATION_WORDS[st.filter].word : null;
-      const title = listing ? "From your link" : query ? `${matches.length.toLocaleString("en")} ${matches.length === 1 ? "match" : "matches"}` : filterWord ? `${filterWord}, A to Z` : "In the directories, A to Z";
+      const title = listing ? "From your link" : query ? `${matches.length.toLocaleString("en")} ${matches.length === 1 ? "match" : "matches"}` : filterWord ? `${filterWord}, A to Z` : "All apps, A to Z";
       const empty = !total ? null
-        : st.filter && query ? h("div", {}, h("p", { class: "foot", style: "padding:4px" }, `No app by that name under “${filterWord}”.`),
-          h("button", { class: "btn btn-plain", onclick: () => /** @type {HTMLElement} */ (filters.firstElementChild).click() }, "Search all answers"))
-        : h("p", { class: "foot", style: "padding:4px" }, "No app by that name in the directories. Paste its App Store link to look it up by ID.");
+        : st.filter && query ? h("div", {}, h("p", { class: "foot", style: "padding:4px" }, `Nothing by that name under “${filterWord}”.`),
+          h("button", { class: "btn btn-plain", onclick: () => /** @type {HTMLElement} */ (filters.firstElementChild).click() }, "Search all apps"))
+        : h("p", { class: "foot", style: "padding:4px" }, "Not in the directories. Paste its App Store link to see what owners say.");
       results.replaceChildren(...[
         total || listing ? h("h3", { class: "section-title" }, title) : null,
         card.childElementCount ? card : empty,
         drawn < matches.length ? more : null,
-        sample ? h("button", { class: "btn btn-plain", style: "margin-top:8px", onclick: () => { st.query = data.absent.url; input.value = st.query; fill(); } }, "Try a link no directory lists") : null,
+        sample ? h("button", { class: "btn btn-plain", style: "margin-top:8px", onclick: () => { st.query = data.absent.url; input.value = st.query; clear.hidden = false; fill(); } }, "Try an app that isn't listed") : null,
       ].filter((node) => node !== null));
       if (drawn < matches.length && "IntersectionObserver" in window) {
         listWatch = new IntersectionObserver((entries) => {
@@ -791,9 +845,9 @@ export function mount(container, options = {}) {
   function shortlistList() {
     const apps = [...st.saved].map(getApp);
     const inner = h("div", { class: "pane-inner" }, h("h1", { class: "large-title" }, "Shortlist"),
-      h("p", { class: "foot", style: "margin-top:4px" }, "Saved on this device only."), notes());
+      h("p", { class: "foot", style: "margin-top:4px" }, "Kept on this device."), notes());
     if (!apps.length) {
-      inner.append(h("div", { class: "placeholder" }, icon("bookmark"), h("p", { class: "strong" }, "Nothing saved yet"), h("p", { class: "foot" }, "Save an app from its answer to keep it here.")));
+      inner.append(h("div", { class: "placeholder" }, icon("bookmark"), h("p", { class: "strong" }, "Nothing saved yet"), h("p", { class: "foot" }, "Tap the bookmark on an app to keep it here.")));
       return inner;
     }
     /** @type {Map<string, { count: number, tested: boolean }>} */
@@ -813,7 +867,7 @@ export function mount(container, options = {}) {
 
   function communitiesList() {
     const inner = h("div", { class: "pane-inner" }, h("h1", { class: "large-title" }, "Communities"),
-      h("p", { class: "foot", style: "margin-top:4px" }, "The evidence belongs to the people who gather it. Your reports go to them, not to this app."));
+      h("p", { class: "foot", style: "margin-top:4px" }, "Everything here comes from these communities, and your reports go to them."));
     /** @param {string} title @param {boolean} owners */
     const group = (title, owners) => {
       const card = h("div", { class: "card" });
@@ -826,30 +880,34 @@ export function mount(container, options = {}) {
       inner.append(h("h3", { class: "section-title" }, title), card);
     };
     group("Where Duo owners report", true);
-    group("Directories this app reads", false);
+    group(`Directories ${APP} uses`, false);
     inner.append(h("h3", { class: "section-title" }, "My default report site"), defaultSiteCard(),
-      h("p", { class: "cap", style: "margin:8px 4px 0" }, "A correction to one source's listing always goes to that source, whatever you choose here."));
+      h("p", { class: "cap", style: "margin:8px 4px 0" }, "A fix to a listing always goes to the directory that has it."));
     return inner;
   }
 
   function settingsList() {
-    /** @param {string} title @param {string} sub @param {(() => void) | null} [action] */
-    const row = (title, sub, action = null) => h(action ? "button" : "div", { class: "row", onclick: action },
+    const chosen = `${st.selected?.type}:${st.selected?.id ?? ""}`;
+    /** @param {string} title @param {string} sub @param {(() => void) | null} [action] @param {string | null} [key] */
+    const row = (title, sub, action = null, key = null) => h(action ? "button" : "div", { class: `row ${key === chosen ? "is-selected" : ""}`, "data-item": key, onclick: action },
       h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, title), h("span", { class: "row-sub" }, sub)),
       action ? h("span", { class: "chev" }, icon("chevron")) : null);
+    const later = "Not in this build yet. See how it will work.";
     const inner = h("div", { class: "pane-inner" }, h("h1", { class: "large-title" }, "Settings"),
-      h("h3", { class: "section-title" }, "Where it shows up"),
-      h("div", { class: "card" }, row("Safari section", "On App Store pages. How to turn it on.", () => select({ type: "guide" })),
-        row("Share Sheet", "Check Duo compatibility, from the App Store app.", () => select({ type: "guide" }))),
+      h("h3", { class: "section-title" }, "In Safari and the App Store"),
+      h("div", { class: "card" },
+        row("Safari", built("safari") ? "The Duo answer on App Store pages. Turn it on." : later, () => select({ type: "guide", id: "safari" }), "guide:safari"),
+        row("Share Sheet", built("share") ? "Check an app from the App Store." : later, () => select({ type: "guide", id: "share" }), "guide:share")),
       h("h3", { class: "section-title" }, "My default report site"), defaultSiteCard(),
-      h("h3", { class: "section-title" }, "Directories on this device"),
+      h("h3", { class: "section-title" }, "Directory data"),
       h("div", { class: "card" }, ...feeds.map((provider) => row(provider.name, currentLine(provider)))),
       st.onRefresh ? h("button", { class: "btn btn-soft", style: "margin-top:10px", onclick: retry }, "Check for newer data") : null,
       h("h3", { class: "section-title" }, "About"),
       h("div", { class: "card" }, row("Free, for good", "No paid features, no ads, no account."),
-        row("Private by design", "Lookups happen on this device. The app only downloads the public directories."),
+        row("Private", `Lookups stay on your device. ${APP} only downloads the public directories.`),
         row("Open source", "AGPL-3.0-or-later. Community data keeps its own licence and credit."),
-        row("Support this project", "Voluntary, and it buys nothing.")));
+        row("Independent", "Not affiliated with Apple or the communities. App names belong to their owners."),
+        row("Support this project", "Optional. Everything stays free.")));
     // The prototype's own switches sit here, out of the way, instead of floating over every screen.
     if (st.onPrototype) {
       inner.append(h("h3", { class: "section-title" }, "This prototype"),
@@ -885,10 +943,18 @@ export function mount(container, options = {}) {
       tool("flag", "Report", () => app && openReport(app, "tried"), Boolean(showApp)));
     const tabs = h("div", { class: "tabs glass", role: "tablist" });
     for (const tab of TABS) {
-      tabs.append(h("button", { class: "tab", role: "tab", "aria-selected": String(st.tab === tab.id), "aria-label": tab.label, title: tab.label, onclick: () => set({ tab: tab.id }) },
+      tabs.append(h("button", { class: "tab", role: "tab", "aria-selected": String(st.tab === tab.id), "aria-label": tab.label, title: tab.label,
+        onclick: () => tab.id === st.tab ? home() : set({ tab: tab.id }) },
         icon(tab.icon), h("span", {}, tab.label)));
     }
     tabbar.replaceChildren(tabs);
+  }
+
+  /** Tapping the section you are already in steps back to its list, and from its list to the top. */
+  function home() {
+    if (st.layout === "compact" && st.view === "detail") return set({ view: "list", picked: false });
+    const calm = st.motion === "reduced" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    listPane.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
   }
 
   /** @param {App} app */
@@ -909,7 +975,7 @@ export function mount(container, options = {}) {
       h("div", { class: "sheet-grab", "aria-hidden": "true" }),
       h("div", { class: "sheet-head" }, h("h2", { class: "sheet-title" }, `Report on ${appName(app)}`),
         h("button", { class: "tool", style: "background:var(--surface-2)", "aria-label": "Close", onclick: closeSheet }, icon("close"))),
-      h("p", { class: "foot", style: "margin:4px 0 2px" }, "Reports go to the communities, through their own forms. This app sends nothing itself."));
+      h("p", { class: "foot", style: "margin:4px 0 2px" }, "Reports go to the communities, on their own sites."));
     for (const intent of /** @type {const} */ ([focus, ...["tried", "wrong", "missing"].filter((item) => item !== focus)])) {
       const group = routes.filter((route) => route.intent === intent)
         .sort((a, b) => Number(b.provider === st.defaultSite) - Number(a.provider === st.defaultSite));
@@ -920,7 +986,7 @@ export function mount(container, options = {}) {
         const isDefault = st.defaultSite === provider.id;
         card.append(h("div", { class: "route" },
           h("p", { class: "strong" }, provider.name, isDefault ? h("span", { class: "badge" }, "Your default") : null),
-          h("p", { class: "foot" }, intent === "wrong" ? `A correction to ${provider.name}'s listing goes to ${provider.name}.` : `Opens ${hostOf(route.url)}${new URL(route.url).pathname}. Their form, their rules.`),
+          h("p", { class: "foot" }, intent === "wrong" ? `Fixes to this listing go to ${provider.name}.` : `Opens their form at ${hostOf(route.url)}.`),
           h("div", { class: "route-actions" },
             h("a", { class: "btn btn-soft", href: route.url, target: "_blank", rel: "noopener noreferrer", onclick: () => copyLink(app) }, icon("paste"), "Copy link and open"),
             route.recordUrl ? ext(route.recordUrl, "Their listing", "btn btn-plain") : null,
@@ -928,8 +994,9 @@ export function mount(container, options = {}) {
       }
       sheet.append(h("h3", { class: "section-title", style: "margin-top:16px" }, titles[intent]), card);
     }
-    sheet.append(h("p", { class: "cap", style: "margin:12px 4px 0" }, "No site accepts a pre-filled report, so the App Store link is copied for you to paste there."));
+    sheet.append(h("p", { class: "cap", style: "margin:12px 4px 0" }, "The App Store link is copied, so you can paste it into their form."));
     const already = sheetLayer.classList.contains("is-open");
+    pullToClose(sheet);
     sheetLayer.replaceChildren(h("div", { class: "scrim", onclick: closeSheet }), sheet);
     if (already || st.hold) sheetLayer.classList.add("is-open");
     else requestAnimationFrame(() => requestAnimationFrame(() => sheetLayer.classList.add("is-open")));
@@ -938,6 +1005,49 @@ export function mount(container, options = {}) {
   function closeSheet() {
     sheetLayer.classList.remove("is-open");
     st.sheet = null;
+  }
+  /**
+   * A sheet follows a finger dragging it down, and closes when let go far enough or flicked. Dragging
+   * up is the sheet's own scrolling, and so is dragging down once it has been scrolled.
+   * @param {HTMLElement} sheet
+   */
+  function pullToClose(sheet) {
+    /** @type {{ y: number, at: number, live: boolean } | null} */ let pull = null;
+    let moved = 0;
+    const settle = () => {
+      delete sheetLayer.dataset.pulling;
+      sheetLayer.style.removeProperty("--pull");
+      sheetLayer.style.removeProperty("--pull-part");
+    };
+    sheet.addEventListener("touchstart", (event) => {
+      pull = event.touches.length === 1 && sheet.scrollTop <= 0 ? { y: event.touches[0].clientY, at: event.timeStamp, live: false } : null;
+    }, { passive: true });
+    sheet.addEventListener("touchmove", (event) => {
+      if (!pull) return;
+      moved = event.touches[0].clientY - pull.y;
+      if (!pull.live && moved < 0) { pull = null; return; }
+      // Held back from the first downward move, or the page would take the gesture for a scroll.
+      if (event.cancelable) event.preventDefault();
+      if (!pull.live && moved < 6) return;
+      pull.live = true;
+      const down = Math.max(0, moved);
+      sheetLayer.dataset.pulling = "";
+      sheetLayer.style.setProperty("--pull", `${down}px`);
+      sheetLayer.style.setProperty("--pull-part", String(Math.min(1, down / sheet.offsetHeight)));
+    }, { passive: false });
+    /** @param {TouchEvent} event */
+    const release = (event) => {
+      if (!pull) return;
+      const { live, at } = pull;
+      pull = null;
+      if (!live) return;
+      // Without the attribute the sheet animates again, from where the finger left it.
+      settle();
+      const speed = moved / Math.max(1, event.timeStamp - at);
+      if (event.type === "touchend" && (moved > sheet.offsetHeight / 4 || (moved > 30 && speed > 0.5))) closeSheet();
+    };
+    sheet.addEventListener("touchend", release);
+    sheet.addEventListener("touchcancel", release);
   }
 
   // ───────────── Host pages ─────────────
@@ -965,8 +1075,8 @@ export function mount(container, options = {}) {
     const reading = readApp(shown);
     const checking = !shown.length && feeds.some((provider) => status(provider.id) === "pending");
     const unreached = !shown.length && !checking && feeds.some((provider) => status(provider.id) === "failed");
-    const sub = checking ? "Reading the directories." : unreached ? "A source couldn't be reached. That says nothing about the app." : reading.kind === "disagree" ? "Neither picked. Open to see both."
-      : reading.lead ? `${deviceLine(reading.lead)} · ${BASIS_WORDS[reading.lead.basis].short} · ${providerById(reading.lead.provider)?.name}` : "No report means unknown.";
+    const sub = checking ? "Loading…" : unreached ? "Couldn't reach a directory." : reading.kind === "disagree" ? "Open to see both."
+      : reading.lead ? `${deviceLine(reading.lead)} · ${BASIS_WORDS[reading.lead.basis].short} · ${providerById(reading.lead.provider)?.name}` : "No reports yet.";
     const wrap = h("section", { class: "sec disc", "data-open": String(st.sectionOpen), "aria-label": "Duo compatibility, from community data" });
     const bar = h("button", { class: `sec-bar disc-toggle k-${reading.kind}`, "aria-expanded": String(st.sectionOpen) },
       glyph(reading.kind, reading.tested),
@@ -980,7 +1090,7 @@ export function mount(container, options = {}) {
     });
     wrap.append(bar, h("div", { class: "disc-body" }, h("div", {}, h("div", { class: "sec-body" },
       h("p", { class: "foot", style: "margin-bottom:10px" }, PRESENTATION_WORDS[reading.kind].gloss), ownersBlock(app), h("div", { style: "height:12px" }), sources(app)))),
-      h("div", { class: "sec-foot" }, icon("mark", "mark"), h("p", { class: "cap" }, "Community data, added to this page by an extension. Not from Apple."),
+      h("div", { class: "sec-foot" }, icon("mark", "mark"), h("p", { class: "cap" }, `Added by ${APP}, from community data. Not from Apple.`),
         h("button", { class: "btn btn-plain", onclick: () => set({ sectionHidden: true }) }, "Hide")));
     return wrap;
   }
@@ -1003,8 +1113,7 @@ export function mount(container, options = {}) {
           readingBlock(app), ownersBlock(app), h("h3", { class: "section-title" }, "What each source says"), sources(app),
           h("div", { class: "route-actions", style: "margin-top:14px" },
             h("button", { class: "btn btn-soft", onclick: () => toggleSaved(app) }, icon("bookmark"), saved ? "Saved" : "Save to shortlist"),
-            h("button", { class: "btn btn-soft", onclick: () => copyLink(app) }, icon("link"), "Copy link")),
-          h("p", { class: "cap", style: "margin-top:12px" }, "This runs inside the share sheet. The app does not need to be open."))));
+            h("button", { class: "btn btn-soft", onclick: () => copyLink(app) }, icon("link"), "Copy link")))));
   }
 
   // ───────────── Wiring ─────────────
@@ -1012,6 +1121,7 @@ export function mount(container, options = {}) {
   /** @param {{ type: string, id?: any }} item */
   function select(item) {
     if (st.intro) { st.intro = false; keep(); }
+    if (item.type === "app") st.lastApp = item.id;
     set({ selected: item, picked: true, view: "detail" });
   }
 
@@ -1025,7 +1135,7 @@ export function mount(container, options = {}) {
 
   function defaultSelection() {
     if (st.tab === "communities") return { type: "provider", id: "isitduoready" };
-    if (st.tab === "settings") return { type: "guide" };
+    if (st.tab === "settings") return { type: "guide", id: "safari" };
     return st.appId ? { type: "app", id: st.appId } : { type: "legend" };
   }
 

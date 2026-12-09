@@ -28,6 +28,7 @@ SCENES = [
     ("shortlist", "tab=shortlist", "light"),
     ("communities", "tab=communities", "light"),
     ("settings", "tab=settings", "light"),
+    ("setup", "tab=settings&detail=1", "light"),
     ("first-use", "scenario=first", "light"),
     ("safari", f"surface=safari&open=1&app={NOTION}", "light"),
     ("share", f"surface=share&app={NETFLIX}", "light"),

@@ -32,7 +32,7 @@ export function blankApp(id, name = null) {
 }
 
 /** The kinds a list can be narrowed to, in the order they are offered. `tested` cuts across the others. */
-export const FILTERS = /** @type {const} */ (["tested", "duo-specific", "fills-display", "letterboxed", "partial", "disagree", "mentioned", "listed", "unrecognized"]);
+export const FILTERS = /** @type {const} */ (["tested", "duo-specific", "fills-display", "mentioned", "letterboxed", "partial", "disagree", "listed", "unrecognized"]);
 
 /**
  * @param {Record<string, { observations: Observation[] } | null | undefined>} snapshots  By provider id.
