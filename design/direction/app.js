@@ -836,20 +836,24 @@ export function mount(container, options = {}) {
 
   /** @type {ResizeObserver | null} */
   let observer = null;
+  /** Re-reads the shape after something other than the size changed what fits. */
+  let refit = () => {};
   if (st.auto) {
     /** @param {number} width @param {number} height */
     const fit = (width, height) => {
       const layout = width >= 700 ? "regular" : "compact";
-      const bars = width > height || (width / height > 0.6 && width < 600) ? "vertical" : "horizontal";
+      // Where the system keeps a trailing column for its status, the controls go in that column.
+      const bars = st.chrome === "system" || width > height || (width / height > 0.6 && width < 600) ? "vertical" : "horizontal";
       if (layout !== st.layout || bars !== st.bars) set({ layout, bars });
     };
     // The first fit is the starting shape, not a fold: it must not animate.
     root.dataset.settling = "";
     fit(root.clientWidth, root.clientHeight);
     requestAnimationFrame(() => requestAnimationFrame(() => delete root.dataset.settling));
+    refit = () => fit(root.clientWidth, root.clientHeight);
     observer = new ResizeObserver(([entry]) => fit(entry.contentRect.width, entry.contentRect.height));
     observer.observe(root);
   }
 
-  return { set, state: st, destroy() { timers.forEach(clearTimeout); observer?.disconnect(); container.replaceChildren(); } };
+  return { set, refit, state: st, destroy() { timers.forEach(clearTimeout); observer?.disconnect(); container.replaceChildren(); } };
 }

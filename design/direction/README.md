@@ -15,7 +15,7 @@ npm run design:build
 That writes one self-contained file, `artifacts/design-direction/index.html`, with no network needs. On a desktop, open it from disk.
 
 - **In a wide window** it is a board: one live device you can fold and unfold, controls for app, situation, appearance, text size, motion and transparency, a wall of the key screens, the proposed words, and the open choices.
-- **In a narrow window, or with `#solo` on the address,** it is the prototype alone, filling the window and following its shape. On a Duo this is the honest way to look at it: fold and unfold the device and the layout follows. The small round button opens the same controls. An iPhone may preview a local HTML file without running its scripts, so on the device it arrives inside the [iOS shell app](../../products/ios/README.md), which shows exactly this view full screen.
+- **In a narrow window, or with `#solo` on the address,** it is the prototype alone, filling the window and following its shape. On a Duo this is the honest way to look at it: fold and unfold the device and the layout follows. The small round button opens the same controls. An iPhone may preview a local HTML file without running its scripts, so on the device it arrives inside the [iOS shell app](../../products/ios/README.md), which shows exactly this view full screen. A folded Duo keeps its clock and status in a column on the trailing edge; there the prototype puts its rail in that column.
 
 The device frames on the board are 466 × 678 points folded and 951 × 669 points unfolded. Those come from Apple's published screenshot sizes for the two displays (1398 × 2034 and 2007 × 2853 pixels) at an assumed 3x scale. The aspect ratios are Apple's; the scale factor is an assumption.
 

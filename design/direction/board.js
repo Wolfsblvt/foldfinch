@@ -109,7 +109,7 @@ function board() {
       control("Device", segmented({ outer: "Folded", inner: "Unfolded" }, view.pose, fold)),
       control("App", appSelect(view.appId, (appId) => { view.appId = appId; live.set({ appId, picked: true, view: "detail" }); })),
       control("Situation", segmented(SCENARIOS, view.scenario, (scenario) => { view.scenario = scenario; live.set({ scenario }); })),
-      control("Appearance", segmented({ light: "Light", dark: "Dark" }, view.theme, (theme) => { view.theme = theme; live.set({ theme }); })),
+      control("Appearance", segmented({ light: "Light", dark: "Dark" }, view.theme, (theme) => { view.theme = theme; live.set({ theme }); paint(); })),
       control("Text", segmented({ default: "Default", large: "Larger" }, view.text, (text) => { view.text = text; live.set({ text }); })),
       control("Motion", segmented({ full: "Full", reduced: "Reduced" }, view.motion, (motion) => { view.motion = motion; live.set({ motion }); })),
       control("Glass", segmented({ glass: "Glass", solid: "Reduced transparency" }, view.glass, (glass) => { view.glass = glass; live.set({ glass }); })));
@@ -163,9 +163,21 @@ function solo() {
   const dark = matchMedia("(prefers-color-scheme: dark)");
   const view = { surface: "app", appId: PETIT, scenario: "fresh", theme: dark.matches ? "dark" : "light", text: "default" };
   const holder = el("div", { class: "solo" });
+  // A folded Duo keeps its clock and status in a column along the trailing edge. Controls belong in that
+  // column, so there the app takes the column over instead of staying clear of it.
+  const probe = el("div", { class: "solo-probe" });
+  const chrome = () => {
+    const rail = probe.offsetWidth;
+    const system = rail >= 48;
+    holder.toggleAttribute("data-system-rail", system);
+    holder.style.setProperty("--system-rail", `${rail}px`);
+    return system ? "system" : null;
+  };
+  // Outside the safe area the page shows through, so it takes the app's own background.
+  const paint = () => { document.body.style.background = getComputedStyle(/** @type {Element} */ (holder.firstElementChild)).getPropertyValue("--bg"); };
   /** @type {ReturnType<typeof mount>} */ let live;
   /** @param {Record<string, any>} [extra] */
-  const remount = (extra = {}) => { live?.destroy(); live = mount(holder, { ...view, auto: true, ...extra }); };
+  const remount = (extra = {}) => { live?.destroy(); live = mount(holder, { ...view, auto: true, chrome: chrome(), ...extra }); paint(); };
   const panel = el("div", { class: "solo-panel", hidden: true });
   panel.append(
     control("Surface", segmented(SURFACES, view.surface, (surface) => { view.surface = surface; remount(); })),
@@ -176,11 +188,19 @@ function solo() {
     el("a", { href: "#board", style: "color:#7fb2ff;font-weight:600", onclick: () => setTimeout(start) }, "Show the board instead"));
   const button = el("button", { class: "solo-btn", "aria-label": "Prototype controls", onclick: () => { panel.hidden = !panel.hidden; } });
   button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>';
-  document.body.replaceChildren(holder, button, panel);
+  document.body.replaceChildren(holder, button, panel, probe);
   remount();
+  const reshape = () => { const next = chrome(); if (next !== live.state.chrome) { live.set({ chrome: next }); live.refit(); } };
+  addEventListener("resize", reshape);
+  leave = () => { removeEventListener("resize", reshape); document.body.style.background = ""; };
 }
 
+/** Undoes what the current view did to the page before the other one takes over. */
+let leave = () => {};
+
 function start() {
+  leave();
+  leave = () => {};
   const wantSolo = location.hash === "#solo" || (location.hash !== "#board" && window.innerWidth < 1000);
   if (wantSolo) solo(); else board();
 }

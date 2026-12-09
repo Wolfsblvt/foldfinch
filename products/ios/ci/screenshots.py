@@ -1,6 +1,8 @@
 """Launch the simulator build and photograph it on each kind of device.
 
-Usage: screenshots.py <Foldfinch.app> <output directory>
+Usage: screenshots.py <Foldfinch.app> <output directory> [duo] [phone] [tablet]
+
+With no kind named, only the Duo is photographed: booting a simulator for the first time takes minutes.
 
 The pictures are how a build is checked without a device in hand: they show whether the bundled page
 ran, and how it sits on each display. Nothing here reaches a network.
@@ -27,7 +29,7 @@ def pick(devices: list, *preferences: str) -> dict | None:
     return None
 
 
-def main(app: str, output: str) -> None:
+def main(app: str, output: str, kinds: list[str]) -> None:
     listed = json.loads(simctl("list", "devices", "available", "--json"))["devices"]
     runtimes = sorted((name for name in listed if "iOS" in name and listed[name]), reverse=True)
     if not runtimes:
@@ -40,7 +42,8 @@ def main(app: str, output: str) -> None:
               "tablet": pick(devices, "iPad Pro 13", "iPad Pro", "iPad")}
     destination = Path(output)
     destination.mkdir(parents=True, exist_ok=True)
-    for kind, device in chosen.items():
+    for kind in kinds or ["duo"]:
+        device = chosen[kind]
         if device is None:
             print(f"No {kind} simulator; skipped")
             continue
@@ -48,15 +51,21 @@ def main(app: str, output: str) -> None:
         print(f"{kind}: {device['name']}")
         simctl("boot", udid, check=False)
         simctl("bootstatus", udid, "-b")
+        print("booted")
         simctl("install", udid, app)
         if kind == "duo":
             print(simctl("io", udid, "enumerate", check=False))
+            # How to unfold the simulator from here is not yet known; the tool's own usage text is the source.
+            for topic in (["help"], ["ui"], ["io"]):
+                told = subprocess.run(["xcrun", "simctl", *topic], capture_output=True, text=True)
+                print(f"--- simctl {topic[0]}", told.stdout, told.stderr, sep="\n")
         for appearance in ("light", "dark"):
             simctl("ui", udid, "appearance", appearance)
             simctl("terminate", udid, BUNDLE, check=False)
             simctl("launch", udid, BUNDLE)
             time.sleep(6)
             stem = f"{kind}-{appearance}"
+            print(stem)
             if kind == "duo":
                 # The Duo has two displays; the one that is off photographs black.
                 for screen, display in (("outer", "1"), ("inner", "3")):
@@ -70,4 +79,4 @@ def main(app: str, output: str) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], sys.argv[3:])
