@@ -53,12 +53,6 @@ def main(app: str, output: str, kinds: list[str]) -> None:
         simctl("bootstatus", udid, "-b")
         print("booted")
         simctl("install", udid, app)
-        if kind == "duo":
-            print(simctl("io", udid, "enumerate", check=False))
-            # How to unfold the simulator from here is not yet known; the tool's own usage text is the source.
-            for topic in (["help"], ["ui"], ["io"]):
-                told = subprocess.run(["xcrun", "simctl", *topic], capture_output=True, text=True)
-                print(f"--- simctl {topic[0]}", told.stdout, told.stderr, sep="\n")
         for appearance in ("light", "dark"):
             simctl("ui", udid, "appearance", appearance)
             simctl("terminate", udid, BUNDLE, check=False)
@@ -68,23 +62,11 @@ def main(app: str, output: str, kinds: list[str]) -> None:
             stem = f"{kind}-{appearance}"
             print(stem)
             if kind == "duo":
-                # The Duo has two displays; the one that is off photographs black.
-                for screen, display in (("outer", "1"), ("inner", "3")):
-                    simctl("io", udid, "screenshot", f"--display={display}",
-                           str(destination / f"{stem}-{screen}.png"), check=False)
+                # The Duo simulator starts folded and simctl has no command to unfold it, so only the outer
+                # display has anything to show. With two displays, simctl needs to be told which one.
+                simctl("io", udid, "screenshot", "--display=1", str(destination / f"{stem}-outer.png"), check=False)
             else:
                 simctl("io", udid, "screenshot", str(destination / f"{stem}.png"), check=False)
-        if kind == "duo":
-            # simctl has no command to unfold the device. Turning the outer display off is the one
-            # documented lever that might move the app to the inner one; if it does not, this stays black.
-            off = subprocess.run(["xcrun", "simctl", "io", udid, "screenConfig", "--display=1", "power", "off"],
-                                 capture_output=True, text=True)
-            print("outer display off:", off.returncode, off.stdout, off.stderr)
-            simctl("terminate", udid, BUNDLE, check=False)
-            simctl("launch", udid, BUNDLE, check=False)
-            time.sleep(12)
-            print("duo-unfold-attempt")
-            simctl("io", udid, "screenshot", "--display=3", str(destination / "duo-unfold-attempt.png"), check=False)
         simctl("shutdown", udid, check=False)
     if not any(destination.glob("*.png")):
         raise SystemExit("No screenshot was taken")
