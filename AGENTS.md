@@ -51,7 +51,7 @@ Reasons are in [Decisions](docs/DECISIONS.md). Provider facts are in [Providers]
 
 ## The name
 
-The product is Foldfinch. Shared code keeps neutral names such as `compat-core`; the product name belongs in documentation, product targets and identity, not in the names of reusable packages. Bundle identifiers come from the signing owner; do not invent them.
+The product is Foldfinch. Shared code keeps neutral names such as `compat-core`; the product name belongs in documentation, product targets and identity, not in the names of reusable packages. Bundle identifiers are fixed in [Decisions](docs/DECISIONS.md); do not invent others.
 
 ## Where things go
 

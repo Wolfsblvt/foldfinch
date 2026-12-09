@@ -8,6 +8,15 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 
 ## Decided
 
+### Bundle identifiers and the first delivery path
+
+- **Date:** 2026-12-09 · **By:** the signing owner (identifiers), Lead (adoption)
+- **Identifiers:** app `com.wolfsblvt.foldfinch`; Safari Web Extension `com.wolfsblvt.foldfinch.SafariExtension`; Share extension `com.wolfsblvt.foldfinch.ShareExtension`; App Group `group.com.wolfsblvt.foldfinch`. Use these exactly.
+- **Build and signing are split.** This repository builds an unsigned app in a workflow that holds no secrets. Signing and delivery to registered test devices happen outside this repository. Nothing signing-related is ever committed here.
+- **Toolchain floor:** Xcode 27 with the iOS 27.1 SDK or later. The Duo gives its inner display only to apps built with that SDK.
+- **Entitlements:** the App Group only. Anything further (push, iCloud, associated domains) is a decision to raise before it is used.
+- **First build:** a thin shell app that shows the design direction full screen on a real Duo. It exists to prove the build and delivery path and to give real safe areas and folding; it is not the product.
+
 ### The product is named Foldfinch
 
 - **Date:** 2026-12-09 · **By:** Wolf, in a naming conversation with Nyxara
