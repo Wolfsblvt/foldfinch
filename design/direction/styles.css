@@ -252,7 +252,8 @@ ul, ol { list-style: none; }
 .row-title { font-size: calc(16px * var(--ts)); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row-sub { font-size: calc(13px * var(--ts)); color: var(--label-2); }
 button.row { transition: background var(--t-fast) ease; }
-button.row:active, .row.is-selected { background: var(--tint-soft); }
+/* A row is marked as chosen only where what it opened is on show beside it. */
+button.row:active, .app[data-layout="regular"] .row.is-selected { background: var(--tint-soft); }
 .chev { color: var(--label-3); flex: none; }
 .chev svg { width: 16px; height: 16px; display: block; }
 
@@ -293,8 +294,16 @@ button.row:active, .row.is-selected { background: var(--tint-soft); }
 
 .field { display: flex; align-items: center; gap: 8px; height: 46px; border-radius: 23px; padding: 0 14px; background: var(--surface); color: var(--label-3); margin: 14px 0 6px; }
 .field svg { width: 18px; height: 18px; flex: none; }
-.field input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; color: var(--label); }
+.field input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; color: var(--label); -webkit-appearance: none; appearance: none; }
+.field input::-webkit-search-cancel-button, .field input::-webkit-search-decoration { -webkit-appearance: none; display: none; }
+/* The field shows the focus, once. Without this the input inside it would draw a second ring of its own. */
+.app .field input:focus-visible { outline: 0; }
 .field:focus-within { box-shadow: 0 0 0 2px var(--tint); }
+.field-clear { position: relative; flex: none; width: 22px; height: 22px; margin-right: -3px; border-radius: 50%; background: var(--label-3); color: var(--surface); display: grid; place-items: center; }
+.field-clear[hidden] { display: none; }
+.field-clear svg { width: 11px; height: 11px; stroke-width: 3.2; }
+/* A finger needs more than 22 points to hit. */
+.field-clear::after { content: ""; position: absolute; inset: -12px; }
 
 .skel { border-radius: 8px; background: linear-gradient(90deg, var(--sep), transparent 50%, var(--sep)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; color: transparent !important; user-select: none; }
 .app[data-motion="reduced"] .skel { animation: none; }
@@ -404,7 +413,11 @@ button.row:active, .row.is-selected { background: var(--tint-soft); }
 
 .steps { counter-reset: step; }
 .steps li { counter-increment: step; display: flex; gap: 12px; padding: 10px 14px; align-items: baseline; }
-.steps li::before { content: counter(step); flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--tint-soft); color: var(--tint); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+.steps li::before { content: counter(step); flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--tint-soft); color: var(--tint); font-weight: 700; font-size: 14px; display: grid; place-items: center; }
+.steps li + li { border-top: 0.5px solid var(--sep); }
+.step { flex: 1; min-width: 0; display: grid; gap: 6px; justify-items: start; }
+.step .btn { margin: 4px 0 2px; }
+.note-soon { background: var(--surface); color: var(--label-2); }
 
 /* ───────────────────────── Sheets ───────────────────────── */
 
@@ -419,6 +432,10 @@ button.row:active, .row.is-selected { background: var(--tint-soft); }
 /* Unfolded, a sheet keeps to the trailing half so it never sits across the fold. */
 .app[data-layout="regular"] .sheet { left: calc(50% + 14px); right: calc(14px + var(--sr)); }
 .sheet-grab { width: 38px; height: 5px; border-radius: 3px; background: var(--label-3); opacity: 0.5; margin: 0 auto 10px; }
+/* While a finger drags the sheet down it follows the finger exactly, and the dimming behind it lifts. */
+.sheet { overscroll-behavior: contain; }
+.sheet-layer[data-pulling] .sheet { transition: none; transform: translateY(var(--pull, 0px)); }
+.sheet-layer[data-pulling] .scrim { transition: none; opacity: calc(1 - var(--pull-part, 0)); }
 .sheet-head { display: flex; align-items: flex-start; gap: 10px; }
 .sheet-title { font-size: calc(20px * var(--ts)); font-weight: 720; letter-spacing: -0.01em; flex: 1; }
 .sheet .card { background: var(--surface); }

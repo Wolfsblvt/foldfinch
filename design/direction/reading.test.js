@@ -31,7 +31,7 @@ test("one source: its statement leads, and an inference is not a test", () => {
   assert.equal(reading.kind, "letterboxed");
   assert.equal(reading.lead?.basis, "build-metadata");
   assert.equal(reading.tested, false);
-  assert.equal(deviceLine(/** @type {any} */ (reading.lead)), "No device test on record");
+  assert.equal(deviceLine(/** @type {any} */ (reading.lead)), "No Duo test yet");
 });
 
 test("only an explicit device test earns the solid mark", () => {
@@ -44,8 +44,8 @@ test("only an explicit device test earns the solid mark", () => {
 });
 
 test("an explicit no and a missing value read differently", () => {
-  assert.equal(deviceLine(/** @type {any} */ ({ deviceTested: false })), "Not tested on a device");
-  assert.equal(deviceLine(/** @type {any} */ ({ deviceTested: null })), "No device test on record");
+  assert.equal(deviceLine(/** @type {any} */ ({ deviceTested: false })), "Not tested on a Duo");
+  assert.equal(deviceLine(/** @type {any} */ ({ deviceTested: null })), "No Duo test yet");
 });
 
 test("agreeing sources read as one statement, and a shared origin is found", () => {

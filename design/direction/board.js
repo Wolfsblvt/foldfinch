@@ -43,8 +43,10 @@ const WALL = [
   { title: "Look Up, first use", note: "Three ways in, and the honest count.", pose: "outer", opts: { appId: PETIT, scenario: "first" } },
   { title: "Communities", note: "Owner communities first. Attribution and the default report site.", pose: "inner", opts: { appId: PETIT, tab: "communities" } },
   { title: "Shortlist", note: "Saved on the device, tallied by answer.", pose: "outer", opts: { appId: PETIT, tab: "shortlist" } },
-  { title: "Loading", note: "One directory in, one still coming. The answer says it can change.", pose: "outer", opts: { appId: WHATSAPP, detail: true, scenario: "loading", hold: true } },
-  { title: "A source is down", note: "That says nothing about the app.", pose: "outer", opts: { appId: WHATSAPP, detail: true, scenario: "down" } },
+  { title: "Loading", note: "One directory in, one still coming. The answer says which.", pose: "outer", opts: { appId: WHATSAPP, detail: true, scenario: "loading", hold: true } },
+  { title: "A source is down", note: "It says it couldn't check, and offers to try again.", pose: "outer", opts: { appId: WHATSAPP, detail: true, scenario: "down" } },
+  { title: "Turning on Safari", note: "Numbered steps, and a button that opens Settings.", pose: "outer", opts: { appId: PETIT, tab: "settings", selected: { type: "guide", id: "safari" } } },
+  { title: "Using the Share Sheet", note: "Nothing to switch on, so the button opens an app to try it on.", pose: "outer", opts: { appId: PETIT, tab: "settings", selected: { type: "guide", id: "share" } } },
   { title: "Safari: collapsed", note: "One line under the app's name. Marked as community data.", pose: "outer", opts: { surface: "safari", appId: PETIT } },
   { title: "Safari: open", note: "The same rows as the app, inside the page.", pose: "inner", opts: { surface: "safari", appId: NOTION, sectionOpen: true } },
   { title: "Share Sheet", note: "The whole answer without leaving the App Store.", pose: "outer", opts: { surface: "share", appId: NETFLIX } },
@@ -185,14 +187,14 @@ function scene() {
 }
 
 /**
- * @param {{ sample: boolean, kept: { saved?: unknown, defaultSite?: unknown, intro?: unknown } } | null} [host]
+ * @param {{ sample: boolean, extensions?: unknown, kept: { saved?: unknown, defaultSite?: unknown, intro?: unknown } } | null} [host]
  *   What the app said when asked, or nothing in a browser.
  */
 function solo(host = null) {
   const asked = scene();
   // Inside the app, with the real directories, the prototype's example app and its made-up shortlist give
   // way to what the person kept. With the bundled sample, and in a browser, the examples stay.
-  const port = hostPort(), keeper = /** @type {any} */ (globalThis).webkit?.messageHandlers?.settings;
+  const port = hostPort(), ports = /** @type {any} */ (globalThis).webkit?.messageHandlers, keeper = ports?.settings, system = ports?.system;
   const real = Boolean(port && host && !host.sample);
   const kept = {
     saved: Array.isArray(host?.kept.saved) ? host.kept.saved.filter((id) => Number.isSafeInteger(id) && id > 0) : [],
@@ -205,6 +207,8 @@ function solo(host = null) {
     saved: new Set(kept.saved), defaultSite: kept.defaultSite, intro: kept.intro,
     onRefresh: () => directories?.refresh(),
     onKeep: (/** @type {typeof kept} */ next) => { Object.assign(kept, next); keeper?.postMessage({ save: JSON.stringify(next) }).catch(() => {}); },
+    built: Array.isArray(host?.extensions) ? host.extensions.filter((id) => typeof id === "string") : [],
+    onOpen: (/** @type {string} */ place) => system?.postMessage({ open: place }) ?? Promise.resolve("none"),
   };
   const dark = matchMedia("(prefers-color-scheme: dark)");
   const view = { surface: "app", appId: PETIT, scenario: "fresh", theme: dark.matches ? "dark" : "light", text: "default", ...asked.view };
@@ -269,7 +273,7 @@ function start() {
   keeper.postMessage({ load: true }).then((/** @type {any} */ reply) => {
     let saved = {};
     try { saved = JSON.parse(reply?.kept ?? "{}") ?? {}; } catch { /* nothing usable was kept */ }
-    solo({ sample: reply?.sample === true, kept: typeof saved === "object" ? saved : {} });
+    solo({ sample: reply?.sample === true, extensions: reply?.extensions, kept: typeof saved === "object" ? saved : {} });
   }, () => solo());
 }
 start();
