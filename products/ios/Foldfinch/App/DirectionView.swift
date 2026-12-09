@@ -8,7 +8,8 @@ import WebKit
 /// This is a carrier for judging the direction on a real device, not the product's interface. The page is
 /// bundled with the app and cannot reach the network itself. It asks the app, by provider id, for a
 /// directory's file; `FeedStore` fetches and keeps those files. It asks, by App Store ID, for the icons of
-/// the apps on screen; `IconStore` fetches and keeps those. A link that leaves the page opens in the browser.
+/// the apps on screen; `IconStore` fetches and keeps those, and Apple's badge with them. A link that leaves
+/// the page opens in the browser.
 struct DirectionView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator {
         // A launch that names a scene is a photograph: it reads the bundled sample and asks no provider.
@@ -132,8 +133,9 @@ struct DirectionView: UIViewRepresentable {
                 for (id, image) in answer.images { images[String(id)] = image }
                 // An app without an icon is told apart from one not answered yet, which is left out.
                 for id in answer.none { images[String(id)] = NSNull() }
-                var reply: [String: Any] = ["icons": images, "again": NSNull()]
+                var reply: [String: Any] = ["icons": images, "again": NSNull(), "badge": NSNull()]
                 if let again = answer.again { reply["again"] = again }
+                if let badge = answer.badge { reply["badge"] = badge }
                 return (reply, nil)
             default:
                 return (nil, "not understood")

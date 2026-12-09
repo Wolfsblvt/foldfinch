@@ -7,6 +7,10 @@ import Foundation
 /// terms make an icon promotional material for its app, so the page shows one only with that app and
 /// beside Apple's badge linking to the app's store page; see docs/providers.md.
 ///
+/// The badge is Apple's artwork and is not part of this app. The store fetches it from the address
+/// Apple's own embed loads it from, keeps it as long as Apple's answer allows, and gives out no icon
+/// while it holds no badge.
+///
 /// The store answers at once with what it holds and fetches a little more each time it is asked, at the
 /// pace Apple states. It tells the page when to ask again, so the page never has to guess.
 actor IconStore {
@@ -24,6 +28,14 @@ actor IconStore {
         var none: [Int] = []
         /// How many seconds to leave before asking about the apps not answered yet. Nothing when all are.
         var again: Double?
+        /// Apple's badge, as an image the page can show directly. Icons are only given out with it.
+        var badge: String?
+    }
+
+    /// The badge as it is kept on the device, with the moment its copy runs out.
+    private struct KeptBadge: Codable {
+        var until: Date
+        var picture: Data
     }
 
     /// How many App Store IDs go into one lookup. Apple's documentation shows a lookup of one app.
@@ -44,6 +56,17 @@ actor IconStore {
     private static let noneFor: TimeInterval = 7 * 24 * 60 * 60
     /// An icon that could not be downloaded is tried again sooner.
     private static let unreadableFor: TimeInterval = 60 * 60
+    /// Apple's "Download on the App Store" badge, black, in English, where Apple's App Store Marketing
+    /// Tools embed loads it from.
+    private static let badgeHost = "toolbox.marketingtools.apple.com"
+    private static let badgeAddress = "https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us"
+    /// The badge is about 11 KB of SVG.
+    private static let largestBadge = 64 * 1024
+    /// Apple's answer says how long the badge may be kept: a week when read. Without that it is kept a
+    /// week, and what the answer says is held between an hour and thirty days.
+    private static let badgeKeptFor: TimeInterval = 7 * 24 * 60 * 60
+    private static let badgeKeptAtLeast: TimeInterval = 60 * 60
+    private static let badgeKeptAtMost: TimeInterval = 30 * 24 * 60 * 60
 
     private let sample: Bool
     private let folder: URL
@@ -52,6 +75,9 @@ actor IconStore {
     private var missing: [String: Date]?
     private var nextCall = Date.distantPast
     private var calling = false
+    private var badgeHeld: (image: String, until: Date)?
+    private var nextBadgeCall = Date.distantPast
+    private var fetchingBadge = false
 
     /// - Parameter sample: Never ask Apple. Used when a launch names a scene, so that photographing a
     ///   build causes no traffic.
@@ -84,6 +110,13 @@ actor IconStore {
             return answer
         }
 
+        // An icon is shown only beside the badge, so without the badge no icon is given out or asked for.
+        guard let badge = await currentBadge() else {
+            answer.again = max(1, nextBadgeCall.timeIntervalSinceNow)
+            return answer
+        }
+        answer.badge = badge
+
         var open = place(asked, size: size, into: &answer)
         guard !open.isEmpty else { return answer }
 
@@ -100,6 +133,7 @@ actor IconStore {
         if let wait { nextCall = Date().addingTimeInterval(wait) }
 
         answer = Answer()
+        answer.badge = badge
         open = place(asked, size: size, into: &answer)
         if !open.isEmpty { answer.again = max(1, nextCall.timeIntervalSinceNow) }
         return answer
@@ -119,6 +153,79 @@ actor IconStore {
             }
         }
         return open
+    }
+
+    // MARK: Apple's badge
+
+    /// The badge as an image the page can show: the copy held while it may be kept, else a fresh one.
+    /// Nothing when there is none and Apple cannot be asked now.
+    private func currentBadge() async -> String? {
+        let now = Date()
+        if let held = badgeHeld, held.until > now { return held.image }
+        badgeHeld = keptBadge(now: now)
+        if let held = badgeHeld { return held.image }
+
+        guard !fetchingBadge, now >= nextBadgeCall else { return nil }
+        fetchingBadge = true
+        let fetched = await fetchBadge()
+        fetchingBadge = false
+        guard let fetched else {
+            nextBadgeCall = Date().addingTimeInterval(Self.afterFailure)
+            return nil
+        }
+        badgeHeld = fetched
+        return fetched.image
+    }
+
+    private var badgeFile: URL {
+        folder.appendingPathComponent("badge.json")
+    }
+
+    private func keptBadge(now: Date) -> (image: String, until: Date)? {
+        guard let data = try? Data(contentsOf: badgeFile),
+            let kept = try? JSONDecoder().decode(KeptBadge.self, from: data),
+            kept.until > now, Self.isDrawing(kept.picture)
+        else { return nil }
+        return (Self.image(ofBadge: kept.picture), kept.until)
+    }
+
+    private func fetchBadge() async -> (image: String, until: Date)? {
+        // Only the badge itself, from Apple's own address, is taken: not wherever a redirect might lead.
+        guard let address = URL(string: Self.badgeAddress),
+            let (data, response) = try? await session.data(from: address),
+            let http = response as? HTTPURLResponse, http.statusCode == 200,
+            http.url?.host() == Self.badgeHost,
+            data.count <= Self.largestBadge, Self.isDrawing(data)
+        else { return nil }
+
+        let until = Date().addingTimeInterval(Self.lifetime(saidBy: http.value(forHTTPHeaderField: "Cache-Control")))
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        if let kept = try? JSONEncoder().encode(KeptBadge(until: until, picture: data)) {
+            try? kept.write(to: badgeFile, options: .atomic)
+        }
+        return (Self.image(ofBadge: data), until)
+    }
+
+    /// How long an answer says its content may be kept: the `max-age` of its `Cache-Control`.
+    private static func lifetime(saidBy header: String?) -> TimeInterval {
+        for part in (header ?? "").split(separator: ",") {
+            let pair = part.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+            if pair.count == 2, pair[0].lowercased() == "max-age", let seconds = TimeInterval(pair[1]) {
+                return min(max(seconds, badgeKeptAtLeast), badgeKeptAtMost)
+            }
+        }
+        return badgeKeptFor
+    }
+
+    /// Whether these bytes are an SVG drawing, by how they begin. The page shows it as a picture, where
+    /// a drawing can run nothing and load nothing.
+    private static func isDrawing(_ data: Data) -> Bool {
+        let start = String(decoding: data.prefix(512), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        return start.hasPrefix("<svg") || (start.hasPrefix("<?xml") && start.contains("<svg"))
+    }
+
+    private static func image(ofBadge data: Data) -> String {
+        "data:image/svg+xml;base64,\(data.base64EncodedString())"
     }
 
     // MARK: Asking Apple

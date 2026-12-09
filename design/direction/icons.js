@@ -9,9 +9,11 @@
 
 /** @typedef {"row" | "detail"} IconSize */
 /**
- * Asks the host for icons by App Store ID. The answer is `{ icons, again }`. `icons` maps an ID to an
- * image, or to `null` when there is no icon to be had. An ID left out is not answered yet: the host may
- * fetch only a few at a time. `again` is how many seconds to leave before asking about those once more.
+ * Asks the host for icons by App Store ID. The answer is `{ icons, again, badge }`. `icons` maps an ID
+ * to an image, or to `null` when there is no icon to be had. An ID left out is not answered yet: the
+ * host may fetch only a few at a time. `again` is how many seconds to leave before asking about those
+ * once more. `badge` is Apple's App Store badge as an image, which a host that shows real icons sends
+ * with them; a host without the badge sends no icons.
  * @typedef {(ids: number[], size: IconSize) => Promise<unknown>} AskIcons
  */
 
@@ -37,6 +39,7 @@ export function iconShelf(ask, how = {}) {
   /** @type {Record<IconSize, Set<number>>} */ const wanted = { detail: new Set(), row: new Set() };
   /** @type {Set<(id: number, size: IconSize, image: string | null) => void>} */ const listeners = new Set();
   let busy = false, planned = false;
+  /** @type {string | null} */ let badge = null;
   /** @param {number} id @param {IconSize} size */
   const key = (id, size) => `${size}:${id}`;
 
@@ -60,6 +63,8 @@ export function iconShelf(ask, how = {}) {
     try {
       const said = /** @type {any} */ (await ask(ids, size));
       if (said?.icons && typeof said.icons === "object") icons = said.icons;
+      // Kept before any listener hears of an icon, so the badge can be shown in the same breath.
+      if (typeof said?.badge === "string" && IMAGE.test(said.badge)) badge = said.badge;
       if (Number.isFinite(said?.again) && said.again > 0) rest = Math.min(said.again, 600) * 1000;
     } catch {
       // Unanswered. The IDs rest and are asked about again.
@@ -93,6 +98,8 @@ export function iconShelf(ask, how = {}) {
      * @param {number} id @param {IconSize} size
      */
     have: (id, size) => known.get(key(id, size)),
+    /** Apple's App Store badge as an image, or `null` when the host has sent none. */
+    badge: () => badge,
     /** @param {number} id @param {IconSize} size */
     want(id, size) {
       const name = key(id, size);

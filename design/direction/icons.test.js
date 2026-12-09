@@ -147,6 +147,25 @@ test("a row that scrolled away is not asked about", async () => {
   assert.deepEqual(asked, [{ ids: [2], size: "row" }]);
 });
 
+test("the badge is kept from the answer that brings it, before listeners hear of an icon", async () => {
+  const BADGE = "data:image/svg+xml;base64,AAAA";
+  const { shelf, settle } = rig(async (ids) => ({ ...all(ids), badge: BADGE }));
+  assert.equal(shelf.badge(), null);
+  /** @type {unknown[]} */ const seen = [];
+  shelf.listen(() => seen.push(shelf.badge()));
+  shelf.want(1, "detail");
+  await settle();
+  assert.deepEqual(seen, [BADGE]);
+});
+
+test("a badge that is not an image is not kept", async () => {
+  const { shelf, settle } = rig(async (ids) => ({ ...all(ids), badge: "https://example.com/badge.svg" }));
+  shelf.want(1, "row");
+  await settle();
+  assert.equal(shelf.badge(), null);
+  assert.equal(shelf.have(1, "row"), PNG);
+});
+
 test("listeners hear each answer once", async () => {
   const { shelf, settle } = rig(async () => ({ icons: { 1: PNG, 2: null } }));
   /** @type {unknown[]} */ const heard = [];

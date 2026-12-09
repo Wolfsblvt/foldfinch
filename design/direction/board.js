@@ -56,7 +56,7 @@ const WALL = [
   { title: "Shortlist", note: "Saved on the device, tallied by answer.", pose: "outer", opts: { appId: PETIT, tab: "shortlist" } },
   { title: "Loading", note: "One directory in, one still coming. The answer says which.", pose: "outer", opts: { appId: WHATSAPP, detail: true, scenario: "loading", hold: true } },
   { title: "A source is down", note: "It says it couldn't check, and offers to try again.", pose: "outer", opts: { appId: WHATSAPP, detail: true, scenario: "down" } },
-  { title: "With app icons", note: "Stand-ins here. Apple's badge sits by the icon and opens the store page.", pose: "outer", opts: { appId: NOTION, detail: true, onIcons: standInIcons } },
+  { title: "With app icons", note: "Stand-ins here. In the app, Apple's badge sits under the name and opens the store page.", pose: "outer", opts: { appId: NOTION, detail: true, onIcons: standInIcons } },
   { title: "Turning on Safari", note: "Numbered steps, and a button that opens Settings.", pose: "outer", opts: { appId: PETIT, tab: "settings", selected: { type: "guide", id: "safari" } } },
   { title: "Using the Share Sheet", note: "Nothing to switch on, so the button opens an app to try it on.", pose: "outer", opts: { appId: PETIT, tab: "settings", selected: { type: "guide", id: "share" } } },
   { title: "Safari: collapsed", note: "One line under the app's name. Marked as community data.", pose: "outer", opts: { surface: "safari", appId: PETIT } },
@@ -73,7 +73,7 @@ const ASKS = [
   ["Reports before sources.", "“Has anyone tried it on a Duo?” sits above the per-source list, because the lived evidence is the part that is missing. Too forward, or right?"],
   ["Unfolding adds, never rearranges.", "The answer keeps its place and size on the trailing half; the list arrives beside it, split on the hinge. Half-folded changes nothing."],
   ["Four places.", "Look Up, Shortlist, Communities, Settings. Communities is a destination of its own, not a page inside Settings."],
-  ["App icons.", "These are lettered tiles. Real icons need a decision on where they come from; the feeds' terms do not cover them."],
+  ["App icons.", "Lettered tiles here, real icons in the app: from Apple, beside Apple's badge in an answer. Say if the icon in a row and the badge under the name sit right."],
   ["Temperature.", "Calm neutral surfaces, one colour per kind of answer, glass only on controls. Say if you want more character than this."],
 ];
 
@@ -210,10 +210,10 @@ function solo(host = null) {
   // way to what the person kept. With the bundled sample, and in a browser, the examples stay.
   const port = hostPort(), ports = /** @type {any} */ (globalThis).webkit?.messageHandlers, keeper = ports?.settings, system = ports?.system;
   const real = Boolean(port && host && !host.sample);
-  // One function for the life of the page, so the icons already fetched survive every redraw. An app's
-  // icon is only ever shown beside Apple's badge, so a build without the badge asks for no icons.
+  // One function for the life of the page, so the icons already fetched survive every redraw. The app
+  // sends Apple's badge with the icons, and no icon while it has no badge.
   /** @type {import("./icons.js").AskIcons | null} */
-  const askIcons = ports?.icons && /** @type {any} */ (globalThis).DATA?.storeBadge ? (ids, size) => ports.icons.postMessage({ ids, size }) : null;
+  const askIcons = ports?.icons ? (ids, size) => ports.icons.postMessage({ ids, size }) : null;
   const kept = {
     saved: Array.isArray(host?.kept.saved) ? host.kept.saved.filter((id) => Number.isSafeInteger(id) && id > 0) : [],
     defaultSite: typeof host?.kept.defaultSite === "string" ? host.kept.defaultSite : null,

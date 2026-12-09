@@ -15,14 +15,17 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 - **Source:** Apple's documented lookup interface, by numeric App Store ID, in batches, cached on the device. It needs no key. No SDK or authenticated Apple route returns another developer's app metadata to an app: StoreKit only presents Apple's own page, and the App Store Connect and Server APIs cover a developer's own apps.
 - **Conditions from Apple's terms for that interface:** an icon is promotional content for the app it depicts, so it appears only with that app and near an Apple-approved "Download on the App Store" badge that links to its store page. The stated rate limit is approximately 20 calls a minute.
 - **Why no popularity sorting:** the App Store Review Guidelines forbid an interface that presents third-party apps like the App Store, and allow a collection for a specific need. Icons beside a compatibility answer are the second; a ranked, rated grid drifts toward the first.
-- **Not established:** a maximum number of IDs per lookup request; whether an icon URL may be requested at another size; whether the terms, written for websites, are meant to cover use inside an app; whether the system link-preview framework returns icons for App Store links, which would avoid the terms question.
-- **Consequence:** Apple becomes a third host the app contacts. The privacy text must say so.
-- **Found while building, 2026-12-09:**
+- **Not established:** a maximum number of IDs per lookup request; whether an icon URL may be requested at another size; whether Apple's terms, written for websites and marketing, are meant to cover use inside an app.
+- **Consequence:** Apple becomes a third party the app contacts. The privacy text must say so, and names the addresses.
+- **The badge, decided 2026-12-09 by Wolf:** shown the way Apple's own embed shows it. The app fetches the badge from the address Apple's App Store Marketing Tools embed loads it from, keeps it as long as Apple's answer allows, and links it to the app's store page. No badge file is in this repository.
+  - **Rejected:** the artwork download from Apple's marketing guidelines, which is licensed to members of the developer programme, is not transferable, and would put Apple's file in or beside a public repository. And showing no real icon until the App Store release.
+  - **Still open:** whether Apple means the badge and the icons to be used inside an app at all. Its tool calls the embed an accommodation and grants no permission with it.
+  - **Where it is first judged:** a test build on Wolf's devices. No build had shown a real icon or the real badge when this was written.
+- **Established while building, 2026-12-09:**
   - The system link-preview framework does return an app's icon for an App Store link, but only as a wide card with the icon in its middle, one whole page load of two to four seconds per app, with no batching. Measured on macOS, not on iOS. The Lead kept the lookup.
-  - Apple's documentation shows the lookup for one App Store ID per request. The list form is documented only for other kinds of ID, though it answers for App Store IDs when tried. So "in batches" is not established, and the build asks about one app per request until the owner says otherwise.
+  - Apple's documentation shows the lookup for one App Store ID per request. The list form is documented only for other kinds of ID, though it answers for App Store IDs when tried. So "in batches" is not established. The owner has not chosen the list form, and the build asks about one app per request.
   - Apple documents icons of 60 and 100 pixels. A 512 pixel address comes back too, undocumented and unused.
-  - The badge artwork is licensed to members of Apple's developer programme, not transferable, and is not committed to this repository. A build without it shows no icons.
-  - Apple's marketing tools also offer an embed that loads the badge from Apple's server, for any app and without that licence step. Not used; whether to is undecided. Until the badge question is answered, builds show no real icons.
+  - Apple's marketing tools hand out, for any app and without signing in, an embed that loads the badge from Apple's server. Read from the tool's own page; the address answers with an SVG that says it may be kept a week.
   - Details are in [Providers](providers.md#apples-lookup-for-app-icons).
 
 ### Bundle identifiers and the first delivery path

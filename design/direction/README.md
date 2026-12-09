@@ -100,9 +100,9 @@ An app's own icon makes a list of thousands quicker to scan. It never carries me
 
 - **The letter first, the icon when it arrives.** Every row is drawn at once with its lettered tile. The icon fades in over the letter and moves nothing. An app with no icon keeps its letter and looks finished.
 - **Only what is on screen is asked about**, the app someone opened before the rows around it. A row that scrolls away unanswered is not asked about.
-- **In an answer, Apple's badge sits under the name** and opens the app's store page. Apple's terms treat an icon as promotion for its app and ask for the badge beside it. The badge is shown when the icon is, and never without it. Rows carry no badge: a badge on every row would turn the list into a wall of them.
+- **In an answer, Apple's badge sits under the name** and opens the app's store page. Apple's terms treat an icon as promotion for its app and ask for the badge beside it. The app fetches the badge from Apple and sends it to the page with the icons; the badge is shown when the icon is, and no real icon is shown without it. Rows carry no badge: a badge on every row would turn the list into a wall of them.
 - **The app sets the pace.** It answers with what it holds and says when to ask again, so the page works the same whether icons come one at a time or a screen at a time.
-- **Settings → About → Private** says that Apple is asked for the icons of the apps on screen.
+- **Settings → About → Private** says that Apple is asked for the icons of the apps on screen and for its App Store badge.
 
 The asking and remembering are in [`icons.js`](icons.js), with tests. The fetching is the app's, in `IconStore`; this page never holds a real icon.
 
@@ -152,7 +152,7 @@ The Share Sheet lookup shows the whole answer, the quick links and the report ac
 | --- | --- |
 | Every observation, normalized by `compat-core` from `fixtures/` | The App Store page and the system share sheet around our parts |
 | Provider names, links, record pages and report routes from the registry | Icons: hand-drawn in the line style of the shared icon set. The app uses system symbols; the web section takes the shared set |
-| Pasting any App Store link, parsed by the core | App icons: lettered tiles, or drawn stand-ins with `icons=1`. Real icons exist only inside the app, which fetches them from Apple; none is part of this page |
+| Pasting any App Store link, parsed by the core | App icons: lettered tiles, or drawn stand-ins with `icons=1`, which carry no badge. Real icons and Apple's badge exist only inside the app, which fetches them from Apple; neither is part of this page |
 | The counts from the dated feed survey, and in the app the counts of the files it holds | |
 | Developer names, as each directory lists them | |
 | Layout switching on the real viewport shape | Liquid Glass: a blur approximation in a browser |
@@ -167,7 +167,7 @@ Checked in a desktop browser at both device sizes, light and dark: the list and 
 
 With the whole directories, checked in a desktop browser against a stand-in for the app and feeds of the real size: first run with the directories arriving one after the other while typing, search and the answer filters, a list of thousands scrolled to its end, offline with a saved copy, nothing readable and then a retry that works, and the shortlist kept between visits. Both real feeds were read once through the adapters on 2026-12-09: 2,941 records, none rejected, no status unrecognized.
 
-App icons, checked in a desktop browser with stand-in icons and a stand-in for the app: a screen of rows answered in one go and one app at a time, apps without an icon, scrolling on while answers are still coming, the answer with the badge at both device sizes, light and dark. Not checked: a real icon, Apple's real badge, or any request to Apple.
+App icons, checked in a desktop browser with stand-in icons, a stand-in badge and a stand-in for the app: a screen of rows answered in one go and one app at a time, apps without an icon, scrolling on while answers are still coming, the answer with the badge at both device sizes, light and dark, and the badge arriving late, with no icon shown before it. Not checked: a real icon, Apple's real badge, or any request to Apple.
 
 Not checked: anything on a physical Duo, including the real fold, the real safe areas and the real glass. The app fetching the real files on a device. VoiceOver and keyboard traversal. Performance on the device. Whether the assumed 3x scale is right. Native SwiftUI: no product interface is written; the iOS app is a shell around this page.
 

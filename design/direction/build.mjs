@@ -8,7 +8,7 @@
  * Its data is not hand-written: the provider specimens in `fixtures/` are normalized here by the
  * real `compat-core`, and the same core is bundled into the page for links and pasted URLs.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadSpecimens, root } from "./specimens.mjs";
@@ -18,10 +18,6 @@ const here = dirname(fileURLToPath(import.meta.url));
 const out = resolve(root, process.argv[2] ?? "artifacts/design-direction/index.html");
 
 const { feeds, observations } = loadSpecimens();
-// Apple's "Download on the App Store" badge, as Apple supplies it. It is Apple's artwork under Apple's
-// terms, not part of this repository and not under its licence; see docs/providers.md. A build is given
-// the file by path, or finds it here when someone has placed it.
-const badge = process.env.FOLDFINCH_STORE_BADGE || resolve(here, "assets/download-on-the-app-store.svg");
 
 const data = {
   cutOn: "2026-12-09",
@@ -31,8 +27,6 @@ const data = {
   survey: { date: "2026-12-09", worksonduo: { records: 1297, deviceTested: 1 }, duokits: { records: 1644, deviceTested: 0 } },
   // A real listing that neither directory holds: the owner's second example app.
   absent: { url: "https://apps.apple.com/de/app/targobank-banking/id1441312370", name: "TARGOBANK Banking" },
-  // Without the badge an answer shows no app icon: the two only appear together.
-  storeBadge: existsSync(badge) ? `data:image/svg+xml;base64,${readFileSync(badge).toString("base64")}` : null,
 };
 
 // ── Script: a few lines of bundling, so the page runs the same modules the tests do ──

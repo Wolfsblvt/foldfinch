@@ -309,14 +309,16 @@ export function mount(container, options = {}) {
 
   /**
    * Apple's badge, linking to the app's store page. It is shown wherever an answer shows an app's icon,
-   * and only then: the icon is Apple's promotional material for that app.
+   * and only then: the icon is Apple's promotional material for that app. The host fetches the badge from
+   * Apple and sends it with the icons; a host without it sends no icons. Stand-in icons carry no badge.
    * @param {App} app
    */
   function storeBadge(app) {
-    if (!shelf || !data.storeBadge) return null;
-    const shown = Boolean(shelf.have(app.id, "detail") ?? shelf.have(app.id, "row"));
+    if (!shelf) return null;
+    const badge = shelf.badge();
+    const shown = Boolean(badge && (shelf.have(app.id, "detail") ?? shelf.have(app.id, "row")));
     return h("a", { class: "store-badge", href: storeUrl(app), target: "_blank", rel: "noopener noreferrer", "data-badge": String(app.id), hidden: !shown,
-      "aria-label": "Download on the App Store" }, h("img", { src: data.storeBadge, alt: "", draggable: "false" }));
+      "aria-label": "Download on the App Store" }, h("img", { ...(badge ? { src: badge } : {}), alt: "", draggable: "false" }));
   }
 
   const stopIcons = shelf?.listen((id, size, image) => {
@@ -329,9 +331,13 @@ export function mount(container, options = {}) {
     if (size === "row" && shelf.have(id, "detail") === undefined) {
       for (const tile of root.querySelectorAll(`[data-icon="detail:${id}"]:not(.has-icon)`)) putIcon(/** @type {HTMLElement} */ (tile), image, true);
     }
-    for (const badge of root.querySelectorAll(`[data-badge="${id}"][hidden]`)) {
-      /** @type {HTMLElement} */ (badge).hidden = false;
-      badge.classList.add("is-arriving");
+    const badge = shelf.badge();
+    if (!badge) return;
+    for (const link of root.querySelectorAll(`[data-badge="${id}"][hidden]`)) {
+      const picture = /** @type {HTMLImageElement | null} */ (link.querySelector("img"));
+      if (picture) picture.src = badge;
+      /** @type {HTMLElement} */ (link).hidden = false;
+      link.classList.add("is-arriving");
     }
   });
 
@@ -974,7 +980,7 @@ export function mount(container, options = {}) {
       h("h3", { class: "section-title" }, "About"),
       h("div", { class: "card" }, row("Free, for good", "No paid features, no ads, no account."),
         row("Private", shelf ?
-          `What you look up is never sent to us; ${APP} has no server. It downloads the public directories, and asks Apple for the icons of the apps on screen.` :
+          `What you look up is never sent to us; ${APP} has no server. It downloads the public directories, and asks Apple for the icons of the apps on screen and for its App Store badge.` :
           `Lookups stay on your device. ${APP} only downloads the public directories.`),
         row("Open source", "AGPL-3.0-or-later. Community data keeps its own licence and credit."),
         row("Independent", "Not affiliated with Apple or the communities. App names belong to their owners."),
