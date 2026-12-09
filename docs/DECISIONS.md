@@ -2,19 +2,42 @@
 
 ## Meaning
 
-Durable choices for this product, with the reason for each and the alternatives that were turned down. Git shows what changed; this file keeps why. It separates what is decided from what is proposed and what is still open, so that a proposal is never mistaken for a decision.
+Durable choices for this product, with the reason for each and the alternatives that were turned down. Git shows what changed; this file keeps why. It separates what is decided from what is still open.
 
 Entries are newest first within each section. "Wolf" is the owner and final product authority. "Lead" is the project Lead.
 
 ## Decided
 
-### The product is licensed AGPL-3.0
+### Providers are entries in one registry, and can be link-only
+
+- **Date:** 2026-12-09 · **By:** Wolf (direction), Lead (shape)
+- **Decision:** Every community source is one entry in the provider registry in `compat-core`. An entry can carry a data feed, or only a homepage, a report route and the site's own search form. Attribution, report actions, quick links and data loading all read that registry.
+- **Reason:** Wolf: "Make sure to build it in a way that we can easily extend for their data sources in the future." The communities that hold owner reports publish no data today. They are present from the first build as link and report destinations, and gain a feed by adding one field and one adapter.
+- **Quick links:** each app gets one link per provider. The provider's own page for that app wins. Otherwise the link opens the provider's own search for the app's name. A search link is something the person looks at; it is not a match and claims nothing about the result. The rule that apps are matched only by App Store ID is unchanged.
+- **Sequence:** the built app, on TestFlight, is what we show those communities when we ask about integrating their data. Outreach comes after there is something to show.
+
+### One portable core in JavaScript, shared by every surface
+
+- **Date:** 2026-12-09 · **By:** Wolf, on the Lead's proposal
+- **Decision:** Provider adapters, normalization, merge policy and link rules are pure functions in plain JavaScript (`packages/compat-core`). Browser extensions import them directly. The iOS app and Share Sheet extension run the same file through JavaScriptCore. Swift keeps everything that is not portable: networking, the shared cache, settings and all native UI.
+- **Condition:** Wolf: "Javascript core is fine if it does not impact the performance or look of the app." The core never renders anything, so it cannot affect the look. Performance is to be measured on a real Duo once a build exists; a result that hurts the experience reopens this.
+- **Rejected:** the plan's Swift core with a later browser reimplementation kept honest by fixtures. That is two implementations of the part most likely to change as providers change.
+- **Cost accepted:** a JavaScriptCore bridge in the native targets, and Swift seeing results as decoded JSON.
+
+### Contributors grant the right to distribute through app stores
+
+- **Date:** 2026-12-09 · **By:** Wolf, on the Lead's proposal
+- **Decision:** [CONTRIBUTING.md](../CONTRIBUTING.md) adds one narrow grant on top of the shared contribution baseline: contributors license their work under the repository licence and additionally permit the maintainer to distribute it through app stores under those stores' terms. No copyright transfer and no general relicensing right.
+- **Reason:** App Store terms and the GPL family do not combine cleanly. Wolf can ship his own AGPL code there because he owns it; he has no such right over an outside contributor's AGPL code without this grant.
+- **Rejected:** the broader relicensing grant used for Shelfbound. This product has no proprietary sibling that needs it.
+- **Still to do:** check the exact wording against current App Store terms before the first outside contribution is accepted.
+
+### The product is licensed AGPL-3.0-or-later
 
 - **Date:** 2026-12-09 · **By:** Wolf
-- **Decision:** All of our own code is AGPL-3.0. Wolf: "License will be AGPL-3.0 unless something materially argues against it." Nothing found so far does.
+- **Decision:** All of our own code is `AGPL-3.0-or-later`. Wolf: "License will be AGPL-3.0 unless something materially argues against it." Nothing found so far does. Asked which variant, he confirmed `-or-later`: "That's what I meant."
 - **Rejected:** MIT, which the planning pass recommended. Wolf chose copyleft.
-- **Detail still open:** the manifests say `AGPL-3.0-or-later`, matching Wolf's other AGPL projects. Wolf said "AGPL-3.0" without naming the variant; `-only` is the alternative. See *Open*.
-- **Consequences:** no AGPL-incompatible dependencies. Provider data keeps its own licence and attribution and is never relicensed by us. App Store distribution needs the contributor grant proposed below.
+- **Consequences:** no AGPL-incompatible dependencies. Provider data keeps its own licence and attribution and is never relicensed by us. App Store distribution needs the contributor grant above.
 
 ### No backend, database or accounts of our own
 
@@ -46,29 +69,8 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 - **Decision:** Each provider statement becomes one observation that keeps three questions apart: how the app presents, what the statement rests on, and whether a physical device was used. The provider's own status is kept verbatim beside our reading of it. Unknown values stay unknown; values we do not recognize are surfaced, not guessed.
 - **Rejected:** a single merged rating or confidence percentage. It would hide exactly the difference users need: a developer's claim versus a test on a device.
 
-## Proposed, awaiting Wolf
-
-### Contributors grant the right to distribute through app stores
-
-- **Proposed:** 2026-12-09 · **By:** Lead
-- **Problem:** App Store terms and the GPL family do not combine cleanly. Wolf can ship his own AGPL code there because he owns it. He has no such right over an outside contributor's AGPL code.
-- **Proposal:** [CONTRIBUTING.md](../CONTRIBUTING.md) adds one narrow grant on top of the shared contribution baseline: contributors license their work under the repository licence and additionally permit the maintainer to distribute it through app stores under those stores' terms. No copyright transfer and no general relicensing right.
-- **Alternative:** the broader relicensing grant Wolf uses for Shelfbound. Not proposed here because this product has no proprietary sibling that needs it.
-- **Not yet checked:** the exact legal wording against current App Store terms. It needs that before the first outside contribution is accepted.
-
-### One portable core in JavaScript, shared by every surface
-
-- **Proposed:** 2026-12-09 · **By:** Lead
-- **Problem:** the plan recommends a Swift core for iOS and a later browser-native reimplementation for Chrome, kept honest by shared fixtures. That is two implementations of the adapters and merge rules, which are the part most likely to change as providers change.
-- **Proposal:** keep provider adapters, normalization, merge policy and report-link rules as pure functions in plain JavaScript (`packages/compat-core`). Browser extensions import them directly. The iOS app and Share Sheet extension run the same file through JavaScriptCore. Swift keeps everything that is not portable: networking, the shared cache, settings and all native UI.
-- **For:** one implementation for five surfaces; a provider fix lands once; the core is testable on any machine today, without a Mac.
-- **Against:** a JavaScriptCore bridge in the native targets; Swift sees the core's results as decoded JSON, not as native types; JavaScriptCore runs without JIT inside apps, which is fine for this workload but unmeasured on a Duo.
-- **Low regret either way:** the JavaScript core is needed for Chrome under the plan's design too.
-- **Needs before deciding:** a measurement on a real device once a build route exists.
-
 ## Open
 
 - **Product name.** "DuoLens" collides with existing App Store apps. Wolf and Nyxara are choosing. It settles the repository name, the bundle-ID stem and the domain, so none of those exist yet.
-- **`AGPL-3.0-or-later` or `AGPL-3.0-only`.** See the licence entry above.
 - **Merge policy and the compact vocabulary shown to users.** Belongs to the Lead and the experience worker together, after the first rendered design direction.
 - **Share Sheet extension type.** A UI Action extension is the leading candidate; it needs a test against the real App Store app.

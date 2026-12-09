@@ -24,7 +24,8 @@ What lives where in this repository and why it is arranged that way, so a newcom
 
 - **Core API:** [`packages/compat-core/src/index.js`](../packages/compat-core/src/index.js)
 - **The observation shape:** [`packages/compat-core/src/observation.js`](../packages/compat-core/src/observation.js)
-- **One adapter per provider:** `packages/compat-core/src/providers/<provider>.js`
+- **The provider registry:** [`packages/compat-core/src/providers/registry.js`](../packages/compat-core/src/providers/registry.js)
+- **One adapter per provider with a feed:** `packages/compat-core/src/providers/<provider>.js`
 - **Tests:** `packages/compat-core/test/`
 
 ## Where planned parts will go
@@ -45,5 +46,6 @@ Created when the work starts, not before.
 
 1. Record what it publishes, its licence and its reporting route in [providers](providers.md).
 2. Cut a small real specimen into `fixtures/providers/` and credit it in `fixtures/README.md`.
-3. Add `packages/compat-core/src/providers/<provider>.js` and export it from `index.js`.
-4. Add tests against the specimen.
+3. Add its entry to `packages/compat-core/src/providers/registry.js`. A provider with no readable data stops here: it is a link and report destination.
+4. For a data feed, add `packages/compat-core/src/providers/<provider>.js` and set it as the entry's `feed.normalize`.
+5. Add tests against the specimen.

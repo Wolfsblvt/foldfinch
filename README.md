@@ -47,7 +47,7 @@ The evidence belongs to the people who gather it. This project reads the public 
 - [WorksOnDuo](https://worksonduo.com/), data under CC BY 4.0
 - [DuoKits](https://duokits.com/), data under CC BY 4.0
 
-and points to communities that collect reports from Duo owners, including [Is it Duo-ready?](https://isitduoready.com/) and [Fits Duo](https://fitsduo.com/). If an app is missing or wrong, report it to them. That helps everyone, with or without this app.
+and links to communities that collect reports from Duo owners, including [Is it Duo-ready?](https://isitduoready.com/) and [Fits Duo](https://fitsduo.com/), with a quick link from every app to each of them. If an app is missing or wrong, report it to them. That helps everyone, with or without this app.
 
 This project is independent. It is not affiliated with or endorsed by Apple or by any of these communities.
 
@@ -87,4 +87,4 @@ Contributions are welcome once the repository is public. [CONTRIBUTING.md](CONTR
 
 ## License
 
-Licensed under [AGPL-3.0](LICENSE): you may use, change and share it, and anyone you give a changed version to gets its source too. Community data keeps its own licence and credit.
+Licensed under [AGPL-3.0 or later](LICENSE): you may use, change and share it, and anyone you give a changed version to gets its source too. Community data keeps its own licence and credit.

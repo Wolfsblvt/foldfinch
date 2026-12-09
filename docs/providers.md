@@ -79,11 +79,19 @@ Both collect reports from owners, which is the evidence the feeds lack.
 | Data feed | None found | None found |
 | Reuse terms | None stated | None stated |
 
-Neither states that its content may be read by other software, so this product does not read them. It can link to them. Whether a page can be addressed by App Store ID is not established for either, which means we cannot yet deep-link to a specific app's page there.
+Neither states that its content may be read by other software, so this product does not read them. It links to them.
+
+Neither site addresses an app page by App Store ID: `/app/363590051` and `/apps/363590051` both return 404. Both have a search form of their own that works by plain link, so the quick link for an app opens that search with the app's name:
+
+- Is it Duo-ready?: `https://isitduoready.com/apps?q=<name>`
+- Fits Duo: `https://fitsduo.com/?q=<name>`
+
+These are the sites' own search forms, not guessed parameters. The link is a search for the person to look at, never a match.
 
 ## Rules for adding or changing a provider
 
 - Use a documented feed or export. No scraping, and no undocumented frontend endpoints.
 - Do not ship a prefill parameter that the provider has not documented or does not use in its own links.
 - Keep each provider's licence statement and attribution with its data.
+- Every provider is one entry in the registry in `compat-core`, with or without a feed.
 - A provider that fails or changes shape must not affect the others, and must never turn a known app into "unsupported".

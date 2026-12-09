@@ -11,16 +11,18 @@ fixtures/            shared conformance data and real provider specimens
 packages/compat-core/   portable core, plain JavaScript, no dependencies
 ```
 
-`compat-core` does two things, both as pure functions:
+`compat-core` does three things, all as pure functions and plain data:
 
 - **Recognize an App Store listing.** `parseAppStoreUrl` and `findAppStoreListing` turn a URL or shared text into a numeric App Store ID and storefront.
 - **Normalize a provider feed.** `normalizeWorksOnDuo` and `normalizeDuoKits` turn a parsed feed into a snapshot of [observations](../packages/compat-core/src/observation.js), plus the records they rejected and the provider values they did not recognize.
+
+- **Describe the providers.** `PROVIDERS` is the one registry of community sources. `providerLinks` gives one quick link per provider for an app.
 
 It does no networking and no storage. Whoever calls it fetches the feed and keeps the result.
 
 ## Planned system
 
-Nothing in this section is built. It is the plan's design, with one proposed change marked.
+Nothing in this section is built.
 
 ```text
                  ┌────────────────────── iOS / iPadOS app bundle ──────────────────────┐
@@ -41,7 +43,7 @@ Nothing in this section is built. It is the plan's design, with one proposed cha
 - **No backend.** The only network traffic is to the community providers, and to a provider's site when the user chooses to report.
 - **Later surfaces.** Chrome on desktop and Safari on macOS reuse the web section and the portable core, with their own storage and packaging.
 
-**Proposed change:** the plan puts adapters and merge rules in a Swift core and reimplements them for Chrome later. The proposal in [Decisions](DECISIONS.md) is to keep them in `compat-core` and run that one file everywhere, through JavaScriptCore on the native side. Not decided.
+**The shared on-device core is `compat-core`.** Adapters, merge rules and link rules stay in that one JavaScript package. Browser extensions import it; the native targets run the same file through JavaScriptCore. Swift owns networking, the cache, settings and all UI. The reason and its condition are in [Decisions](DECISIONS.md).
 
 ## Data flow
 
@@ -63,6 +65,7 @@ Built today: parse and normalize. Fetch, store, look up and merge are planned.
 - **Three times stay separate:** when we fetched, when the provider last updated, and when the evidence was observed. A fresh download does not make old evidence current.
 - **Provider data is untrusted input.** It is validated, bounded, rendered as text, and only `http` and `https` links survive.
 - **Failure is isolated.** One bad record does not fail a feed. One failed provider does not affect the others. A failed refresh keeps the last good snapshot.
+- **Providers are registry entries.** No surface keeps its own provider list. A provider without a feed is still a full entry: a link and report destination.
 - **Unknown stays unknown.** Missing fields are null, unrecognized provider values are reported, and nothing is filled in by guessing.
 
 ## Not designed yet

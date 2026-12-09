@@ -4,7 +4,7 @@
 
 How to contribute to this project, and the one permission it asks of contributors beyond the ordinary open-source baseline. The general guidance comes from the [shared contributing guide](https://github.com/Wolfsblvt/.github/blob/main/CONTRIBUTING.md); this file adds what is specific here and wins where the two differ.
 
-Standing: proposed. The rights section below awaits the owner's confirmation and a check of its wording. The repository is not public and not yet accepting contributions.
+Standing: the owner has accepted the rights section in principle. Its exact wording still gets a check against current app store terms before the first outside contribution is accepted. The repository is not public yet.
 
 ## Before you start
 
@@ -21,12 +21,12 @@ Standing: proposed. The rights section below awaits the owner's confirmation and
 
 ## Rights in your contribution
 
-This project is licensed under the AGPL-3.0 and distributed through app stores. Those two facts need one extra step, because app store terms place conditions on distribution that the AGPL alone does not let us accept on your behalf.
+This project is licensed under the AGPL-3.0 (or any later version) and distributed through app stores. Those two facts need one extra step, because app store terms place conditions on distribution that the AGPL alone does not let us accept on your behalf.
 
 By submitting a contribution, you agree that:
 
 1. **You may submit it.** It is your own work, or you have the right to contribute it.
-2. **It is licensed under the repository licence.** You license your contribution to the project and everyone who receives it under the AGPL-3.0, like any contribution to an AGPL project.
+2. **It is licensed under the repository licence.** You license your contribution to the project and everyone who receives it under the AGPL-3.0 or later, like any contribution to an AGPL project.
 3. **It may be distributed through app stores.** You additionally permit the maintainer to distribute your contribution, as part of this project's official builds, through app stores and similar distribution platforms under the terms those platforms require.
 
 You keep the copyright in your contribution. This is not a copyright assignment and not a general right to relicense your work. The source of every official build stays available under the AGPL-3.0.
