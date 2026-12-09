@@ -20,7 +20,7 @@ What lives where in this repository and why it is arranged that way, so a newcom
 | `packages/compat-core/` | Portable core: listing recognition and provider adapters | Reused by every surface |
 | `design/direction/` | A proposed, not yet ratified, design direction: a clickable prototype of the app, the Safari section and the Share Sheet lookup, with the proposed words and reading rules | Judged as a whole before native code exists; it reads the fixtures through the core, so it sits beside both rather than inside a product |
 | `products/ios/` | The iOS app. Today a thin shell that shows the design direction full screen; no product interface, no extensions yet | Where the SwiftUI app, the Safari Web Extension and the Share Sheet extension will live |
-| `.github/workflows/ios.yml` | The unsigned iOS build | Where GitHub looks for it |
+| `.github/workflows/ios-build.yml` | The unsigned iOS build | Where GitHub looks for it |
 | `artifacts/` | Untracked generated output and research downloads | Ignored by Git |
 
 ## Entry points

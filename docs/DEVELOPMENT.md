@@ -18,7 +18,7 @@ From the repository root:
 npm test
 ```
 
-This runs every test under `packages/` and `design/` with Node's built-in test runner. Success ends with `fail 0`.
+This runs every `*.test.js` file in the repository with Node's built-in test runner. Success ends with `fail 0`.
 
 To run one package:
 
@@ -67,7 +67,7 @@ This makes two requests to community sites. Do it when you need it, not in a loo
 
 ## Build the iOS app
 
-The app builds in the [`iOS app` workflow](../.github/workflows/ios.yml) on a hosted macOS runner. It runs on a pull request and on `main` when the app or what it bundles changes, and by hand from the Actions tab. Each run:
+The app builds in the [`iOS app` workflow](../.github/workflows/ios-build.yml) on a hosted macOS runner. It runs on a pull request and on `main` when the app or what it bundles changes, and by hand from the Actions tab. Each run:
 
 1. runs `npm test`;
 2. builds the design direction into the app's resources;

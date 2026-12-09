@@ -32,7 +32,7 @@ project.yml          XcodeGen project; no Xcode project is committed
 
 ## Build
 
-There is no local Swift toolchain, so the app builds in the [`iOS app` workflow](../../.github/workflows/ios.yml). How a run goes is in [Development](../../docs/DEVELOPMENT.md#build-the-ios-app).
+There is no local Swift toolchain, so the app builds in the [`iOS app` workflow](../../.github/workflows/ios-build.yml). How a run goes is in [Development](../../docs/DEVELOPMENT.md#build-the-ios-app).
 
 On a Mac with Xcode 27 and XcodeGen, from the repository root:
 
