@@ -1,0 +1,194 @@
+{
+  "source": "WorksOnDuo",
+  "url": "https://worksonduo.com/report",
+  "license": "CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/ (please link to worksonduo.com)",
+  "updated": "2026-12-08",
+  "apps": [
+    {
+      "id": 363590051,
+      "name": "Netflix",
+      "developer": "Netflix, Inc.",
+      "category": "video",
+      "url": "https://worksonduo.com/apps/netflix",
+      "appStoreUrl": "https://apps.apple.com/us/app/netflix/id363590051",
+      "version": "26.9.0",
+      "status": "optimized",
+      "confidence": "apple",
+      "features": [
+        "adaptive-layout",
+        "hinge-aware"
+      ],
+      "lastChecked": "2026-10-27",
+      "evidence": [
+        {
+          "type": "apple_showcase",
+          "url": "https://www.apple.com/newsroom/2026/09/apple-unveils-iphone-duo/",
+          "date": "2026-09-09"
+        },
+        {
+          "type": "press",
+          "url": "https://www.tomsguide.com/phones/iphones/iphone-duo-hands-on-apple-nailed-it-and-just-put-everyone-else-on-notice",
+          "date": "2026-09-09"
+        },
+        {
+          "type": "press",
+          "url": "https://www.whats-on-netflix.com/news/netflix-has-redesigned-its-mobile-app-for-iphone-duo-whats-different/",
+          "date": "2026-09-10"
+        },
+        {
+          "type": "apple_showcase",
+          "url": "https://www.apple.com/newsroom/2026/10/developers-bring-incredible-new-app-experiences-to-iphone-duo/",
+          "date": "2026-10-22"
+        },
+        {
+          "type": "app_store_screenshots",
+          "url": "https://apps.apple.com/us/app/netflix/id363590051",
+          "date": "2026-10-23"
+        }
+      ]
+    },
+    {
+      "id": 6776621908,
+      "name": "Petit Planet",
+      "developer": "COGNOSPHERE PTE. LTD.",
+      "category": "games",
+      "url": "https://worksonduo.com/apps/petit-planet",
+      "appStoreUrl": "https://apps.apple.com/us/app/petit-planet/id6776621908",
+      "version": "1.0.0",
+      "status": "letterboxed",
+      "confidence": "build",
+      "features": [],
+      "lastChecked": "2026-12-03",
+      "evidence": [
+        {
+          "type": "build_metadata",
+          "url": "https://apps.apple.com/us/app/petit-planet/id6776621908",
+          "date": "2026-12-02"
+        }
+      ]
+    },
+    {
+      "id": 922103212,
+      "name": "McDonald's",
+      "developer": "McDonald's USA",
+      "category": "food",
+      "url": "https://worksonduo.com/apps/mcdonald-s",
+      "appStoreUrl": "https://apps.apple.com/us/app/mcdonalds/id922103212",
+      "version": "26.102.0",
+      "status": "letterboxed",
+      "confidence": "verified",
+      "features": [],
+      "lastChecked": "2026-11-24",
+      "evidence": [
+        {
+          "type": "staff_test",
+          "url": "https://worksonduo.com/methodology",
+          "date": "2026-11-07"
+        },
+        {
+          "type": "build_metadata",
+          "url": "https://apps.apple.com/us/app/mcdonalds/id922103212",
+          "date": "2026-11-24"
+        }
+      ]
+    },
+    {
+      "id": 350962117,
+      "name": "Weibo",
+      "developer": "SINA Corporation",
+      "category": "social",
+      "url": "https://worksonduo.com/apps/weibo",
+      "appStoreUrl": "https://apps.apple.com/us/app/%E5%BE%AE%E5%8D%9A/id350962117",
+      "version": "16.12.0",
+      "status": "optimized",
+      "confidence": "apple",
+      "features": [
+        "adaptive-layout",
+        "hinge-aware",
+        "vertical-bars"
+      ],
+      "lastChecked": "2026-10-29",
+      "evidence": [
+        {
+          "type": "press",
+          "url": "https://baijiahao.baidu.com/s?id=1876495472580816831",
+          "date": "2026-09-16"
+        },
+        {
+          "type": "community_report",
+          "url": "https://sina.cn/news/detail/5343820512495831.html",
+          "date": "2026-09-16"
+        },
+        {
+          "type": "community_report",
+          "url": "https://weibo.com/2/detail/5344061881845974",
+          "date": "2026-09-17"
+        },
+        {
+          "type": "apple_showcase",
+          "url": "https://www.apple.com/newsroom/2026/10/developers-bring-incredible-new-app-experiences-to-iphone-duo/",
+          "date": "2026-10-22"
+        },
+        {
+          "type": "app_store_screenshots",
+          "url": "https://apps.apple.com/us/app/%E5%BE%AE%E5%8D%9A/id350962117",
+          "date": "2026-10-23"
+        }
+      ]
+    },
+    {
+      "id": 719972451,
+      "name": "DoorDash: Food, Grocery, More",
+      "developer": "DoorDash, Inc.",
+      "category": "food",
+      "url": "https://worksonduo.com/apps/doordash",
+      "appStoreUrl": "https://apps.apple.com/us/app/doordash-food-grocery-more/id719972451",
+      "version": "8.48.0",
+      "status": "partial",
+      "confidence": "build",
+      "features": [],
+      "lastChecked": "2026-12-08",
+      "evidence": [
+        {
+          "type": "build_metadata",
+          "url": "https://apps.apple.com/us/app/doordash-food-grocery-more/id719972451",
+          "date": "2026-12-08"
+        }
+      ]
+    },
+    {
+      "id": 310633997,
+      "name": "WhatsApp",
+      "developer": "WhatsApp Inc.",
+      "category": "social",
+      "url": "https://worksonduo.com/apps/whatsapp-messenger",
+      "appStoreUrl": "https://apps.apple.com/us/app/whatsapp/id310633997",
+      "version": "26.47.74",
+      "status": "fullscreen",
+      "confidence": "build",
+      "features": [],
+      "lastChecked": "2026-12-05",
+      "evidence": [
+        {
+          "type": "build_metadata",
+          "url": "https://apps.apple.com/us/app/whatsapp/id310633997",
+          "date": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": 1142110895,
+      "name": "Douyin",
+      "developer": "Beijing Douyin Technology Co., Ltd.",
+      "category": "video",
+      "url": "https://worksonduo.com/apps/douyin",
+      "appStoreUrl": "https://apps.apple.com/cn/app/%E6%8A%96%E9%9F%B3/id1142110895",
+      "version": "41.4.0",
+      "status": "unknown",
+      "confidence": "none",
+      "features": [],
+      "lastChecked": "2026-11-03",
+      "evidence": []
+    }
+  ]
+}

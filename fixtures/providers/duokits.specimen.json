@@ -1,0 +1,350 @@
+{
+  "name": "DuoKits — iPhone Duo app directory",
+  "description": "Independent iPhone Duo app catalog with separate design tiers, source claims and pending verification. Evidence sources and dates accompany each listing.",
+  "url": "https://duokits.com/",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "lastUpdated": "2026-11-24T03:57:12.193Z",
+  "tiers": {
+    "built": {
+      "label": "Built for Duo",
+      "meaning": "Does something specific with the hardware: a different layout folded and unfolded, Split View, the half-open position or the outer display."
+    },
+    "adapted": {
+      "label": "Adapted",
+      "meaning": "Rebuilt with the iOS 27 SDK or later, so it resizes to the 7.6-inch inner display instead of showing black borders. With the iOS 27.1 SDK it can use the whole screen."
+    },
+    "compatible": {
+      "label": "Compatible",
+      "meaning": "Runs unchanged. It looks normal on the outer display and keeps its phone layout, with black borders, when unfolded."
+    },
+    "claimed": {
+      "label": "Supports Duo",
+      "meaning": "The developer or App Store listing mentions iPhone Duo support."
+    },
+    "pending": {
+      "label": "Unverified",
+      "meaning": "A product lead with no established Duo support evidence. Any reported incompatibility is retained in its source notes."
+    }
+  },
+  "apps": [
+    {
+      "name": "Netflix",
+      "slug": "netflix",
+      "url": "https://duokits.com/apps/netflix",
+      "tagline": "Subscription streaming service for series, films, documentaries and games",
+      "category": "Entertainment",
+      "tier": "built",
+      "tierLabel": "Built for Duo",
+      "usesFold": true,
+      "howItUsesTheDuo": "Apple's iPhone Duo announcement (September 9, 2026) lists Netflix among the third-party apps already taking advantage of the folding design. Its caption says the app uses the versatility of iPhone Duo to make finding shows more engaging. According to reporting on a Netflix spokesperson's statement to Variety, the iOS 27 version of the app reimagines Billboard, the playback controls and Clips for the device. Members can scroll the Clips feed on the outer display and continue on the inner display when they unfold the phone. The playback controls stay within reach whether the Duo is fully open, folded or propped up. When propped up, the controls move to the lower half while video plays on the upper half.",
+      "features": [
+        "Stream series, films and documentaries with a Netflix membership",
+        "Download titles to watch offline",
+        "Multiple profiles per account",
+        "Vertical Clips feed of short highlights",
+        "Clips browsing on the iPhone Duo outer display, continuing on the inner display (as reported)",
+        "Playback controls designed for folded, open and propped-up positions (as reported)"
+      ],
+      "price": "Free + IAP",
+      "appStoreUrl": "https://apps.apple.com/us/app/netflix/id363590051",
+      "websiteUrl": "https://www.netflix.com",
+      "developer": "Netflix, Inc.",
+      "verified": {
+        "date": "2026-09-09",
+        "method": "apple-announcement",
+        "sourceUrl": "https://www.apple.com/newsroom/2026/09/apple-unveils-iphone-duo/",
+        "testedOnDevice": false
+      },
+      "dateAdded": "2026-10-20",
+      "icon": "https://duokits.com/media/apps/netflix/icon-512.webp?v=37c23e9baa523d67bc0262a0",
+      "evidence": null,
+      "translations": {
+        "zh": "https://duokits.com/zh/apps/netflix",
+        "ja": "https://duokits.com/ja/apps/netflix",
+        "ko": "https://duokits.com/ko/apps/netflix"
+      }
+    },
+    {
+      "name": "YumYums: Recipe Manager",
+      "slug": "yumyums-6802465306",
+      "url": "https://duokits.com/apps/yumyums-6802465306",
+      "tagline": "Save recipes, plan meals and make shopping lists, then cook through clear step-by-step instructions.",
+      "category": "Food & Drink",
+      "tier": "built",
+      "tierLabel": "Built for Duo",
+      "usesFold": true,
+      "howItUsesTheDuo": "Cook Mode puts ingredients and timers beside the step; half-folding moves instructions above and large controls below while preserving progress.",
+      "features": [],
+      "price": "$4.99",
+      "appStoreUrl": "https://apps.apple.com/us/app/yumyums-recipe-manager/id6802465306",
+      "websiteUrl": "https://jonnys87.github.io/yumyums-site/",
+      "developer": "JONATHAN MATTHEW STOKES",
+      "verified": {
+        "method": "developer-statement",
+        "testedOnDevice": false,
+        "date": "2026-10-29",
+        "sourceUrl": "https://apps.apple.com/us/app/yumyums-recipe-manager/id6802465306"
+      },
+      "dateAdded": "2026-10-29",
+      "icon": "https://duokits.com/media/apps/yumyums-6802465306/icon-512.webp?v=37c23e9baa523d67bc0262a0",
+      "evidence": {
+        "level": "D3",
+        "review": "reviewed-original",
+        "basis": "store-text",
+        "storefront": "US",
+        "checkedAt": "2026-10-29T03:55:06.768706+00:00",
+        "originalExcerpt": "A cookbook that opens with your iPhone Duo:",
+        "sources": [
+          "https://apps.apple.com/us/app/yumyums-recipe-manager/id6802465306",
+          "https://x.com/yumyumsapp/status/2115539571832439292"
+        ],
+        "notes": "Original store purpose and release-note interaction reviewed.",
+        "deviceTested": false
+      },
+      "translations": {
+        "zh": "https://duokits.com/zh/apps/yumyums-6802465306",
+        "ja": "https://duokits.com/ja/apps/yumyums-6802465306",
+        "ko": "https://duokits.com/ko/apps/yumyums-6802465306"
+      }
+    },
+    {
+      "name": "Edits: Video Editor",
+      "slug": "edits-video-editor-6738967378",
+      "url": "https://duokits.com/apps/edits-video-editor-6738967378",
+      "tagline": "Shoot and edit videos with a timeline, effects and captions on your phone.",
+      "category": "Creative",
+      "tier": "adapted",
+      "tierLabel": "Adapted",
+      "usesFold": false,
+      "howItUsesTheDuo": "Apple shows the preview, timeline and editing tools together on the larger display.",
+      "features": [],
+      "price": "Free",
+      "appStoreUrl": "https://apps.apple.com/us/app/edits-video-editor/id6738967378",
+      "websiteUrl": "https://creators.instagram.com/edits/",
+      "developer": "Instagram, Inc.",
+      "verified": {
+        "method": "apple-announcement",
+        "testedOnDevice": false,
+        "date": "2026-11-04",
+        "sourceUrl": "https://www.apple.com/newsroom/2026/10/developers-bring-incredible-new-app-experiences-to-iphone-duo/"
+      },
+      "dateAdded": "2026-11-04",
+      "icon": "https://duokits.com/media/apps/edits-video-editor-6738967378/icon-512.webp?v=37c23e9baa523d67bc0262a0",
+      "evidence": {
+        "level": "D2",
+        "review": "reviewed-original",
+        "basis": "Apple Newsroom October 22 and original store purpose",
+        "storefront": "US",
+        "checkedAt": "2026-11-04T03:50:41.105Z",
+        "sources": [
+          "https://apps.apple.com/us/app/edits-video-editor/id6738967378",
+          "https://www.apple.com/newsroom/2026/10/developers-bring-incredible-new-app-experiences-to-iphone-duo/"
+        ],
+        "deviceTested": false,
+        "notes": "Exact numeric identity and original purpose reviewed in four languages. Generic claims retain empty interaction fields; no inferred hardware test or lifetime certification."
+      },
+      "translations": {
+        "zh": "https://duokits.com/zh/apps/edits-video-editor-6738967378",
+        "ja": "https://duokits.com/ja/apps/edits-video-editor-6738967378",
+        "ko": "https://duokits.com/ko/apps/edits-video-editor-6738967378"
+      }
+    },
+    {
+      "name": "Just Quick Search",
+      "slug": "just-quick-search-493517420",
+      "url": "https://duokits.com/apps/just-quick-search-493517420",
+      "tagline": "Type a search as soon as the app opens and choose a custom search provider.",
+      "category": "Utilities",
+      "tier": "compatible",
+      "tierLabel": "Compatible",
+      "usesFold": false,
+      "howItUsesTheDuo": "",
+      "features": [],
+      "price": "Free",
+      "appStoreUrl": "https://apps.apple.com/us/app/just-quick-search/id493517420",
+      "websiteUrl": "http://justquicksearch.com.s3-website-ap-northeast-1.amazonaws.com/index.html",
+      "developer": "Mill White",
+      "verified": {
+        "method": "developer-statement",
+        "testedOnDevice": false,
+        "date": "2026-11-15",
+        "sourceUrl": "https://x.com/justquicksearch/status/2121793353075593648"
+      },
+      "dateAdded": "2026-11-15",
+      "icon": "https://duokits.com/media/apps/just-quick-search-493517420/icon-512.webp?v=37c23e9baa523d67bc0262a0",
+      "evidence": {
+        "level": "D1",
+        "review": "reviewed-original",
+        "basis": "developer-statement",
+        "storefront": "US",
+        "checkedAt": "2026-11-15T03:55:00.926Z",
+        "originalExcerpt": "Optimized for iOS 27 & iPhone Duo",
+        "sources": [
+          "https://x.com/justquicksearch/status/2121793353075593648",
+          "https://apps.apple.com/us/app/just-quick-search/id493517420"
+        ],
+        "deviceTested": false
+      },
+      "translations": {
+        "zh": "https://duokits.com/zh/apps/just-quick-search-493517420",
+        "ja": "https://duokits.com/ja/apps/just-quick-search-493517420",
+        "ko": "https://duokits.com/ko/apps/just-quick-search-493517420"
+      }
+    },
+    {
+      "name": "Today Only",
+      "slug": "today-only-6758072292",
+      "url": "https://duokits.com/apps/today-only-6758072292",
+      "tagline": "Shows only today with a daily theme, mood marker and color walk.",
+      "category": "Utilities",
+      "tier": "claimed",
+      "tierLabel": "Supports Duo",
+      "usesFold": false,
+      "howItUsesTheDuo": "",
+      "features": [],
+      "price": "Free",
+      "appStoreUrl": "https://apps.apple.com/us/app/today-only/id6758072292?uo=4",
+      "websiteUrl": "https://www.mileeapp.com/today/",
+      "developer": "平 王",
+      "verified": {
+        "date": "2026-10-25",
+        "method": "directory-listing",
+        "sourceUrl": "https://apps.apple.com/us/app/today-only/id6758072292",
+        "testedOnDevice": false
+      },
+      "dateAdded": "2026-10-25",
+      "icon": "https://duokits.com/media/apps/today-only-6758072292/icon-512.webp?v=37c23e9baa523d67bc0262a0",
+      "evidence": {
+        "level": "D1",
+        "review": "claim-unreviewed",
+        "basis": "directory-listing",
+        "storefront": "US",
+        "checkedAt": "2026-10-25T11:36:45.377493+00:00",
+        "originalExcerpt": "",
+        "sources": [
+          "https://apps.apple.com/us/app/today-only/id6758072292?uo=4",
+          "https://apps.apple.com/us/app/today-only/id6758072292"
+        ],
+        "notes": "",
+        "deviceTested": false
+      },
+      "translations": {
+        "zh": "https://duokits.com/zh/apps/today-only-6758072292",
+        "ja": "https://duokits.com/ja/apps/today-only-6758072292",
+        "ko": "https://duokits.com/ko/apps/today-only-6758072292"
+      }
+    },
+    {
+      "name": "WhatsApp Messenger",
+      "slug": "whatsapp-messenger-310633997",
+      "url": "https://duokits.com/apps/whatsapp-messenger-310633997",
+      "tagline": "Send encrypted messages, share media and make voice or video calls worldwide.",
+      "category": "Social",
+      "tier": "pending",
+      "tierLabel": "Unverified",
+      "usesFold": false,
+      "howItUsesTheDuo": "",
+      "features": [],
+      "price": "Free",
+      "appStoreUrl": "https://apps.apple.com/us/app/whatsapp-messenger/id310633997?uo=4",
+      "websiteUrl": null,
+      "developer": "WhatsApp Inc.",
+      "verified": {
+        "date": "2026-10-25",
+        "method": "directory-listing",
+        "sourceUrl": "https://www.check-app.de/2026/09/16/iphone-duo-apps-welche-apps-das-faltbare-display-wirklich-nutzen-whatsapp-netflix-youtube-co/",
+        "testedOnDevice": false
+      },
+      "dateAdded": "2026-10-25",
+      "icon": "https://duokits.com/media/apps/whatsapp-messenger-310633997/icon-512.webp?v=37c23e9baa523d67bc0262a0",
+      "evidence": {
+        "level": "D0",
+        "review": "claim-unreviewed",
+        "basis": "directory-listing",
+        "storefront": "US",
+        "checkedAt": "2026-10-25T11:36:41.825341+00:00",
+        "originalExcerpt": "",
+        "sources": [
+          "https://apps.apple.com/us/app/whatsapp-messenger/id310633997?uo=4",
+          "https://apps.apple.com/us/app/whatsapp-messenger/id310633997",
+          "https://www.check-app.de/2026/09/16/iphone-duo-apps-welche-apps-das-faltbare-display-wirklich-nutzen-whatsapp-netflix-youtube-co/"
+        ],
+        "notes": "",
+        "deviceTested": false
+      },
+      "translations": {
+        "zh": "https://duokits.com/zh/apps/whatsapp-messenger-310633997",
+        "ja": "https://duokits.com/ja/apps/whatsapp-messenger-310633997",
+        "ko": "https://duokits.com/ko/apps/whatsapp-messenger-310633997"
+      }
+    },
+    {
+      "name": "Chiptune",
+      "slug": "chiptune",
+      "url": "https://duokits.com/apps/chiptune",
+      "tagline": "Compose NES-style music with a step sequencer and export songs as audio, MIDI or video.",
+      "category": "Music & Audio",
+      "tier": "built",
+      "tierLabel": "Built for Duo",
+      "usesFold": true,
+      "howItUsesTheDuo": "On the unfolded inner display in landscape, the developer places the pattern grid on one side of the fold and sound controls and note keys on the other.",
+      "features": [
+        "Live NES-style synthesis: two pulse waves, triangle, noise",
+        "4–64-step patterns and arrangement sections with repeat counts",
+        "Volume, decay, pulse-width and arpeggio controls; presets",
+        "Add tracks beyond the initial four channels",
+        "WAV export with seamless looping or trailing notes; MIDI and video export",
+        "Autosave; offline use; no account or ads",
+        "Developer-documented Duo inner-display split and hardware-keyboard tracker controls"
+      ],
+      "price": "$0.99",
+      "appStoreUrl": "https://apps.apple.com/us/app/chiptune-a-simple-composer/id6794059658",
+      "websiteUrl": "https://individuation.dev/projects/chiptune/",
+      "developer": "Individuation Labs LLC",
+      "verified": {
+        "date": "2026-10-28",
+        "method": "store-text",
+        "sourceUrl": "https://apps.apple.com/us/app/chiptune-a-simple-composer/id6794059658",
+        "testedOnDevice": false
+      },
+      "dateAdded": "2026-10-28",
+      "icon": "https://duokits.com/media/apps/chiptune/icon-512.png?v=37c23e9baa523d67bc0262a0",
+      "evidence": null,
+      "translations": {
+        "zh": "https://duokits.com/zh/apps/chiptune",
+        "ja": "https://duokits.com/ja/apps/chiptune",
+        "ko": "https://duokits.com/ko/apps/chiptune"
+      }
+    },
+    {
+      "name": "Placify - Map & Trip Planner",
+      "slug": "placify-map-trip-planner",
+      "url": "https://duokits.com/apps/placify-map-trip-planner",
+      "tagline": "Save places and plan trips on a personal map",
+      "category": "Travel",
+      "tier": "claimed",
+      "tierLabel": "Supports Duo",
+      "usesFold": false,
+      "howItUsesTheDuo": "Submitted as built for iPhone Duo, but the submission included no details or independent evidence of a Duo-specific layout.",
+      "features": [],
+      "price": "Free",
+      "appStoreUrl": "https://apps.apple.com/app/id6739698007",
+      "websiteUrl": null,
+      "developer": "WHITESSPACE SDN. BHD.",
+      "verified": {
+        "date": "2026-10-29",
+        "method": "developer-statement",
+        "sourceUrl": null,
+        "testedOnDevice": false
+      },
+      "dateAdded": "2026-10-29",
+      "icon": "https://duokits.com/media/apps/placify-map-trip-planner/icon-512.webp?v=37c23e9baa523d67bc0262a0",
+      "evidence": null,
+      "translations": {
+        "zh": "https://duokits.com/zh/apps/placify-map-trip-planner",
+        "ja": "https://duokits.com/ja/apps/placify-map-trip-planner",
+        "ko": "https://duokits.com/ko/apps/placify-map-trip-planner"
+      }
+    }
+  ]
+}

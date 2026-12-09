@@ -1,0 +1,13 @@
+{
+  "name": "duo-compat-companion",
+  "private": true,
+  "description": "Working-name root for the Duo compatibility companion. The product name is not final.",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test packages/"
+  }
+}

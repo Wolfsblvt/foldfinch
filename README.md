@@ -1,0 +1,90 @@
+# DuoLens <sub>(working name)</sub>
+
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-2f6f4e)](LICENSE)
+[![For iPhone Duo](https://img.shields.io/badge/for-iPhone%20Duo-1d1d1f)](docs/VISION.md)
+[![No server, no account](https://img.shields.io/badge/data-on--device%20only-3a6ea5)](docs/ARCHITECTURE.md)
+[![Status: early development](https://img.shields.io/badge/status-early%20development-b8860b)](#where-it-stands)
+
+**What is actually known about how this app behaves on iPhone Duo?**
+
+Plenty of ordinary apps still letterbox, stretch or stumble on the Duo's inner display, and the App Store listing won't tell you. Several communities already collect that evidence. This project puts it where you choose apps: beside the App Store listing in Safari, in the App Store's Share Sheet, and in a small native app. Then it sends you back to those communities when you have something to report.
+
+It is free and open source, runs entirely on your device, and has no account, no ads and no server of ours behind it.
+
+> The name is not final. "DuoLens" is already used by other apps, so a new one is being chosen. The repository, the app and this page will change with it.
+
+## Where it stands
+
+**There is no app to install yet.** The project started on 9 December 2026. What exists today is the portable core that recognizes App Store listings and reads two community feeds, with tests. The iOS app, the Safari extension and the Share Sheet extension are planned and not built.
+
+If you want to follow along or help, [the vision](docs/VISION.md) says where this is going and [the decisions](docs/DECISIONS.md) say what is settled.
+
+## What it will do
+
+| Where | What you get |
+| --- | --- |
+| Safari on iPhone and iPad | A compatibility section on App Store pages, with the evidence behind it |
+| App Store app | "Check Duo compatibility" in the Share Sheet |
+| The app | Look up any app, keep a shortlist, and find the communities behind the data |
+| Later: Chrome and macOS Safari | The same section on desktop |
+
+## Reading an answer
+
+An answer here is never a score. Each source's statement is shown as what it is, with three things kept apart:
+
+- **How the app presents:** made for the Duo, fills the display, letterboxed, or unknown.
+- **What that rests on:** a test on a device, a community report, Apple's own showcase, the developer's claim, the store listing, or build metadata.
+- **Whether anyone ran it on a real Duo.**
+
+No report means *unknown*, not broken. A developer saying "supports Duo" is a claim, not a test. When sources disagree, you see them disagree.
+
+Most of what the community feeds hold today comes from store listings and build metadata, not from device tests. [The provider notes](docs/providers.md) show the numbers. That is why reporting matters so much here.
+
+## The communities behind it
+
+The evidence belongs to the people who gather it. This project reads the public data of:
+
+- [WorksOnDuo](https://worksonduo.com/), data under CC BY 4.0
+- [DuoKits](https://duokits.com/), data under CC BY 4.0
+
+and points to communities that collect reports from Duo owners, including [Is it Duo-ready?](https://isitduoready.com/) and [Fits Duo](https://fitsduo.com/). If an app is missing or wrong, report it to them. That helps everyone, with or without this app.
+
+This project is independent. It is not affiliated with or endorsed by Apple or by any of these communities.
+
+## Try the core
+
+You need [Node.js](https://nodejs.org/) 22 or newer. There is nothing to install.
+
+```sh
+npm test
+```
+
+All tests pass when the run ends with `fail 0`. To use the core directly:
+
+```js
+import { parseAppStoreUrl } from "./packages/compat-core/src/index.js";
+
+parseAppStoreUrl("https://apps.apple.com/de/app/netflix/id363590051");
+// → { appId: 363590051, storefront: "de" }
+```
+
+[Development](docs/DEVELOPMENT.md) covers the rest, including how to run the adapters against the live feeds.
+
+## Privacy
+
+Everything is looked up and stored on your device. The only requests the app makes go to the community sources above, to download their public data. The project collects nothing and has nowhere to send it. A full privacy statement will ship with the first release.
+
+## Contributing
+
+Contributions are welcome once the repository is public. [CONTRIBUTING.md](CONTRIBUTING.md) explains how, and the one extra permission this project asks for so the app can be distributed through app stores.
+
+## More
+
+- [Vision](docs/VISION.md): what this is for and where it is going
+- [Architecture](docs/ARCHITECTURE.md): how it fits together
+- [Providers](docs/providers.md): what each community source publishes
+- [Project map](docs/PROJECT-MAP.md): what lives where
+
+## License
+
+Licensed under [AGPL-3.0](LICENSE): you may use, change and share it, and anyone you give a changed version to gets its source too. Community data keeps its own licence and credit.

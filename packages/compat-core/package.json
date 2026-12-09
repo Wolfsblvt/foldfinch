@@ -1,0 +1,15 @@
+{
+  "name": "compat-core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Portable core: App Store listing recognition and provider feed normalization.",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": "./src/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

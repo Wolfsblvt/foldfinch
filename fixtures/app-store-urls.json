@@ -1,0 +1,36 @@
+{
+  "description": "Conformance corpus for App Store listing recognition. Every implementation of the parser, in any language, must agree with these cases. `expect: null` means the input is not an app listing.",
+  "cases": [
+    { "name": "US listing with slug", "input": "https://apps.apple.com/us/app/netflix/id363590051", "expect": { "appId": 363590051, "storefront": "us" } },
+    { "name": "German storefront", "input": "https://apps.apple.com/de/app/netflix/id363590051", "expect": { "appId": 363590051, "storefront": "de" } },
+    { "name": "no storefront, no slug", "input": "https://apps.apple.com/app/id6739698007", "expect": { "appId": 6739698007, "storefront": null } },
+    { "name": "storefront, no slug", "input": "https://apps.apple.com/us/app/id310633997", "expect": { "appId": 310633997, "storefront": "us" } },
+    { "name": "tracking query", "input": "https://apps.apple.com/us/app/whatsapp-messenger/id310633997?uo=4", "expect": { "appId": 310633997, "storefront": "us" } },
+    { "name": "language query and fragment", "input": "https://apps.apple.com/de/app/netflix/id363590051?l=en-GB#see-all", "expect": { "appId": 363590051, "storefront": "de" } },
+    { "name": "percent-encoded slug", "input": "https://apps.apple.com/cn/app/%E6%8A%96%E9%9F%B3/id1142110895", "expect": { "appId": 1142110895, "storefront": "cn" } },
+    { "name": "raw non-ASCII slug", "input": "https://apps.apple.com/cn/app/抖音/id1142110895", "expect": { "appId": 1142110895, "storefront": "cn" } },
+    { "name": "uppercase storefront and host", "input": "https://APPS.APPLE.COM/US/app/netflix/id363590051", "expect": { "appId": 363590051, "storefront": "us" } },
+    { "name": "legacy itunes host", "input": "https://itunes.apple.com/us/app/netflix/id363590051?mt=8", "expect": { "appId": 363590051, "storefront": "us" } },
+    { "name": "surrounding whitespace", "input": "  https://apps.apple.com/us/app/netflix/id363590051\n", "expect": { "appId": 363590051, "storefront": "us" } },
+    { "name": "trailing slash", "input": "https://apps.apple.com/us/app/netflix/id363590051/", "expect": { "appId": 363590051, "storefront": "us" } },
+
+    { "name": "developer page", "input": "https://apps.apple.com/us/developer/netflix-inc/id363590054", "expect": null },
+    { "name": "story page", "input": "https://apps.apple.com/us/story/id1484100916", "expect": null },
+    { "name": "app bundle", "input": "https://apps.apple.com/us/app-bundle/some-bundle/id1234567890", "expect": null },
+    { "name": "lookalike host", "input": "https://apps.apple.com.example.org/us/app/netflix/id363590051", "expect": null },
+    { "name": "other Apple host", "input": "https://www.apple.com/us/app/netflix/id363590051", "expect": null },
+    { "name": "ID without the id prefix", "input": "https://apps.apple.com/us/app/netflix/363590051", "expect": null },
+    { "name": "extra path after the ID", "input": "https://apps.apple.com/us/app/netflix/id363590051/reviews", "expect": null },
+    { "name": "app segment too deep", "input": "https://apps.apple.com/us/foo/app/netflix/id363590051", "expect": null },
+    { "name": "three-letter first segment", "input": "https://apps.apple.com/usa/app/netflix/id363590051", "expect": null },
+    { "name": "zero ID", "input": "https://apps.apple.com/us/app/x/id0", "expect": null },
+    { "name": "non-web scheme", "input": "javascript://apps.apple.com/us/app/x/id1", "expect": null },
+    { "name": "not a URL", "input": "netflix", "expect": null },
+    { "name": "empty", "input": "", "expect": null }
+  ],
+  "textCases": [
+    { "name": "share text with trailing punctuation", "input": "Check out Netflix: https://apps.apple.com/de/app/netflix/id363590051.", "expect": { "appId": 363590051, "storefront": "de" } },
+    { "name": "skips a non-listing link first", "input": "https://example.org/x and (https://apps.apple.com/app/id6739698007)", "expect": { "appId": 6739698007, "storefront": null } },
+    { "name": "no listing in text", "input": "see https://apps.apple.com/us/developer/netflix-inc/id363590054", "expect": null }
+  ]
+}

@@ -1,0 +1,28 @@
+# Leitsatz: product-owned generated output
+/artifacts/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Xcode and Swift
+.build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.ipa
+*.dSYM/
+
+# Signing material never belongs in this repository
+*.p12
+*.cer
+*.mobileprovision
+*.provisionprofile
+*.p8
+
+# Local configuration
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db

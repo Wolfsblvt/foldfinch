@@ -1,0 +1,49 @@
+# Project map
+
+## Meaning
+
+What lives where in this repository and why it is arranged that way, so a newcomer can find the right place before reading code. It covers what exists now and names the places planned parts will go, without creating them early.
+
+## Layout today
+
+| Path | What it holds | Why it is here |
+| --- | --- | --- |
+| `README.md` | The front door | |
+| `AGENTS.md` | Repository rules and commands for coworkers and agents | |
+| `CONTRIBUTING.md` | How to contribute, and the one extra rights grant this project asks for | Root, where GitHub looks for it |
+| `LICENSE` | AGPL-3.0 text | |
+| `package.json` | Root test command only | One command verifies the repository |
+| `docs/` | Durable project documentation | |
+| `docs/providers.md` | What each community source publishes and how we map it | Provider knowledge sits in one maintained place |
+| `docs/reference/` | Dated evidence, never rewritten | Evidence keeps its date |
+| `fixtures/` | Conformance corpus and real provider specimens | Shared by every implementation, in any language, so it sits above any one package |
+| `packages/compat-core/` | Portable core: listing recognition and provider adapters | Reused by every surface |
+| `artifacts/` | Untracked generated output and research downloads | Ignored by Git |
+
+## Entry points
+
+- **Core API:** [`packages/compat-core/src/index.js`](../packages/compat-core/src/index.js)
+- **The observation shape:** [`packages/compat-core/src/observation.js`](../packages/compat-core/src/observation.js)
+- **One adapter per provider:** `packages/compat-core/src/providers/<provider>.js`
+- **Tests:** `packages/compat-core/test/`
+
+## Where planned parts will go
+
+Created when the work starts, not before.
+
+| Path | For |
+| --- | --- |
+| `products/ios/` | The Xcode project: SwiftUI app, Safari Web Extension, Share Sheet extension |
+| `products/chrome/` | The Chrome extension |
+| `products/safari-macos/` | The macOS Safari extension |
+| `packages/web-section/` | The section injected into App Store pages, shared by all three browser targets |
+| `products/site/` | Source and copy for the product website |
+
+`products/` holds what users install or visit. `packages/` holds what those products share.
+
+## Adding a provider
+
+1. Record what it publishes, its licence and its reporting route in [providers](providers.md).
+2. Cut a small real specimen into `fixtures/providers/` and credit it in `fixtures/README.md`.
+3. Add `packages/compat-core/src/providers/<provider>.js` and export it from `index.js`.
+4. Add tests against the specimen.
