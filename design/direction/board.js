@@ -3,7 +3,8 @@
  * What surrounds the prototype: on a wide screen, a board with a device that folds and a wall of
  * states; on a phone or a Duo, the prototype alone, filling the window and following its real shape.
  */
-import { EXAMPLES, glyph, mount } from "./app.js";
+import { EXAMPLES, glyph, mount, useDirectories } from "./app.js";
+import { followDirectories, hostPort } from "./live.js";
 import { PRESENTATION_WORDS } from "./reading.js";
 
 /** @param {string} tag @param {Record<string, any> | null} [props] @param {...(Node | string | null | false)} kids @returns {any} */
@@ -183,8 +184,28 @@ function scene() {
   };
 }
 
-function solo() {
+/**
+ * @param {{ sample: boolean, kept: { saved?: unknown, defaultSite?: unknown, intro?: unknown } } | null} [host]
+ *   What the app said when asked, or nothing in a browser.
+ */
+function solo(host = null) {
   const asked = scene();
+  // Inside the app, with the real directories, the prototype's example app and its made-up shortlist give
+  // way to what the person kept. With the bundled sample, and in a browser, the examples stay.
+  const port = hostPort(), keeper = /** @type {any} */ (globalThis).webkit?.messageHandlers?.settings;
+  const real = Boolean(port && host && !host.sample);
+  const kept = {
+    saved: Array.isArray(host?.kept.saved) ? host.kept.saved.filter((id) => Number.isSafeInteger(id) && id > 0) : [],
+    defaultSite: typeof host?.kept.defaultSite === "string" ? host.kept.defaultSite : null,
+    intro: host?.kept.intro !== false,
+  };
+  /** @type {ReturnType<typeof followDirectories> | null} */ let directories = null;
+  /** @returns {Record<string, any>} */
+  const realOptions = () => !real ? {} : {
+    saved: new Set(kept.saved), defaultSite: kept.defaultSite, intro: kept.intro,
+    onRefresh: () => directories?.refresh(),
+    onKeep: (/** @type {typeof kept} */ next) => { Object.assign(kept, next); keeper?.postMessage({ save: JSON.stringify(next) }).catch(() => {}); },
+  };
   const dark = matchMedia("(prefers-color-scheme: dark)");
   const view = { surface: "app", appId: PETIT, scenario: "fresh", theme: dark.matches ? "dark" : "light", text: "default", ...asked.view };
   const holder = el("div", { class: "solo" });
@@ -202,7 +223,8 @@ function solo() {
   /** @param {Record<string, any>} [extra] */
   const remount = (extra = {}) => {
     live?.destroy();
-    live = mount(holder, { ...view, auto: true, insets: insets(), status: Boolean(asked.insets), onPrototype: () => { panel.hidden = false; }, ...extra });
+    live = mount(holder, { ...view, ...(real && view.surface === "app" ? { appId: 0 } : {}), auto: true, insets: insets(), status: Boolean(asked.insets),
+      onPrototype: () => { panel.hidden = false; }, ...realOptions(), ...extra });
     button.hidden = view.surface === "app";
     paint();
   };
@@ -216,6 +238,11 @@ function solo() {
       el("a", { href: "#board", style: "color:#7fb2ff;font-weight:600", onclick: () => setTimeout(start) }, "Show the board instead"),
       el("button", { style: "font-weight:650;padding:8px 16px;border-radius:12px;background:#f4f4f6;color:#101014", onclick: () => { panel.hidden = true; } }, "Done")));
   document.body.replaceChildren(holder, button, panel, lead, trail);
+  if (port) {
+    // Whatever is mounted redraws as each directory arrives. Until the first one does, nothing is loaded.
+    directories = followDirectories(port, useDirectories);
+    useDirectories(directories.held);
+  }
   remount(asked.first);
   // The safe areas can arrive after the page has started, and change when the device turns, with no resize.
   const watch = new ResizeObserver(() => live.set({ insets: insets() }));
@@ -235,6 +262,14 @@ function start() {
   leave = () => {};
   const mode = location.hash.slice(1).split("?")[0];
   const wantSolo = mode === "solo" || (mode !== "board" && window.innerWidth < 1000);
-  if (wantSolo) solo(); else board();
+  if (!wantSolo) return board();
+  const keeper = /** @type {any} */ (globalThis).webkit?.messageHandlers?.settings;
+  if (!hostPort() || !keeper) return solo();
+  // Inside the app: ask once what it holds for the person before drawing anything.
+  keeper.postMessage({ load: true }).then((/** @type {any} */ reply) => {
+    let saved = {};
+    try { saved = JSON.parse(reply?.kept ?? "{}") ?? {}; } catch { /* nothing usable was kept */ }
+    solo({ sample: reply?.sample === true, kept: typeof saved === "object" ? saved : {} });
+  }, () => solo());
 }
 start();

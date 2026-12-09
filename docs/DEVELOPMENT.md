@@ -2,7 +2,7 @@
 
 ## Meaning
 
-How to set up, run and verify this repository, and what cannot be built yet. Today the repository holds only the portable JavaScript core, so setup is small. The iOS build route does not exist yet and this document says so plainly.
+How to set up, run and verify this repository, and what cannot be built yet. The portable JavaScript core and the design direction run anywhere Node does, so setup is small. The iOS app builds only in a hosted workflow, and this document says so plainly.
 
 ## Prerequisites
 
@@ -70,10 +70,10 @@ This makes two requests to community sites. Do it when you need it, not in a loo
 The app builds in the [`iOS app` workflow](../.github/workflows/ios-build.yml) on a hosted macOS runner. It runs on a pull request and on `main` when the app or what it bundles changes, and by hand from the Actions tab. Each run:
 
 1. runs `npm test`;
-2. builds the design direction into the app's resources;
+2. writes what the app bundles with `node products/ios/resources.mjs`: the design direction, the list of provider feeds from the registry, and one small sample file per provider from the fixtures;
 3. generates the Xcode project from [`products/ios/project.yml`](../products/ios/project.yml) with a digest-pinned XcodeGen;
 4. builds the Release device app unsigned and uploads it as `foldfinch-unsigned`, with its SHA-256 in the run summary;
-5. builds for the simulator and uploads photographs of the app on the Duo simulator as `foldfinch-screenshots`: each screen folded, and a shorter set folded and turned, unfolded, and unfolded and upright. A run started by hand can add an iPhone and an iPad. Unfolding and turning the simulator rely on a private interface, described in the [app's README](../products/ios/README.md#photographs); if it stops working, only the folded pose is photographed. The photographs are evidence for people; a failure there does not fail the run.
+5. builds for the simulator and uploads photographs of the app on the Duo simulator as `foldfinch-screenshots`: each screen folded, and a shorter set folded and turned, unfolded, and unfolded and upright. A run started by hand can add an iPhone and an iPad. Unfolding and turning the simulator rely on a private interface, described in the [app's README](../products/ios/README.md#photographs); if it stops working, only the folded pose is photographed. Every photograph is taken from a launch that names a scene, which makes the app read its bundled sample: a run sends nothing to the communities' servers. The photographs are evidence for people; a failure there does not fail the run.
 
 The workflow holds no secrets and signs nothing. An unsigned build cannot be installed; signing and delivery to test devices happen outside this repository. What the app is today is in [its README](../products/ios/README.md).
 

@@ -91,6 +91,8 @@ test("the same app is found in both providers by App Store ID alone", () => {
   assert.equal(worksOnDuo.presentation, "fills-display");
   assert.equal(duoKits.presentation, "unknown");
   assert.notEqual(worksOnDuo.appName, duoKits.appName, "names differ between providers; only the ID matches");
+  assert.equal(typeof worksOnDuo.developer, "string", "the developer is carried as the provider lists it");
+  assert.equal(typeof duoKits.developer, "string");
 });
 
 test("bad records are rejected one by one; the rest of the feed survives", () => {

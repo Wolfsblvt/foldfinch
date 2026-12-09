@@ -8,9 +8,10 @@
  */
 import { findAppStoreListing } from "../../packages/compat-core/src/app-store-url.js";
 import { PROVIDERS, providerById, providerLinks } from "../../packages/compat-core/src/providers/registry.js";
+import { FILTERS, blankApp, buildLibrary, nameFromLink, searchApps } from "./library.js";
 import { BASIS_WORDS, PRESENTATION_WORDS, deviceLine, readApp, reportRoutes, statementKind } from "./reading.js";
 
-/** @type {any} Injected by build.mjs: observations normalized by compat-core from the fixtures. */
+/** @type {any} Injected by build.mjs: the sample, normalized by compat-core from the fixtures. */
 const data = /** @type {any} */ (globalThis).DATA;
 
 // ───────────────────────── Small helpers ─────────────────────────
@@ -100,6 +101,19 @@ export function glyph(kind, tested, cls = "") {
 }
 
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const TIME = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
+/**
+ * When a copy was saved, as the end of a sentence: "today at 14:02", or "on 9 Dec 2026". A provider's
+ * own dates are days in UTC; this one is a moment on this device, so it is read in local time.
+ * @param {string | null | undefined} iso
+ */
+function fmtSaved(iso) {
+  const time = iso ? Date.parse(iso) : NaN;
+  if (Number.isNaN(time)) return "at a time that wasn't recorded";
+  if (/** @type {string} */ (iso).length > 10 && DAY.format(time) === DAY.format(Date.now())) return `today at ${TIME.format(time)}`;
+  return `on ${(/** @type {string} */ (iso).length > 10 ? DAY : DATE).format(time)}`;
+}
 /** @param {string | null | undefined} iso */
 function fmtDate(iso) {
   const time = iso ? Date.parse(iso) : NaN;
@@ -121,37 +135,78 @@ function monogram(name, id, cls = "") {
 
 // ───────────────────────── Data ─────────────────────────
 
-/** @typedef {{ id: number, name: string | null, developer: string | null, storefront: string | null, observations: any[] }} App */
+/** @typedef {import("./library.js").App} App */
+/**
+ * What is known about one provider's file as it is loaded now.
+ * @typedef {object} Source
+ * @property {"pending" | "ok" | "failed"} state  `failed` only when there is no copy at all.
+ * @property {number} records
+ * @property {number} deviceTested
+ * @property {string | null} providerUpdatedAt  When the provider last changed its data, by its own word.
+ * @property {string | null} savedAt            When this copy was downloaded.
+ * @property {string | null} problem            Why the last attempt to refresh gave nothing new, if it did not.
+ */
 
-/** @type {Map<number, App>} */
-const APPS = new Map();
-for (const provider of PROVIDERS) {
-  for (const observation of data.observations.filter((/** @type {any} */ item) => item.provider === provider.id)) {
-    const app = APPS.get(observation.appId) ?? {
-      id: observation.appId, name: observation.appName, developer: data.developers[observation.appId] ?? null,
-      storefront: observation.storefront, observations: [],
-    };
-    app.observations.push(observation);
-    APPS.set(observation.appId, app);
-  }
+/** @param {{ observations: any[], providerUpdatedAt?: string | null } | null | undefined} snapshot */
+function facts(snapshot) {
+  const observations = snapshot?.observations ?? [];
+  return {
+    records: observations.length,
+    deviceTested: observations.filter((item) => item.deviceTested === true).length,
+    providerUpdatedAt: snapshot?.providerUpdatedAt ?? null,
+  };
 }
+
+// What is loaded. It starts as the sample the build cut from the fixtures. Inside the app the host hands
+// over the directories' own files, and `useDirectories` replaces the sample with them.
+const SAMPLE = buildLibrary(data.feeds);
 const ABSENT = findAppStoreListing(data.absent.url);
-if (ABSENT) APPS.set(ABSENT.appId, { id: ABSENT.appId, name: data.absent.name, developer: null, storefront: ABSENT.storefront, observations: [] });
+/** @param {ReturnType<typeof buildLibrary>} into */
+function addAbsent(into) {
+  if (ABSENT && !into.apps.has(ABSENT.appId)) into.apps.set(ABSENT.appId, { ...blankApp(ABSENT.appId, data.absent.name), storefront: ABSENT.storefront });
+}
+addAbsent(SAMPLE);
+
+let library = SAMPLE;
+let sample = true;
+/** @type {Record<string, Source>} */
+let copies = Object.fromEntries(Object.entries(data.feeds).map(([id, feed]) =>
+  [id, { state: "ok", ...facts(/** @type {any} */ (feed)), savedAt: data.cutOn, problem: null }]));
+/** @type {unknown[]} */ let loaded = [];
+/** @type {Set<() => void>} */ const watchers = new Set();
+/** Names read out of pasted links, for apps no directory names. Display only. @type {Map<number, string>} */
+const named = new Map();
+
+/**
+ * Replaces what is loaded with what the host holds, and redraws whatever is mounted.
+ * @param {Record<string, import("./live.js").Held>} held  By provider id.
+ */
+export function useDirectories(held) {
+  const entries = Object.entries(held);
+  const snapshots = entries.map(([, entry]) => entry.snapshot);
+  sample = entries.some(([, entry]) => entry.sample);
+  if (snapshots.length !== loaded.length || snapshots.some((snapshot, index) => snapshot !== loaded[index])) {
+    library = buildLibrary(Object.fromEntries(entries.map(([id, entry]) => [id, entry.snapshot])));
+    loaded = snapshots;
+  }
+  if (sample) addAbsent(library);
+  copies = Object.fromEntries(entries.map(([id, entry]) =>
+    [id, { state: entry.state, ...facts(entry.snapshot), savedAt: entry.savedAt ?? (entry.sample ? data.cutOn : null), problem: entry.problem }]));
+  for (const watcher of watchers) watcher();
+}
 
 /** @param {number} id @returns {App} */
 function getApp(id) {
-  return APPS.get(id) ?? { id, name: null, developer: null, storefront: null, observations: [] };
+  return library.apps.get(id) ?? blankApp(id, named.get(id) ?? null);
 }
 /** @param {App} app */
 const appName = (app) => app.name ?? `App Store ID ${app.id}`;
 /** @param {App} app */
 const storeUrl = (app) => `https://apps.apple.com/${app.storefront ? app.storefront + "/" : ""}app/id${app.id}`;
-const LISTED = [...APPS.values()].filter((app) => app.observations.length > 0)
-  .sort((a, b) => appName(a).localeCompare(appName(b)));
 
 export const EXAMPLES = [6776621908, 363590051, 1232780281, 922103212, ABSENT?.appId ?? 0, 805603214, 310633997, 719972451, 6758072292, 1142110895]
-  .filter((id) => APPS.has(id))
-  .map((id) => ({ id, label: `${appName(getApp(id))} — ${PRESENTATION_WORDS[readApp(getApp(id).observations).kind].word}` }));
+  .filter((id) => SAMPLE.apps.has(id))
+  .map((id) => ({ id, label: `${appName(getApp(id))} — ${PRESENTATION_WORDS[getApp(id).reading.kind].word}` }));
 
 // ───────────────────────── One mounted instance ─────────────────────────
 
@@ -163,6 +218,8 @@ const TABS = /** @type {const} */ ([
 ]);
 
 const NO_INSETS = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 });
+// Rows drawn at a time. A directory holds a couple of thousand apps; the rest are drawn as the list is scrolled.
+const PAGE = 60;
 // Measured on an iPhone Duo: the column for vertical bars is 84 points wide and the top band on the unfolded
 // display held upright is 82 points tall. An ordinary notch or status bar is narrower than either threshold.
 const RAIL_MIN = 48, BAND_MIN = 70, SHORT_MAX = 520;
@@ -177,11 +234,18 @@ export function mount(container, options = {}) {
     glass: "glass", tab: "lookup", view: "list", selected: /** @type {any} */ (null), picked: false,
     saved: new Set([6776621908, 363590051]), defaultSite: /** @type {string | null} */ (null), scenario: "fresh",
     arrived: new Set(PROVIDERS.map((provider) => provider.id)), open: new Set(), sectionOpen: false, sectionHidden: false,
-    query: "", auto: false, hold: false, sheet: /** @type {any} */ (null), appId: 6776621908,
+    query: "", filter: /** @type {string | null} */ (null), shown: PAGE, intro: false,
+    auto: false, hold: false, sheet: /** @type {any} */ (null), appId: 6776621908,
     onPrototype: /** @type {(() => void) | null} */ (null),
+    // Set by a host that reads the real directories: check them again, and keep what the person chose.
+    onRefresh: /** @type {(() => void) | null} */ (null),
+    onKeep: /** @type {((kept: { saved: number[], defaultSite: string | null, intro: boolean }) => void) | null} */ (null),
     ...options,
   };
   /** @type {number[]} */ let timers = [];
+  /** @type {IntersectionObserver | null} */ let listWatch = null;
+  /** Redraws Look Up below its search field, when Look Up is what the list shows. */
+  /** @type {(() => void) | null} */ let redrawLookup = null;
 
   const root = h("div", { class: "app" });
   const listPane = h("div", { class: "pane pane-list" });
@@ -220,11 +284,30 @@ export function mount(container, options = {}) {
   function status(providerId) {
     if (st.scenario === "down" && providerId === "duokits") return "failed";
     if (st.scenario === "loading" && !st.arrived.has(providerId)) return "pending";
-    return "ok";
+    return copies[providerId]?.state ?? "ok";
   }
   /** @param {App} app */
   const visible = (app) => app.observations.filter((item) => status(item.provider) === "ok");
+  /** The reading of what can be shown now. @param {App} app */
+  const readingOf = (app) => { const shown = visible(app); return shown.length === app.observations.length ? app.reading : readApp(shown); };
   const feeds = PROVIDERS.filter((provider) => provider.feed);
+
+  function retry() {
+    if (!st.onRefresh) return set({ scenario: "loading" });
+    say("Checking the directories");
+    st.onRefresh();
+  }
+  function keep() {
+    st.onKeep?.({ saved: [...st.saved], defaultSite: st.defaultSite, intro: st.intro });
+  }
+  /** How current one directory's copy is, as a sentence or two. @param {(typeof PROVIDERS)[number]} provider */
+  function currentLine(provider) {
+    const source = copies[provider.id];
+    if (status(provider.id) === "pending") return "Checking…";
+    if (status(provider.id) === "failed" || !source) return "Couldn't be reached. Nothing of theirs is shown until it can.";
+    const changed = fmtDate(source.providerUpdatedAt);
+    return `${changed ? "Their data last changed " + changed : "They don't say when their data last changed"}. This copy was saved ${fmtSaved(source.savedAt)}.`;
+  }
 
   function startScenario() {
     timers.forEach(clearTimeout);
@@ -273,7 +356,7 @@ export function mount(container, options = {}) {
         h("div", { class: "reading-top" }, glyph("nothing", false, "hero"),
           h("div", {}, h("p", { class: "reading-word" }, "Couldn't check"),
             h("p", { class: "reading-gloss" }, `${names} couldn't be reached. That says nothing about the app.`))),
-        h("button", { class: "btn btn-soft", style: "margin-top:12px", onclick: () => set({ scenario: "loading" }) }, "Try again"));
+        h("button", { class: "btn btn-soft", style: "margin-top:12px", onclick: retry }, "Try again"));
     }
     const reading = readApp(observations);
     const words = PRESENTATION_WORDS[reading.kind];
@@ -375,7 +458,7 @@ export function mount(container, options = {}) {
       row.append(h("p", { class: "src-quiet", style: "display:flex;gap:8px;align-items:center" }, h("span", { class: "spin", "aria-hidden": "true" }), "Checking…"));
     } else if (status(provider.id) === "failed") {
       row.append(h("p", { class: "src-quiet" }, `Couldn't reach ${provider.name}. That says nothing about this app.`),
-        h("div", { class: "src-actions" }, h("button", { class: "btn btn-plain", onclick: () => set({ scenario: "loading" }) }, "Try again")));
+        h("div", { class: "src-actions" }, h("button", { class: "btn btn-plain", onclick: retry }, "Try again")));
     } else if (!observation) {
       row.append(h("p", { class: "src-quiet" }, "Doesn't list this app."),
         h("div", { class: "src-actions" }, h("button", { class: "btn btn-plain", onclick: () => openReport(app, "missing") }, `Suggest it to ${provider.name}`)));
@@ -420,9 +503,20 @@ export function mount(container, options = {}) {
   }
 
   function notes() {
-    if (st.scenario !== "offline") return null;
+    if (st.scenario === "offline") {
+      return h("div", { class: "note note-offline", role: "status" }, icon("alert"),
+        h("span", {}, `Offline. Showing what was saved on ${fmtDate(data.cutOn)}. Links to the communities need a connection.`));
+    }
+    // A refresh that failed keeps the last good copy. Say so, and say how old it is.
+    const behind = feeds.filter((provider) => copies[provider.id]?.problem && copies[provider.id].state === "ok");
+    if (!behind.length) return null;
+    const oldest = behind.map((provider) => copies[provider.id].savedAt ?? "").sort()[0];
+    const offline = behind.every((provider) => copies[provider.id].problem === "offline");
     return h("div", { class: "note note-offline", role: "status" }, icon("alert"),
-      h("span", {}, `Offline. Showing what was saved on ${fmtDate(data.cutOn)}. Links to the communities need a connection.`));
+      h("span", {}, offline
+        ? `Offline. Showing what was saved ${fmtSaved(oldest)}. Links to the communities need a connection.`
+        : `${behind.map((provider) => provider.name).join(" and ")} couldn't be read just now. Showing what was saved ${fmtSaved(oldest)}.`,
+        h("button", { class: "btn btn-plain", onclick: retry }, "Try again")));
   }
 
   // ───────────── Detail pane ─────────────
@@ -439,9 +533,8 @@ export function mount(container, options = {}) {
 
     const fresh = h("div", { class: "card" });
     for (const provider of feeds) {
-      const snapshot = data.snapshots[provider.id];
       fresh.append(h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, provider.name),
-        h("p", { class: "row-sub" }, `Their data last changed ${fmtDate(snapshot.providerUpdatedAt)}. This copy was saved ${fmtDate(data.cutOn)}.`))));
+        h("p", { class: "row-sub" }, currentLine(provider)))));
     }
     inner.append(h("h3", { class: "section-title" }, "How current this is"), fresh,
       h("div", { class: "credit cap" }, ...feeds.map((provider) => h("p", {}, /** @type {any} */ (provider.feed).attribution)),
@@ -460,13 +553,19 @@ export function mount(container, options = {}) {
       h("div", { class: "row" }, glyph("letterboxed", true), h("div", { class: "row-main" }, h("p", { class: "strong" }, "Solid: someone ran it on a Duo"), h("p", { class: "row-sub" }, "A source says a physical device was used."))),
       h("div", { class: "row" }, glyph("letterboxed", false), h("div", { class: "row-main" }, h("p", { class: "strong" }, "Hollow: said or inferred"), h("p", { class: "row-sub" }, "A developer, a store listing, Apple's showcase or build metadata. Not a test."))));
     const survey = data.survey;
+    const read = feeds.filter((provider) => status(provider.id) === "ok" && copies[provider.id]);
+    const stands = sample
+      ? `On ${fmtDate(survey.date)}, ${survey.worksonduo.deviceTested} of ${survey.worksonduo.records.toLocaleString("en")} WorksOnDuo records and ${survey.duokits.deviceTested} of ${survey.duokits.records.toLocaleString("en")} DuoKits records rested on a device test. Reports from owners are what is missing, and they go to the communities.`
+      : read.length
+        ? `In the copies on this device, ${read.map((provider) => `${copies[provider.id].deviceTested} of ${copies[provider.id].records.toLocaleString("en")} ${provider.name} records`).join(" and ")} rest on a device test. Reports from owners are what is missing, and they go to the communities.`
+        : "The directories haven't been read yet.";
     return h("div", { class: "pane-inner" }, h("h2", { class: "large-title" }, "Reading an answer"),
       h("p", { class: "foot", style: "margin-top:6px" }, "Every answer is about iPhone Duo, whatever device you read it on. The picture is the unfolded display and how the app sits on it."),
       h("h3", { class: "section-title" }, "How it looks unfolded"), kinds,
       h("h3", { class: "section-title" }, "How we know"), marks,
       h("h3", { class: "section-title" }, "Where the evidence stands"),
       h("div", { class: "card" }, h("div", { class: "row" }, h("div", { class: "row-main" },
-        h("p", { class: "row-sub" }, `On ${fmtDate(survey.date)}, ${survey.worksonduo.deviceTested} of ${survey.worksonduo.records.toLocaleString("en")} WorksOnDuo records and ${survey.duokits.deviceTested} of ${survey.duokits.records.toLocaleString("en")} DuoKits records rested on a device test. Reports from owners are what is missing, and they go to the communities.`)))),
+        h("p", { class: "row-sub" }, stands)))),
       h("button", { class: "btn btn-soft btn-wide", style: "margin-top:12px", onclick: () => set({ tab: "communities" }) }, "See the communities"));
   }
 
@@ -489,22 +588,28 @@ export function mount(container, options = {}) {
         h("div", {}, h("h2", { class: "app-name" }, provider.name), h("p", { class: "foot" }, hostOf(provider.homepage)),
           h("p", { class: "cap" }, provider.ownerReports ? "Owner reports" : "Directory"))),
       h("div", { class: "card", style: "margin-top:16px" }, h("div", { class: "row" }, h("p", { class: "row-main" }, provider.collects))));
-    const facts = h("div", { class: "card" });
+    const about = h("div", { class: "card" });
     if (provider.feed) {
-      const snapshot = data.snapshots[provider.id];
-      const survey = data.survey[provider.id];
-      facts.append(
+      const source = copies[provider.id];
+      const ok = status(provider.id) === "ok" && Boolean(source);
+      // The sample is a handful of records, so its counts are the survey's of the full file. The real file counts itself.
+      const survey = sample ? data.survey[provider.id] : ok ? source : null;
+      about.append(
         h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, "What we read"),
-          h("p", { class: "row-sub" }, `Their public data file, last changed ${fmtDate(snapshot.providerUpdatedAt)}. ${snapshot.count} apps in this sample; ${survey.records.toLocaleString("en")} in the full file on ${fmtDate(data.survey.date)}.`))),
+          h("p", { class: "row-sub" }, sample && ok
+            ? `Their public data file, last changed ${fmtDate(source.providerUpdatedAt)}. ${source.records} apps in this sample; ${survey.records.toLocaleString("en")} in the full file on ${fmtDate(data.survey.date)}.`
+            : ok ? `Their public data file, ${source.records.toLocaleString("en")} apps. ${currentLine(provider)}` : `Their public data file. ${currentLine(provider)}`))),
         h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, "Tested on a device"),
-          h("p", { class: "row-sub" }, `${survey.deviceTested} of ${survey.records.toLocaleString("en")} records. The rest is what listings, developers and build data say.`))),
+          h("p", { class: "row-sub" }, survey
+            ? `${survey.deviceTested} of ${survey.records.toLocaleString("en")} records. The rest is what listings, developers and build data say.`
+            : "Not known until their file has been read."))),
         h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, "Licence and credit"),
           h("p", { class: "row-sub" }, provider.feed.attribution))));
     } else {
-      facts.append(h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, "No data to read, yet"),
+      about.append(h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, "No data to read, yet"),
         h("p", { class: "row-sub" }, "This community publishes no data an app may read, so nothing of theirs appears in answers. Every app still links to them, and reports go to them."))));
     }
-    inner.append(h("div", { style: "height:12px" }), facts,
+    inner.append(h("div", { style: "height:12px" }), about,
       h("div", { class: "route-actions", style: "margin-top:14px" },
         provider.reportUrl ? ext(provider.reportUrl, provider.ownerReports ? "Report there" : "Submit to them", "btn btn-primary") : null,
         ext(provider.homepage, `Visit ${provider.name}`, "btn btn-soft")));
@@ -543,11 +648,11 @@ export function mount(container, options = {}) {
   /** @param {App} app */
   function appRow(app) {
     const shown = visible(app);
-    const reading = readApp(shown);
+    const reading = readingOf(app);
     const checking = !shown.length && feeds.some((provider) => status(provider.id) === "pending");
     const unreached = !shown.length && !checking && feeds.some((provider) => status(provider.id) === "failed");
     const sub = reading.kind === "disagree" ? `${reading.sides.length} sources` : reading.lead && reading.lead.basis !== "none" ? BASIS_WORDS[reading.lead.basis].short : "";
-    return h("button", { class: `row ${st.selected?.type === "app" && st.selected.id === app.id ? "is-selected" : ""}`, onclick: () => select({ type: "app", id: app.id }) },
+    return h("button", { class: `row ${st.selected?.type === "app" && st.selected.id === app.id ? "is-selected" : ""}`, "data-item": `app:${app.id}`, onclick: () => select({ type: "app", id: app.id }) },
       monogram(app.name, app.id),
       h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, appName(app)),
         unreached ? h("span", { class: "chip k-nothing" }, glyph("nothing", false), h("span", { class: "chip-text" }, "Couldn't check"))
@@ -557,45 +662,130 @@ export function mount(container, options = {}) {
   }
 
   function lookupList() {
-    const inner = h("div", { class: "pane-inner" }, h("h1", { class: "large-title" }, "Look Up"),
+    const pane = h("div", { class: "pane-inner" }, h("h1", { class: "large-title" }, "Look Up"),
       h("p", { class: "foot", style: "margin-top:4px" }, "What is actually known about an app on iPhone Duo."));
     const input = h("input", { type: "search", placeholder: "App name or App Store link", "aria-label": "App name or App Store link", value: st.query });
-    input.addEventListener("input", () => { st.query = input.value; fill(); });
-    inner.append(h("label", { class: "field" }, icon("search"), input));
+    let refill = () => {};
+    input.addEventListener("input", () => { st.query = input.value; st.shown = PAGE; refill(); });
+    // Everything under the field is redrawn when a directory arrives. The field itself stays, so that
+    // data arriving while someone types never takes the keyboard away.
+    const below = h("div", {});
+    pane.append(h("label", { class: "field" }, icon("search"), input), below);
+    redrawLookup = () => { listWatch?.disconnect(); listWatch = null; below.replaceChildren(); drawBelow(below); };
+    drawBelow(below);
+    return pane;
+
+  /** @param {HTMLElement} inner  Where everything under the search field goes. */
+  function drawBelow(inner) {
     const offlineNote = notes();
     if (offlineNote) inner.append(offlineNote);
 
-    if (st.scenario === "first") {
+    if (st.scenario === "first" || st.intro) {
       inner.append(h("div", { class: "ways" },
         h("div", { class: "way" }, icon("paste"), h("div", {}, h("p", { class: "strong" }, "Paste an App Store link"), h("p", { class: "row-sub" }, "Any app, by its App Store ID. Nothing is matched by name."))),
         h("button", { class: "way", onclick: () => select({ type: "guide" }) }, icon("compass"), h("div", { class: "row-main" }, h("p", { class: "strong" }, "See it on App Store pages"), h("p", { class: "row-sub" }, "Turn on the Safari section."))),
         h("button", { class: "way", onclick: () => select({ type: "guide" }) }, icon("share"), h("div", { class: "row-main" }, h("p", { class: "strong" }, "Check from the App Store app"), h("p", { class: "row-sub" }, "Share, then Check Duo compatibility.")))));
     }
-    const tested = LISTED.filter((app) => readApp(app.observations).tested).length;
-    inner.append(h("button", { class: "truth", onclick: () => select({ type: "legend" }) },
-      h("p", {}, h("b", {}, `${LISTED.length} apps`), " from two directories in this sample. ", h("b", {}, `${tested} tested on a device.`)),
-      h("p", { class: "cap", style: "margin-top:3px" }, "Most answers are what a listing or a build says. How to read an answer")));
+    const total = library.listed.length;
+    const reading = feeds.filter((provider) => status(provider.id) === "pending");
+    if (!total) {
+      // Nothing read yet is not "no apps". Say which it is: still reading, or could not.
+      inner.append(reading.length
+        ? h("div", { class: "truth", role: "status", style: "display:flex;gap:10px;align-items:center" }, h("span", { class: "spin", "aria-hidden": "true" }),
+          h("p", {}, `Reading ${reading.map((provider) => provider.name).join(" and ")}.`))
+        : h("div", { class: "truth" }, h("p", {}, h("b", {}, "The directories couldn't be read."), " That says nothing about any app. A pasted App Store link still opens the communities for it."),
+          h("button", { class: "btn btn-soft", style: "margin-top:10px", onclick: retry }, "Try again")));
+    } else {
+      const from = feeds.filter((provider) => (copies[provider.id]?.records ?? 0) > 0).length;
+      inner.append(h("button", { class: "truth", onclick: () => select({ type: "legend" }) },
+        h("p", {}, h("b", {}, `${total.toLocaleString("en")} apps`),
+          ` from ${from === 1 ? "one directory" : from === 2 ? "two directories" : from + " directories"}${sample ? " in this sample" : ""}. `,
+          h("b", {}, `${library.counts.tested.toLocaleString("en")} tested on a device.`)),
+        h("p", { class: "cap", style: "margin-top:3px" }, "Most answers are what a listing or a build says. How to read an answer"),
+        reading.length ? h("p", { class: "cap", role: "status", style: "margin-top:3px" }, `Still reading ${reading.map((provider) => provider.name).join(" and ")}.`) : null));
+    }
+
+    // Narrowing by answer. The counts are the honest picture in one row: how little is tested, how much is inferred.
+    const filters = h("div", { class: "filters", role: "group", "aria-label": "Narrow by answer" });
+    /** @param {string | null} id @param {string} label @param {number} count */
+    const filterChip = (id, label, count) => {
+      const chip = h("button", { class: "filter", "aria-pressed": String(st.filter === id), onclick: () => {
+        st.filter = id;
+        st.shown = PAGE;
+        for (const other of filters.children) other.setAttribute("aria-pressed", String(other === chip));
+        fill();
+      } },
+        id === "tested" ? h("span", { class: "dot is-tested", "aria-hidden": "true" }) : id ? glyph(id, false, `k-${id}`) : null,
+        h("span", {}, label), h("span", { class: "filter-n" }, count.toLocaleString("en")));
+      return chip;
+    };
+    if (total) {
+      filters.append(filterChip(null, "All", library.counts.all));
+      for (const id of FILTERS) {
+        if (library.counts[id]) filters.append(filterChip(id, id === "tested" ? "Tested on a Duo" : PRESENTATION_WORDS[id].word, library.counts[id]));
+      }
+      if (st.filter && !library.counts[st.filter]) st.filter = null;
+      inner.append(filters);
+    }
 
     const results = h("div", {});
     inner.append(results);
     function fill() {
+      listWatch?.disconnect();
+      listWatch = null;
       const query = st.query.trim();
       const listing = findAppStoreListing(query);
-      const matches = listing ? [] : LISTED.filter((app) => appName(app).toLowerCase().includes(query.toLowerCase()));
+      if (listing && !library.apps.has(listing.appId)) {
+        const name = nameFromLink(query);
+        if (name) named.set(listing.appId, name);
+      }
+      const matches = listing ? [] : searchApps(library.listed, query, st.filter);
       const card = h("div", { class: "card" });
       if (listing) {
         const app = getApp(listing.appId);
-        card.append(h("button", { class: "row", onclick: () => select({ type: "app", id: listing.appId }) }, monogram(app.name, app.id),
+        card.append(h("button", { class: "row", "data-item": `app:${app.id}`, onclick: () => select({ type: "app", id: listing.appId }) }, monogram(app.name, app.id),
           h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, appName(app)), h("span", { class: "row-sub" }, `From your link · App Store ID ${listing.appId}`)),
           h("span", { class: "chev" }, icon("chevron"))));
       }
-      for (const app of matches) card.append(appRow(app));
-      results.replaceChildren(h("h3", { class: "section-title" }, listing ? "From your link" : query ? "In the directories" : "In the directories, A to Z"),
-        card.childElementCount ? card : h("p", { class: "foot", style: "padding:4px" }, "No app by that name in the directories. Paste its App Store link to look it up by ID."),
-        h("button", { class: "btn btn-plain", style: "margin-top:8px", onclick: () => { st.query = data.absent.url; input.value = st.query; fill(); } }, "Try a link no directory lists"));
+      // Draw a page of rows, and the next page when the end of the list comes near.
+      let drawn = 0;
+      /** @param {number} upTo */
+      const draw = (upTo) => {
+        const rows = document.createDocumentFragment();
+        for (const last = Math.min(upTo, matches.length); drawn < last; drawn += 1) rows.append(appRow(matches[drawn]));
+        card.append(rows);
+      };
+      draw(st.shown);
+      const more = h("div", { class: "more", "aria-hidden": "true" });
+      const filterWord = st.filter === "tested" ? "Tested on a Duo" : st.filter ? PRESENTATION_WORDS[st.filter].word : null;
+      const title = listing ? "From your link" : query ? `${matches.length.toLocaleString("en")} ${matches.length === 1 ? "match" : "matches"}` : filterWord ? `${filterWord}, A to Z` : "In the directories, A to Z";
+      const empty = !total ? null
+        : st.filter && query ? h("div", {}, h("p", { class: "foot", style: "padding:4px" }, `No app by that name under “${filterWord}”.`),
+          h("button", { class: "btn btn-plain", onclick: () => /** @type {HTMLElement} */ (filters.firstElementChild).click() }, "Search all answers"))
+        : h("p", { class: "foot", style: "padding:4px" }, "No app by that name in the directories. Paste its App Store link to look it up by ID.");
+      results.replaceChildren(...[
+        total || listing ? h("h3", { class: "section-title" }, title) : null,
+        card.childElementCount ? card : empty,
+        drawn < matches.length ? more : null,
+        sample ? h("button", { class: "btn btn-plain", style: "margin-top:8px", onclick: () => { st.query = data.absent.url; input.value = st.query; fill(); } }, "Try a link no directory lists") : null,
+      ].filter((node) => node !== null));
+      if (drawn < matches.length && "IntersectionObserver" in window) {
+        listWatch = new IntersectionObserver((entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          st.shown = drawn + PAGE;
+          draw(st.shown);
+          if (drawn >= matches.length) { listWatch?.disconnect(); more.remove(); return; }
+          // Watch afresh: an observer only reports a change, and after a fast scroll the end of the
+          // list can be near again before it ever reported being far.
+          listWatch?.unobserve(more);
+          listWatch?.observe(more);
+        }, { root: listPane, rootMargin: "900px 0px" });
+        listWatch.observe(more);
+      }
     }
+    refill = fill;
     fill();
-    return inner;
+  }
   }
 
   function shortlistList() {
@@ -609,7 +799,7 @@ export function mount(container, options = {}) {
     /** @type {Map<string, { count: number, tested: boolean }>} */
     const tally = new Map();
     for (const app of apps) {
-      const reading = readApp(visible(app));
+      const reading = readingOf(app);
       const entry = tally.get(reading.kind) ?? { count: 0, tested: false };
       tally.set(reading.kind, { count: entry.count + 1, tested: entry.tested || reading.tested });
     }
@@ -628,7 +818,7 @@ export function mount(container, options = {}) {
     const group = (title, owners) => {
       const card = h("div", { class: "card" });
       for (const provider of PROVIDERS.filter((item) => item.ownerReports === owners)) {
-        card.append(h("button", { class: `row ${st.selected?.type === "provider" && st.selected.id === provider.id ? "is-selected" : ""}`, onclick: () => select({ type: "provider", id: provider.id }) },
+        card.append(h("button", { class: `row ${st.selected?.type === "provider" && st.selected.id === provider.id ? "is-selected" : ""}`, "data-item": `provider:${provider.id}`, onclick: () => select({ type: "provider", id: provider.id }) },
           monogram(provider.name, provider.name.length * 47),
           h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, provider.name), h("span", { class: "row-sub" }, provider.collects)),
           h("span", { class: "chev" }, icon("chevron"))));
@@ -652,6 +842,9 @@ export function mount(container, options = {}) {
       h("div", { class: "card" }, row("Safari section", "On App Store pages. How to turn it on.", () => select({ type: "guide" })),
         row("Share Sheet", "Check Duo compatibility, from the App Store app.", () => select({ type: "guide" }))),
       h("h3", { class: "section-title" }, "My default report site"), defaultSiteCard(),
+      h("h3", { class: "section-title" }, "Directories on this device"),
+      h("div", { class: "card" }, ...feeds.map((provider) => row(provider.name, currentLine(provider)))),
+      st.onRefresh ? h("button", { class: "btn btn-soft", style: "margin-top:10px", onclick: retry }, "Check for newer data") : null,
       h("h3", { class: "section-title" }, "About"),
       h("div", { class: "card" }, row("Free, for good", "No paid features, no ads, no account."),
         row("Private by design", "Lookups happen on this device. The app only downloads the public directories."),
@@ -666,6 +859,9 @@ export function mount(container, options = {}) {
   }
 
   function renderList() {
+    listWatch?.disconnect();
+    listWatch = null;
+    redrawLookup = null;
     const top = listPane.scrollTop;
     const builders = { lookup: lookupList, shortlist: shortlistList, communities: communitiesList, settings: settingsList };
     listPane.replaceChildren(builders[/** @type {keyof typeof builders} */ (st.tab)]());
@@ -815,7 +1011,16 @@ export function mount(container, options = {}) {
 
   /** @param {{ type: string, id?: any }} item */
   function select(item) {
+    if (st.intro) { st.intro = false; keep(); }
     set({ selected: item, picked: true, view: "detail" });
+  }
+
+  /** Moves the selection mark without redrawing a list that can be thousands of rows long. */
+  function markSelected() {
+    for (const row of listPane.querySelectorAll(".row.is-selected")) row.classList.remove("is-selected");
+    if (!st.selected) return;
+    const key = CSS.escape(`${st.selected.type}:${st.selected.id ?? ""}`);
+    for (const row of listPane.querySelectorAll(`[data-item="${key}"]`)) row.classList.add("is-selected");
   }
 
   function defaultSelection() {
@@ -834,16 +1039,28 @@ export function mount(container, options = {}) {
 
   /** @param {Record<string, any>} patch */
   function set(patch) {
-    const shapeOnly = Object.keys(patch).every((key) => ["layout", "short", "insets", "status", "theme", "text", "motion", "glass"].includes(key));
+    const keys = Object.keys(patch);
+    const shapeOnly = keys.every((key) => ["layout", "short", "insets", "status", "theme", "text", "motion", "glass"].includes(key));
+    const pickOnly = keys.length > 0 && keys.every((key) => ["selected", "picked", "view"].includes(key));
     const tabChanged = "tab" in patch && patch.tab !== st.tab;
     Object.assign(st, patch);
+    if ("saved" in patch || "defaultSite" in patch) keep();
     if ("scenario" in patch) startScenario();
     if ("appId" in patch && st.surface === "app") Object.assign(st, { selected: { type: "app", id: patch.appId }, tab: st.tab === "shortlist" ? "shortlist" : "lookup" });
     if (tabChanged) Object.assign(st, { selected: defaultSelection(), picked: false, view: "list" });
     if (st.layout === "compact" && !st.picked) st.view = "list";
     if (shapeOnly) { applyAttrs(); if (st.surface === "app") renderBars(); return; }
+    if (pickOnly && st.surface === "app") { applyAttrs(); markSelected(); renderDetail(); renderBars(); return; }
     render();
   }
+  /** A directory arrived or changed. Look Up keeps its search field and its place; everything else is cheap to redraw. */
+  function onData() {
+    if (st.surface !== "app" || st.tab !== "lookup" || !redrawLookup) return render();
+    redrawLookup();
+    renderDetail();
+    renderBars();
+  }
+  watchers.add(onData);
 
   if (st.surface === "app") {
     root.append(h("div", { class: "panes" }, listPane, detailPane), toolbar, tabbar, clock, sheetLayer, toast);
@@ -918,5 +1135,5 @@ export function mount(container, options = {}) {
     observer.observe(root);
   }
 
-  return { set, state: st, destroy() { timers.forEach(clearTimeout); observer?.disconnect(); container.replaceChildren(); } };
+  return { set, state: st, destroy() { watchers.delete(onData); timers.forEach(clearTimeout); observer?.disconnect(); listWatch?.disconnect(); container.replaceChildren(); } };
 }

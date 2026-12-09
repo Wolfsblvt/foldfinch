@@ -90,6 +90,7 @@ export function normalizeWorksOnDuo(feed) {
       appId,
       storefront: listing?.storefront ?? null,
       appName: text(record.name),
+      developer: text(record.developer),
       recordUrl: webUrl(record.url),
       originalStatus,
       originalLabel: null,

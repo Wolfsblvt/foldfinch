@@ -19,7 +19,7 @@ What lives where in this repository and why it is arranged that way, so a newcom
 | `fixtures/` | Conformance corpus and real provider specimens | Shared by every implementation, in any language, so it sits above any one package |
 | `packages/compat-core/` | Portable core: listing recognition and provider adapters | Reused by every surface |
 | `design/direction/` | A proposed, not yet ratified, design direction: a clickable prototype of the app, the Safari section and the Share Sheet lookup, with the proposed words and reading rules | Judged as a whole before native code exists; it reads the fixtures through the core, so it sits beside both rather than inside a product |
-| `products/ios/` | The iOS app. Today a thin shell that shows the design direction full screen; no product interface, no extensions yet | Where the SwiftUI app, the Safari Web Extension and the Share Sheet extension will live |
+| `products/ios/` | The iOS app. Today a thin shell that shows the design direction full screen over the directories' real data, which it fetches and keeps; no product interface, no extensions yet | Where the SwiftUI app, the Safari Web Extension and the Share Sheet extension will live |
 | `.github/workflows/ios-build.yml` | The unsigned iOS build | Where GitHub looks for it |
 | `artifacts/` | Untracked generated output and research downloads | Ignored by Git |
 

@@ -384,6 +384,19 @@ button.row:active, .row.is-selected { background: var(--tint-soft); }
 .truth { display: block; width: 100%; margin-top: 12px; padding: 13px 14px; border-radius: 18px; background: var(--surface); }
 .truth b { font-weight: 700; }
 
+/* Narrowing the list by answer: one row that scrolls sideways and fades out at its trailing edge. */
+.filters { display: flex; gap: 8px; overflow-x: auto; margin-top: 12px; padding: 2px 28px 2px 0; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+.filters::-webkit-scrollbar { display: none; }
+.filter { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 13px 6px 9px; border-radius: 20px; background: var(--surface); font-size: calc(13px * var(--ts)); font-weight: 640; transition: background var(--t-fast) ease, color var(--t-fast) ease, transform var(--t-fast) ease; }
+.filter:first-child { padding-left: 14px; }
+.filter:active { transform: scale(0.96); }
+.filter .glyph { width: 30px; height: 22px; flex: none; }
+.filter-n { font-weight: 500; color: var(--label-3); font-variant-numeric: tabular-nums; }
+.filter[aria-pressed="true"] { background: var(--label); color: var(--bg); }
+.filter[aria-pressed="true"] .glyph, .filter[aria-pressed="true"] .filter-n, .filter[aria-pressed="true"] .dot { color: inherit; }
+.filter .dot { width: 12px; height: 12px; border-radius: 50%; background: currentColor; flex: none; margin: 0 3px; }
+.more { height: 1px; }
+
 .radio { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--label-3); flex: none; display: grid; place-items: center; transition: border-color var(--t-fast) ease; }
 .radio::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--tint); transform: scale(0); transition: transform var(--t-mid) var(--ease); }
 [aria-checked="true"] .radio { border-color: var(--tint); }

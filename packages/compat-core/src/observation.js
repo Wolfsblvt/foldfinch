@@ -13,6 +13,7 @@
  * @property {number} appId                 Numeric App Store ID.
  * @property {string | null} storefront     Storefront of the provider's App Store URL.
  * @property {string | null} appName        Name as the provider lists it. Display only, never used for matching.
+ * @property {string | null} developer      Developer as the provider lists it. Display only.
  * @property {string | null} recordUrl      The provider's own page for this app: where a correction belongs.
  * @property {string} originalStatus        The provider's own status or tier, verbatim.
  * @property {string | null} originalLabel  The provider's human label for that status, when it publishes one.

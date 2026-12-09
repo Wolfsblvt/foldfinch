@@ -1,7 +1,8 @@
 // @ts-check
 /**
- * Every provider specimen in `fixtures/`, normalized by the real core. The build and the tests both
- * read their data here, so the rendered direction and its checks see the same observations.
+ * Every provider specimen in `fixtures/`, as one sample file per provider and normalized by the real
+ * core. The build and the tests both read their data here, so the rendered direction and its checks
+ * see the same observations.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -10,34 +11,37 @@ import { PROVIDERS } from "../../packages/compat-core/src/index.js";
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
-export function loadSpecimens() {
-  /** @type {any[]} */ const observations = [];
-  /** @type {Record<string, any>} */ const snapshots = {};
-  /** @type {Record<number, string>} */ const developers = {};
-
+/**
+ * One sample file per provider with a feed: the specimens' records together under the first
+ * specimen's own top-level fields. It has the shape of the provider's real file, so whatever reads
+ * the real file can be exercised on it.
+ *
+ * @returns {Record<string, any>} By provider id.
+ */
+export function sampleFiles() {
+  /** @type {Record<string, any>} */ const files = {};
   for (const provider of PROVIDERS) {
     if (!provider.feed) continue;
     for (const variant of ["specimen", "overlap.specimen"]) {
       const path = resolve(root, `fixtures/providers/${provider.id}.${variant}.json`);
       if (!existsSync(path)) continue;
       const raw = JSON.parse(readFileSync(path, "utf8"));
-      const snapshot = provider.feed.normalize(raw);
-      if (snapshot.rejected.length || snapshot.unrecognized.length) {
-        throw new Error(`${provider.id}.${variant}: ${snapshot.rejected.length} rejected, unrecognized ${snapshot.unrecognized}`);
-      }
-      observations.push(...snapshot.observations);
-      const known = snapshots[provider.id];
-      snapshots[provider.id] = {
-        providerUpdatedAt: [known?.providerUpdatedAt, snapshot.providerUpdatedAt].filter(Boolean).sort().pop() ?? null,
-        license: snapshot.license,
-        count: (known?.count ?? 0) + snapshot.observations.length,
-      };
-      // Developer names are not part of an observation yet. Read here for display only.
-      snapshot.observations.forEach((observation, index) => {
-        const developer = raw.apps[index]?.developer;
-        if (typeof developer === "string" && developer.trim()) developers[observation.appId] ??= developer.trim();
-      });
+      if (files[provider.id]) files[provider.id].apps.push(...raw.apps);
+      else files[provider.id] = raw;
     }
   }
-  return { observations, snapshots, developers };
+  return files;
+}
+
+export function loadSpecimens() {
+  /** @type {Record<string, { providerUpdatedAt: string | null, license: string | null, observations: any[] }>} */
+  const feeds = {};
+  for (const [id, raw] of Object.entries(sampleFiles())) {
+    const snapshot = /** @type {any} */ (PROVIDERS.find((provider) => provider.id === id)).feed.normalize(raw);
+    if (snapshot.rejected.length || snapshot.unrecognized.length) {
+      throw new Error(`${id}: ${snapshot.rejected.length} rejected, unrecognized ${snapshot.unrecognized}`);
+    }
+    feeds[id] = { providerUpdatedAt: snapshot.providerUpdatedAt, license: snapshot.license, observations: snapshot.observations };
+  }
+  return { feeds, observations: Object.values(feeds).flatMap((feed) => feed.observations) };
 }

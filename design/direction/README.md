@@ -71,6 +71,19 @@ The words and rules are in [`reading.js`](reading.js), with tests in [`reading.t
 - **One row per source, always, in a fixed order.** A community with no readable data has the same row as one with a feed; it holds a link where the statement would be. When that community gains a feed the row fills in and nothing moves. This is the part that lets the product get better without a redesign.
 - **A source that is still loading or cannot be reached is never read as "nothing known".** The answer says "Checking" or "Couldn't check" and names the source.
 
+### With the whole directories
+
+In the app the prototype reads the directories' real files, about 2,700 apps on 2026-12-09, and Look Up is built for that size.
+
+- **Search** matches as you type: names that start with what you typed first, then a word that starts with it, then anywhere in the name, then the developer. A pasted App Store link is looked up by its ID, and if no directory lists the app, the name in the link is shown as "taken from the link".
+- **A row of answers** under the count narrows the list: Tested on a Duo, then each word, each with its number. The numbers are the honest picture in one line: how little is tested, how much is said or inferred.
+- **The saved copy shows first.** Answers appear from what is on the device while the app asks for newer data. A directory that arrives later fills in without taking the keyboard or the scroll position.
+- **Old data says so.** Offline, or when a directory cannot be read, the last good copy stays and a note says when it was saved. Nothing read at all is "The directories couldn't be read", never "no apps".
+- **Settings → Directories on this device** shows when each provider last changed its data and when this copy was saved, with **Check for newer data**.
+- The first-use cards stay until the first app is opened.
+
+The joining, counting and search are in [`library.js`](library.js) and the conversation with the app in [`live.js`](live.js), both with tests.
+
 ### Reporting is first-class
 
 "Has anyone tried it on a Duo?" sits directly under the answer, above the per-source list, with quick links into the two owner-report communities and one primary action: **Report how it runs on yours**.
@@ -111,9 +124,11 @@ The Share Sheet lookup shows the whole answer, the quick links and the report ac
 | Every observation, normalized by `compat-core` from `fixtures/` | The App Store page and the system share sheet around our parts |
 | Provider names, links, record pages and report routes from the registry | Icons: hand-drawn in the line style of the shared icon set. The app uses system symbols; the web section takes the shared set |
 | Pasting any App Store link, parsed by the core | App icons: lettered tiles. Real icons need a decision on where they come from |
-| The counts from the dated feed survey | Developer names: read beside the observation at build time, because the observation shape does not carry them yet |
+| The counts from the dated feed survey, and in the app the counts of the files it holds | |
+| Developer names, as each directory lists them | |
 | Layout switching on the real viewport shape | Liquid Glass: a blur approximation in a browser |
 | | The steps for turning on the Safari extension and the share action: written from Apple's general pattern, not checked on a device |
+| In the app: the directories' whole files, fetched by the app | In a browser, and in the photographs: the specimens |
 
 The disagreement cases come from five extra records cut unaltered from the live feeds, in `fixtures/providers/*.overlap.specimen.json`.
 
@@ -121,7 +136,9 @@ The disagreement cases come from five extra records cut unaltered from the live 
 
 Checked in a desktop browser at both device sizes, light and dark: the list and the answer, folding with a sheet open, the report sheet, evidence disclosure, all four tabs, the Safari section collapsed and open, the Share Sheet, loading with sources arriving one at a time, a source that cannot be reached, offline, first use, larger text, and that the built file contains no local paths. The reading rules have automated tests.
 
-Not checked: anything on a physical Duo, including the real fold, the real safe areas and the real glass. VoiceOver and keyboard traversal. Performance. Whether the assumed 3x scale is right. Native SwiftUI: no product interface is written; the iOS app is a shell around this page.
+With the whole directories, checked in a desktop browser against a stand-in for the app and feeds of the real size: first run with the directories arriving one after the other while typing, search and the answer filters, a list of thousands scrolled to its end, offline with a saved copy, nothing readable and then a retry that works, and the shortlist kept between visits. Both real feeds were read once through the adapters on 2026-12-09: 2,941 records, none rejected, no status unrecognized.
+
+Not checked: anything on a physical Duo, including the real fold, the real safe areas and the real glass. The app fetching the real files on a device. VoiceOver and keyboard traversal. Performance on the device. Whether the assumed 3x scale is right. Native SwiftUI: no product interface is written; the iOS app is a shell around this page.
 
 ## Open choices
 
@@ -139,6 +156,8 @@ For the owner's taste:
 For the project lead and the core:
 
 - Whether the reading rules move into `compat-core` as written.
-- Whether observations should carry the developer name and an icon reference.
+- Whether observations should carry an icon reference. They carry the developer name now.
+- Whether `library.js`, the join by App Store ID, moves into `compat-core` with the reading rules.
+- What happens when one directory lists the same App Store ID twice. Today the first record stands; neither real feed does this.
 - Whether a status of "listed with no evidence" and a "mention" stay two words or become one.
 - Which icon family the answer drawings are admitted to.

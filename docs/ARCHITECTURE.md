@@ -2,13 +2,15 @@
 
 ## Meaning
 
-The shape of the system: its parts, how data moves between them, and the rules that hold across files. It separates what exists in this repository today from what is planned, because most of the product is still planned. Only the portable core exists so far.
+The shape of the system: its parts, how data moves between them, and the rules that hold across files. It separates what exists in this repository today from what is planned, because most of the product is still planned. What exists is the portable core, a proposed design direction built on it, and a shell app that carries that direction and reads the directories' real data.
 
 ## Today
 
 ```text
-fixtures/            shared conformance data and real provider specimens
+fixtures/               shared conformance data and real provider specimens
 packages/compat-core/   portable core, plain JavaScript, no dependencies
+design/direction/       the proposed interface, as one web page built on the core
+products/ios/           a shell app: shows that page, fetches and keeps the provider feeds
 ```
 
 `compat-core` does three things, all as pure functions and plain data:
@@ -19,6 +21,14 @@ packages/compat-core/   portable core, plain JavaScript, no dependencies
 - **Describe the providers.** `PROVIDERS` is the one registry of community sources. `providerLinks` gives one quick link per provider for an app.
 
 It does no networking and no storage. Whoever calls it fetches the feed and keeps the result.
+
+**The shell app is the first caller that does.** It is not the product's interface, and its fetching is the first cut of the part Swift owns:
+
+- `FeedStore` fetches each provider's documented file over HTTPS, with a conditional request when it holds a copy, and keeps the last good copy of each as a file on the device. Which files exist comes from the registry: the build writes `feeds.json` from `PROVIDERS`, and the app can fetch nothing else.
+- The page cannot reach the network. It asks the app for a provider's file by id, runs the text through that provider's adapter, and joins the snapshots by App Store ID in [`design/direction/library.js`](../design/direction/library.js).
+- A launch that names a scene reads small bundled sample files instead, so photographing a build causes no traffic to the communities.
+
+The refresh rules it uses are provisional and listed under [Decisions → Open](DECISIONS.md#open).
 
 ## Planned system
 
@@ -55,7 +65,7 @@ listing URL ─parse─▶ App Store ID ─────────────�
                                           observations from each provider ─merge─▶ what the user sees
 ```
 
-Built today: parse and normalize. Fetch, store, look up and merge are planned.
+Built in the core: parse and normalize. Built in the shell app, as a first cut: fetch, store as one file per provider, and look up by ID. The merge shown to users is the design direction's proposal, not an accepted policy.
 
 ## Rules that hold everywhere
 
@@ -70,7 +80,7 @@ Built today: parse and normalize. Fetch, store, look up and merge are planned.
 
 ## Not designed yet
 
-- Cache format (SQLite or atomic snapshot files), refresh intervals and size limits. These wait for measurements on a device.
+- Cache format, refresh intervals and size limits. The shell keeps one atomically written file per provider and uses provisional intervals; the lasting choice, and the cache the extensions will share through an App Group, wait for measurements on a device.
 - The merge policy and the compact vocabulary users see.
 - The Share Sheet extension type.
 - Everything visual. That belongs to the experience worker.
