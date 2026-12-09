@@ -26,6 +26,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.wolfsblvt.foldfinch
         GENERATE_INFOPLIST_FILE: NO
+        # No mark is designed or approved yet, so the build asks for no app icon.
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
     info:
       path: Foldfinch/Info.plist
       properties:
