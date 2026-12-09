@@ -1,20 +1,58 @@
-"""Launch the simulator build and photograph it on each kind of device.
+"""Launch the simulator build and photograph its screens, on the Duo in each of its poses.
 
 Usage: screenshots.py <Foldfinch.app> <output directory> [duo] [phone] [tablet]
 
 With no kind named, only the Duo is photographed: booting a simulator for the first time takes minutes.
 
-The pictures are how a build is checked without a device in hand: they show whether the bundled page
-ran, and how it sits on each display. Nothing here reaches a network.
+The pictures are how a build is checked without a device in hand: they show how each screen sits on each
+display. The app opens a named screen when it is launched with `-scene`; see products/ios/README.md.
+Nothing here reaches a network.
 """
 
 import json
 from pathlib import Path
+import platform
+import struct
 import subprocess
 import sys
 import time
 
 BUNDLE = "com.wolfsblvt.foldfinch"
+NOTION, NETFLIX = 1232780281, 363590051
+
+# Each scene: its name, what the app is asked to open, and the system appearance it is photographed in.
+SCENES = [
+    ("lookup", "", "light"),
+    ("answer", "detail=1", "light"),
+    ("report", "detail=1&report=tried", "light"),
+    ("shortlist", "tab=shortlist", "light"),
+    ("communities", "tab=communities", "light"),
+    ("settings", "tab=settings", "light"),
+    ("first-use", "scenario=first", "light"),
+    ("safari", f"surface=safari&open=1&app={NOTION}", "light"),
+    ("share", f"surface=share&app={NETFLIX}", "light"),
+    ("lookup-dark", "", "dark"),
+    ("disagree-dark", f"detail=1&app={NOTION}", "dark"),
+]
+# Enough to judge the layout in a pose, or on another device, without repeating every screen.
+BRIEF = ("lookup", "answer", "settings", "disagree-dark")
+
+# The Duo's poses: the hinge angle and how the device is held. Unfolded and held as it opens, the inner
+# display is wider than tall; "upright" is that display turned to be taller than wide.
+POSES = [
+    ("folded", 0, "portrait"),
+    ("folded-turned", 0, "landscape-left"),
+    ("open", 180, "portrait"),
+    ("open-upright", 180, "landscape-left"),
+]
+# A photograph of a display that is switched off is one flat colour and compresses to almost nothing.
+LIVE_BYTES = 40_000
+# Which display showed the app while folded and while open, and how long its longer side is in pixels.
+found: dict[bool, tuple[str, int]] = {}
+
+
+def run(*command: str) -> subprocess.CompletedProcess:
+    return subprocess.run(command, capture_output=True, text=True)
 
 
 def simctl(*args: str, check: bool = True) -> str:
@@ -27,6 +65,87 @@ def pick(devices: list, *preferences: str) -> dict | None:
             if wanted in device["name"]:
                 return device
     return None
+
+
+def build_hinge(into: Path) -> Path | None:
+    """Compiles the helper that moves the simulator's hinge. Without it only the folded pose is photographed."""
+    binary = into / "hinge"
+    built = run("xcrun", "-sdk", "iphonesimulator", "clang", "-arch", platform.machine(),
+                "-mios-simulator-version-min=17.0", "-O2", "-o", str(binary), str(Path(__file__).with_name("hinge.c")),
+                "-framework", "IOKit", "-framework", "CoreFoundation")
+    if built.returncode:
+        print("hinge helper did not build:", built.stderr, sep="\n", flush=True)
+        return None
+    run("codesign", "-f", "-s", "-", str(binary))
+    return binary
+
+
+def long_side(png: Path) -> int:
+    """The longer side of a PNG in pixels, or 0 where there is no photograph of a lit display."""
+    if not png.exists() or png.stat().st_size < LIVE_BYTES:
+        return 0
+    with png.open("rb") as file:
+        width, height = struct.unpack(">II", file.read(24)[16:24])
+    return max(width, height)
+
+
+def photograph_duo(udid: str, target: Path, unfolded: bool) -> bool:
+    """Photographs the Duo display that is in use: the larger one when unfolded, the smaller one when folded.
+
+    simctl numbers the two displays, and the numbers differ between Xcode builds, so the first photograph in
+    a pose tries each number and the later ones reuse the one that worked.
+    """
+    if unfolded in found:
+        display, expected = found[unfolded]
+        simctl("io", udid, "screenshot", f"--display={display}", str(target), check=False)
+        if long_side(target) == expected:
+            return True
+    lit: dict[str, int] = {}
+    for display in ("0", "1", "2", "3", "4"):
+        attempt = target.with_suffix(f".{display}.png")
+        simctl("io", udid, "screenshot", f"--display={display}", str(attempt), check=False)
+        if long_side(attempt):
+            lit[display] = long_side(attempt)
+    target.unlink(missing_ok=True)
+    chosen = (max if unfolded else min)(lit, key=lit.__getitem__, default=None)
+    for display in lit:
+        attempt = target.with_suffix(f".{display}.png")
+        if display == chosen:
+            attempt.rename(target)
+        else:
+            attempt.unlink()
+    for leftover in target.parent.glob(f"{target.stem}.*.png"):
+        leftover.unlink()
+    if chosen is None:
+        return False
+    # Unfolding that did not happen leaves only the small display lit; that is not a photograph of this pose.
+    if unfolded and False in found and lit[chosen] <= found[False][1]:
+        target.unlink()
+        return False
+    found[unfolded] = (chosen, lit[chosen])
+    print(f"display {chosen}, longer side {lit[chosen]} px", flush=True)
+    return True
+
+
+def photograph_scenes(udid: str, destination: Path, prefix: str, names: tuple | None, unfolded: bool | None) -> None:
+    appearance = None
+    for name, scene, wanted in SCENES:
+        if names and name not in names:
+            continue
+        if wanted != appearance:
+            simctl("ui", udid, "appearance", wanted)
+            appearance = wanted
+        simctl("terminate", udid, BUNDLE, check=False)
+        simctl("launch", udid, BUNDLE, *(["-scene", scene] if scene else []))
+        # A photograph taken before the page has drawn shows only the launch colour.
+        time.sleep(7)
+        target = destination / f"{prefix}-{name}.png"
+        if unfolded is None:
+            simctl("io", udid, "screenshot", str(target), check=False)
+            taken = target.exists()
+        else:
+            taken = photograph_duo(udid, target, unfolded)
+        print(target.name if taken else f"{target.name}: not taken", flush=True)
 
 
 def main(app: str, output: str, kinds: list[str]) -> None:
@@ -48,25 +167,30 @@ def main(app: str, output: str, kinds: list[str]) -> None:
             print(f"No {kind} simulator; skipped")
             continue
         udid = device["udid"]
-        print(f"{kind}: {device['name']}")
+        print(f"{kind}: {device['name']}", flush=True)
         simctl("boot", udid, check=False)
         simctl("bootstatus", udid, "-b")
-        print("booted")
+        print("booted", flush=True)
         simctl("install", udid, app)
-        for appearance in ("light", "dark"):
-            simctl("ui", udid, "appearance", appearance)
-            simctl("terminate", udid, BUNDLE, check=False)
-            simctl("launch", udid, BUNDLE)
-            # A photograph taken before the page has drawn shows only the launch colour.
-            time.sleep(12)
-            stem = f"{kind}-{appearance}"
-            print(stem)
-            if kind == "duo":
-                # The Duo simulator starts folded and simctl has no command to unfold it, so only the outer
-                # display has anything to show. With two displays, simctl needs to be told which one.
-                simctl("io", udid, "screenshot", "--display=1", str(destination / f"{stem}-outer.png"), check=False)
-            else:
-                simctl("io", udid, "screenshot", str(destination / f"{stem}.png"), check=False)
+        # The first launch after a boot is much slower than the ones that follow.
+        simctl("launch", udid, BUNDLE)
+        time.sleep(12)
+        if kind != "duo":
+            photograph_scenes(udid, destination, kind, BRIEF, None)
+            simctl("shutdown", udid, check=False)
+            continue
+        hinge = build_hinge(destination.parent)
+        angle = 0
+        for pose, wanted_angle, held in POSES if hinge else POSES[:1]:
+            if hinge:
+                simctl("spawn", udid, str(hinge), "orient", held, check=False)
+                if wanted_angle != angle:
+                    simctl("spawn", udid, str(hinge), "angle", str(angle), str(wanted_angle), check=False)
+                    angle = wanted_angle
+                # The displays take a few seconds to follow the hinge.
+                time.sleep(8)
+            print(f"pose: {pose}", flush=True)
+            photograph_scenes(udid, destination, f"duo-{pose}", None if pose == "folded" else BRIEF, wanted_angle > 0)
         simctl("shutdown", udid, check=False)
     if not any(destination.glob("*.png")):
         raise SystemExit("No screenshot was taken")

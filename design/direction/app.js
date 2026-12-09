@@ -162,17 +162,23 @@ const TABS = /** @type {const} */ ([
   { id: "settings", label: "Settings", icon: "gear" },
 ]);
 
+const NO_INSETS = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 });
+// Measured on an iPhone Duo: the column for vertical bars is 84 points wide and the top band on the unfolded
+// display held upright is 82 points tall. An ordinary notch or status bar is narrower than either threshold.
+const RAIL_MIN = 48, BAND_MIN = 70, SHORT_MAX = 520;
+
 /**
  * @param {HTMLElement} container
  * @param {Record<string, any>} [options]
  */
 export function mount(container, options = {}) {
   const st = {
-    surface: "app", layout: "compact", bars: "vertical", chrome: null, theme: "light", text: "default", motion: "full",
+    surface: "app", layout: "compact", short: false, insets: NO_INSETS, status: false, theme: "light", text: "default", motion: "full",
     glass: "glass", tab: "lookup", view: "list", selected: /** @type {any} */ (null), picked: false,
     saved: new Set([6776621908, 363590051]), defaultSite: /** @type {string | null} */ (null), scenario: "fresh",
     arrived: new Set(PROVIDERS.map((provider) => provider.id)), open: new Set(), sectionOpen: false, sectionHidden: false,
     query: "", auto: false, hold: false, sheet: /** @type {any} */ (null), appId: 6776621908,
+    onPrototype: /** @type {(() => void) | null} */ (null),
     ...options,
   };
   /** @type {number[]} */ let timers = [];
@@ -184,19 +190,30 @@ export function mount(container, options = {}) {
   const tabbar = h("nav", { class: "tabbar", "aria-label": "Sections" });
   const sheetLayer = h("div", { class: "sheet-layer" });
   const toast = h("div", { class: "toast glass", role: "status" });
+  const clock = h("div", { class: "status", "aria-hidden": "true" }, "9:41", icon("wifi"));
   const hostLayer = h("div", {});
   container.replaceChildren(root);
 
   // ── state that never rebuilds the page: the shape of the device ──
   function applyAttrs() {
     root.dataset.layout = st.layout;
-    root.dataset.bars = st.bars;
+    // The system says where its bars go by the room it keeps: a wide inset on one side is its column for
+    // vertical bars, and the app's controls move into that column. Without one, bars are horizontal.
+    const { top, right, bottom, left } = st.insets;
+    const rail = right >= RAIL_MIN ? "right" : left >= RAIL_MIN ? "left" : null;
+    root.dataset.bars = rail ? "vertical" : "horizontal";
+    if (rail) root.dataset.rail = rail; else delete root.dataset.rail;
+    root.toggleAttribute("data-band", !rail && top >= BAND_MIN);
+    root.toggleAttribute("data-short", st.short);
+    root.toggleAttribute("data-status", st.status);
+    for (const [name, value] of [["st", top], ["sr", right], ["sb", bottom], ["sl", left], ["rail", rail ? Math.max(right, left) : 0]]) {
+      root.style.setProperty(`--${name}`, `${value}px`);
+    }
     root.dataset.view = st.view;
     root.dataset.theme = st.theme;
     root.dataset.text = st.text;
     root.dataset.motion = st.motion;
     root.dataset.glass = st.glass;
-    if (st.chrome) root.dataset.chrome = st.chrome; else delete root.dataset.chrome;
   }
 
   /** @param {string} providerId */
@@ -630,7 +647,7 @@ export function mount(container, options = {}) {
     const row = (title, sub, action = null) => h(action ? "button" : "div", { class: "row", onclick: action },
       h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, title), h("span", { class: "row-sub" }, sub)),
       action ? h("span", { class: "chev" }, icon("chevron")) : null);
-    return h("div", { class: "pane-inner" }, h("h1", { class: "large-title" }, "Settings"),
+    const inner = h("div", { class: "pane-inner" }, h("h1", { class: "large-title" }, "Settings"),
       h("h3", { class: "section-title" }, "Where it shows up"),
       h("div", { class: "card" }, row("Safari section", "On App Store pages. How to turn it on.", () => select({ type: "guide" })),
         row("Share Sheet", "Check Duo compatibility, from the App Store app.", () => select({ type: "guide" }))),
@@ -640,6 +657,12 @@ export function mount(container, options = {}) {
         row("Private by design", "Lookups happen on this device. The app only downloads the public directories."),
         row("Open source", "AGPL-3.0-or-later. Community data keeps its own licence and credit."),
         row("Support this project", "Voluntary, and it buys nothing.")));
+    // The prototype's own switches sit here, out of the way, instead of floating over every screen.
+    if (st.onPrototype) {
+      inner.append(h("h3", { class: "section-title" }, "This prototype"),
+        h("div", { class: "card" }, row("Prototype controls", "Surface, example app, situation, appearance. Not part of the app.", st.onPrototype)));
+    }
+    return inner;
   }
 
   function renderList() {
@@ -659,7 +682,6 @@ export function mount(container, options = {}) {
     /** @param {keyof typeof ICONS} name @param {string} label @param {() => void} action @param {boolean} shown @param {string} [cls] */
     const tool = (name, label, action, shown, cls = "") => h("button", { class: `tool glass ${cls}`, "aria-label": label, title: label, hidden: !shown, onclick: action }, icon(name));
     toolbar.replaceChildren(
-      h("div", { class: "status", "aria-hidden": "true" }, "9:41", icon("wifi")),
       tool("back", "Back", () => set({ view: "list", picked: false }), st.layout === "compact" && st.view === "detail"),
       h("span", { class: "tool-spacer" }),
       tool("bookmark", saved ? "Remove from shortlist" : "Save to shortlist", () => app && toggleSaved(app), Boolean(showApp), saved ? "is-on" : ""),
@@ -812,7 +834,7 @@ export function mount(container, options = {}) {
 
   /** @param {Record<string, any>} patch */
   function set(patch) {
-    const shapeOnly = Object.keys(patch).every((key) => ["layout", "bars", "chrome", "theme", "text", "motion", "glass"].includes(key));
+    const shapeOnly = Object.keys(patch).every((key) => ["layout", "short", "insets", "status", "theme", "text", "motion", "glass"].includes(key));
     const tabChanged = "tab" in patch && patch.tab !== st.tab;
     Object.assign(st, patch);
     if ("scenario" in patch) startScenario();
@@ -824,36 +846,77 @@ export function mount(container, options = {}) {
   }
 
   if (st.surface === "app") {
-    root.append(h("div", { class: "panes" }, listPane, detailPane), toolbar, tabbar, sheetLayer, toast);
+    root.append(h("div", { class: "panes" }, listPane, detailPane), toolbar, tabbar, clock, sheetLayer, toast);
     st.selected = options.selected ?? defaultSelection();
     if (options.selected || options.detail) Object.assign(st, { picked: true, view: "detail" });
   } else {
-    root.append(hostLayer, sheetLayer, toast);
+    root.append(hostLayer, clock, sheetLayer, toast);
   }
   startScenario();
   render();
   if (options.report) openReport(getApp(st.appId), options.report);
 
+  // Swipe back. In the single-column layout a drag to the right on the answer pulls it aside; let go past a
+  // third of the way, or flick, and it goes back to the list. The Back button stays first in the toolbar.
+  /** @type {{ id: number, x: number, y: number, at: number, live: boolean } | null} */
+  let drag = null;
+  let dragged = false;
+  detailPane.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse" || st.layout !== "compact" || st.view !== "detail") return;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, at: event.timeStamp, live: false };
+  });
+  detailPane.addEventListener("pointermove", (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const dx = event.clientX - drag.x, dy = Math.abs(event.clientY - drag.y);
+    if (!drag.live) {
+      // A mostly vertical move is a scroll, and stays one.
+      if (dy > 12 && dy > dx) { drag = null; return; }
+      if (dx < 12 || dx < dy * 1.5) return;
+      drag.live = true;
+      root.dataset.dragging = "";
+      detailPane.setPointerCapture(event.pointerId);
+    }
+    const width = root.clientWidth, moved = Math.max(0, Math.min(dx, width));
+    root.style.setProperty("--drag", `${moved}px`);
+    root.style.setProperty("--drag-part", String(moved / width));
+  });
+  /** @param {PointerEvent} event */
+  const release = (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const { live, x, at } = drag;
+    drag = null;
+    if (!live) return;
+    const dx = event.clientX - x, speed = dx / Math.max(1, event.timeStamp - at);
+    // Without the attribute the panes animate again, from where the finger left them.
+    delete root.dataset.dragging;
+    root.style.removeProperty("--drag");
+    root.style.removeProperty("--drag-part");
+    dragged = true;
+    setTimeout(() => { dragged = false; }, 60);
+    if (event.type === "pointerup" && (dx > root.clientWidth / 3 || (dx > 40 && speed > 0.5))) set({ view: "list", picked: false });
+  };
+  detailPane.addEventListener("pointerup", release);
+  detailPane.addEventListener("pointercancel", release);
+  // The end of a drag is not a tap on whatever was under the finger.
+  detailPane.addEventListener("click", (event) => { if (dragged) { event.preventDefault(); event.stopPropagation(); } }, true);
+
   /** @type {ResizeObserver | null} */
   let observer = null;
-  /** Re-reads the shape after something other than the size changed what fits. */
-  let refit = () => {};
   if (st.auto) {
     /** @param {number} width @param {number} height */
     const fit = (width, height) => {
       const layout = width >= 700 ? "regular" : "compact";
-      // Where the system keeps a trailing column for its status, the controls go in that column.
-      const bars = st.chrome === "system" || width > height || (width / height > 0.6 && width < 600) ? "vertical" : "horizontal";
-      if (layout !== st.layout || bars !== st.bars) set({ layout, bars });
+      // On a display this short the system shows no clock, so its column is free from the top.
+      const short = height < SHORT_MAX;
+      if (layout !== st.layout || short !== st.short) set({ layout, short });
     };
     // The first fit is the starting shape, not a fold: it must not animate.
     root.dataset.settling = "";
     fit(root.clientWidth, root.clientHeight);
     requestAnimationFrame(() => requestAnimationFrame(() => delete root.dataset.settling));
-    refit = () => fit(root.clientWidth, root.clientHeight);
     observer = new ResizeObserver(([entry]) => fit(entry.contentRect.width, entry.contentRect.height));
     observer.observe(root);
   }
 
-  return { set, refit, state: st, destroy() { timers.forEach(clearTimeout); observer?.disconnect(); container.replaceChildren(); } };
+  return { set, state: st, destroy() { timers.forEach(clearTimeout); observer?.disconnect(); container.replaceChildren(); } };
 }

@@ -15,7 +15,23 @@ npm run design:build
 That writes one self-contained file, `artifacts/design-direction/index.html`, with no network needs. On a desktop, open it from disk.
 
 - **In a wide window** it is a board: one live device you can fold and unfold, controls for app, situation, appearance, text size, motion and transparency, a wall of the key screens, the proposed words, and the open choices.
-- **In a narrow window, or with `#solo` on the address,** it is the prototype alone, filling the window and following its shape. On a Duo this is the honest way to look at it: fold and unfold the device and the layout follows. The small round button opens the same controls. An iPhone may preview a local HTML file without running its scripts, so on the device it arrives inside the [iOS shell app](../../products/ios/README.md), which shows exactly this view full screen. A folded Duo keeps its clock and status in a column on the trailing edge; there the prototype puts its rail in that column.
+- **In a narrow window, or with `#solo` on the address,** it is the prototype alone, filling the window and following its shape. On a Duo this is the honest way to look at it: fold and unfold the device and the layout follows. The same controls open from **Settings → Prototype controls**. An iPhone may preview a local HTML file without running its scripts, so on the device it arrives inside the [iOS shell app](../../products/ios/README.md), which shows exactly this view full screen.
+
+A screen can be opened directly by adding a scene to the address, as in `#solo?tab=settings&theme=dark`:
+
+| Key | Values |
+| --- | --- |
+| `tab` | `lookup`, `shortlist`, `communities`, `settings` |
+| `detail` | `1` opens the answer for the app |
+| `app` | an App Store ID from the specimens |
+| `report` | `tried`, `wrong`, `missing` opens the report sheet |
+| `surface` | `app`, `safari`, `share` |
+| `open` | `1` opens the Safari section |
+| `scenario` | `fresh`, `loading`, `down`, `offline`, `first` |
+| `theme`, `text` | `light` or `dark`; `default` or `large` |
+| `inset` | `top,right,bottom,left` in points: previews a device's safe areas in a desktop browser, with a stand-in clock |
+
+A Duo's safe areas, measured on a device: `inset=0,84,34,0` at 466 × 678 folded, at 678 × 466 folded and turned, and at 951 × 669 unfolded; `inset=82,0,34,0` at 669 × 951 unfolded and upright.
 
 The device frames on the board are 466 × 678 points folded and 951 × 669 points unfolded. Those come from Apple's published screenshot sizes for the two displays (1398 × 2034 and 2007 × 2853 pixels) at an assumed 3x scale. The aspect ratios are Apple's; the scale factor is an assumption.
 
@@ -63,9 +79,14 @@ The report sheet routes by what the person wants to say. Their own experience go
 
 ### Folded and unfolded
 
-- **Folded:** one column. Status, toolbar and tabs sit on a trailing vertical rail of glass controls, following Apple's guidance for the outer display.
+- **The app fills the display, in one colour, to every edge.** The system draws its clock and home indicator over the app; nothing of another colour marks where they are.
+- **The controls go where the system keeps room for them.** On three of the Duo's four poses the system keeps a column on one side for vertical bars, with its clock at the top. The toolbar sits in that column under the clock and the tabs at its foot, so the column is used and the content beside it runs the full height, to the bottom edge. Folded and turned on its side, the system shows no clock and the toolbar starts at the top of the column. The column can be on either side; the controls follow it.
+- **Unfolded and upright, the bars are horizontal.** The system keeps a tall band at the top with its clock at the trailing end. The toolbar shares that band, and on the list the title does. The tabs float at the bottom.
+- **Folded:** one column of content beside the controls.
 - **Unfolded:** two equal panes split on the hinge. The list is on the leading half and the answer on the trailing half. Nothing crosses the fold, so half-folding changes nothing.
+- **On a device with no such column,** an ordinary iPhone or an iPad, bars are horizontal: toolbar at the top, tabs floating at the bottom. With two panes each bar stays on its own side of the middle.
 - **Unfolding adds, it never rearranges.** The answer keeps its place and size; the list arrives beside it. Selection, scroll position, open evidence and an open sheet all survive the fold. Sheets stay on the trailing half.
+- **Going back.** With one column, Back is the first button of the toolbar: under the clock in the system's column, or at the leading end of a horizontal toolbar. A swipe to the right on the answer goes back too, and the answer follows the finger while it does.
 - **Four places:** Look Up, Shortlist, Communities, Settings.
 
 Apple's guidance used: the Human Interface Guidelines and [Preparing your app for iPhone Duo](https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo).

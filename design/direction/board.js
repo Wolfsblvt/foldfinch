@@ -19,10 +19,12 @@ function el(tag, props, ...kids) {
   return node;
 }
 
-// Screen sizes in points, from Apple's screenshot sizes for iPhone Duo at an assumed 3x scale.
+// Screen sizes in points, from Apple's screenshot sizes for iPhone Duo at an assumed 3x scale. The safe
+// areas are the ones a Duo reported: a column for vertical bars on the trailing edge and the home indicator.
+const DUO_RAIL = { top: 0, right: 84, bottom: 34, left: 0 };
 const POSES = {
-  outer: { layout: "compact", bars: "vertical", chrome: "outer", width: 466, height: 678, label: "Folded" },
-  inner: { layout: "regular", bars: "vertical", chrome: "inner", width: 951, height: 669, label: "Unfolded" },
+  outer: { layout: "compact", insets: DUO_RAIL, width: 466, height: 678, label: "Folded" },
+  inner: { layout: "regular", insets: DUO_RAIL, width: 951, height: 669, label: "Unfolded" },
 };
 const SURFACES = { app: "The app", safari: "Safari section", share: "Share Sheet" };
 const SCENARIOS = { fresh: "Up to date", loading: "Loading", down: "A source is down", offline: "Offline", first: "First use" };
@@ -91,14 +93,14 @@ function board() {
   function remount(extra = {}) {
     live?.destroy();
     const pose = POSES[/** @type {keyof typeof POSES} */ (view.pose)];
-    live = mount(screen, { ...view, layout: pose.layout, bars: pose.bars, chrome: pose.chrome, detail: true, ...extra });
+    live = mount(screen, { ...view, layout: pose.layout, insets: pose.insets, status: true, detail: true, ...extra });
   }
   /** @param {string} pose */
   function fold(pose) {
     view.pose = pose;
     device.dataset.pose = pose;
     const shape = POSES[/** @type {keyof typeof POSES} */ (pose)];
-    live.set({ layout: shape.layout, bars: shape.bars, chrome: shape.chrome });
+    live.set({ layout: shape.layout, insets: shape.insets });
     rebuildControls();
   }
 
@@ -120,7 +122,7 @@ function board() {
     const pose = POSES[/** @type {keyof typeof POSES} */ (item.pose)];
     const scale = 0.5;
     const holder = el("div", { class: "thumb-scale", style: `width:${pose.width}px;height:${pose.height}px;transform:scale(${scale})`, inert: true });
-    mount(holder, { layout: pose.layout, bars: pose.bars, chrome: pose.chrome, hold: true, motion: "reduced", ...item.opts });
+    mount(holder, { layout: pose.layout, insets: pose.insets, status: true, hold: true, motion: "reduced", ...item.opts });
     wall.append(el("button", { class: "thumb", onclick: () => {
       Object.assign(view, { surface: "app", scenario: "fresh", theme: "light" }, item.opts, { pose: item.pose });
       device.dataset.pose = item.pose;
@@ -159,42 +161,70 @@ function board() {
     el("ul", { class: "asks" }, ...ASKS.map(([title, body]) => el("li", {}, el("b", {}, title + " "), body)))));
 }
 
-function solo() {
-  const dark = matchMedia("(prefers-color-scheme: dark)");
-  const view = { surface: "app", appId: PETIT, scenario: "fresh", theme: dark.matches ? "dark" : "light", text: "default" };
-  const holder = el("div", { class: "solo" });
-  // A folded Duo keeps its clock and status in a column along the trailing edge. Controls belong in that
-  // column, so there the app takes the column over instead of staying clear of it.
-  const probe = el("div", { class: "solo-probe" });
-  const chrome = () => {
-    const rail = probe.offsetWidth;
-    const system = rail >= 48;
-    holder.toggleAttribute("data-system-rail", system);
-    holder.style.setProperty("--system-rail", `${rail}px`);
-    return system ? "system" : null;
+const TAB_IDS = ["lookup", "shortlist", "communities", "settings"];
+
+/**
+ * Reads a scene from the address, as in `#solo?tab=shortlist&theme=dark`, so one screen can be opened
+ * directly: by a link, or by the iOS shell when a build is photographed. Anything it does not know is ignored.
+ */
+function scene() {
+  const asked = new URLSearchParams(location.hash.split("?")[1] ?? "");
+  /** @param {string} key @param {readonly string[]} allowed */
+  const one = (key, allowed) => { const value = asked.get(key) ?? ""; return allowed.includes(value) ? { [key]: value } : {}; };
+  const app = Number(asked.get("app"));
+  // A desktop browser has no safe areas. `inset=0,84,34,0` (top, right, bottom, left) previews a Duo's.
+  const inset = (asked.get("inset") ?? "").split(",").map(Number);
+  return {
+    view: { ...one("surface", Object.keys(SURFACES)), ...one("scenario", Object.keys(SCENARIOS)), ...one("theme", ["light", "dark"]),
+      ...one("text", ["default", "large"]), ...(Number.isSafeInteger(app) && app > 0 ? { appId: app } : {}) },
+    first: { ...one("tab", TAB_IDS), ...one("report", ["tried", "wrong", "missing"]),
+      ...(asked.get("detail") === "1" ? { detail: true } : {}), ...(asked.get("open") === "1" ? { sectionOpen: true } : {}) },
+    insets: inset.length === 4 && inset.every((value) => value >= 0 && value < 400) ? { top: inset[0], right: inset[1], bottom: inset[2], left: inset[3] } : null,
   };
-  // Outside the safe area the page shows through, so it takes the app's own background.
+}
+
+function solo() {
+  const asked = scene();
+  const dark = matchMedia("(prefers-color-scheme: dark)");
+  const view = { surface: "app", appId: PETIT, scenario: "fresh", theme: dark.matches ? "dark" : "light", text: "default", ...asked.view };
+  const holder = el("div", { class: "solo" });
+  // The app fills the display and is told where the system draws over it. Each probe measures two safe areas.
+  const lead = el("div", { class: "solo-probe is-lead" }), trail = el("div", { class: "solo-probe is-trail" });
+  const insets = () => asked.insets ?? { top: lead.offsetHeight, right: trail.offsetWidth, bottom: trail.offsetHeight, left: lead.offsetWidth };
+  // The page behind the app takes the app's background, so nothing of another colour shows at an edge.
   const paint = () => { document.body.style.background = getComputedStyle(/** @type {Element} */ (holder.firstElementChild)).getPropertyValue("--bg"); };
+  const panel = el("div", { class: "solo-panel", hidden: true });
+  // The app's own Settings opens the prototype's controls. The stand-in host pages have no Settings, so
+  // only there the round button shows.
+  const button = el("button", { class: "solo-btn", "aria-label": "Prototype controls", onclick: () => { panel.hidden = !panel.hidden; } });
+  button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>';
   /** @type {ReturnType<typeof mount>} */ let live;
   /** @param {Record<string, any>} [extra] */
-  const remount = (extra = {}) => { live?.destroy(); live = mount(holder, { ...view, auto: true, chrome: chrome(), ...extra }); paint(); };
-  const panel = el("div", { class: "solo-panel", hidden: true });
+  const remount = (extra = {}) => {
+    live?.destroy();
+    live = mount(holder, { ...view, auto: true, insets: insets(), status: Boolean(asked.insets), onPrototype: () => { panel.hidden = false; }, ...extra });
+    button.hidden = view.surface === "app";
+    paint();
+  };
   panel.append(
     control("Surface", segmented(SURFACES, view.surface, (surface) => { view.surface = surface; remount(); })),
     control("App", appSelect(view.appId, (appId) => { view.appId = appId; live.set({ appId, picked: true, view: "detail" }); })),
     control("Situation", segmented(SCENARIOS, view.scenario, (scenario) => { view.scenario = scenario; live.set({ scenario }); })),
     control("Appearance", segmented({ light: "Light", dark: "Dark" }, view.theme, (theme) => { view.theme = theme; live.set({ theme }); paint(); })),
     control("Text", segmented({ default: "Default", large: "Larger" }, view.text, (text) => { view.text = text; live.set({ text }); })),
-    el("a", { href: "#board", style: "color:#7fb2ff;font-weight:600", onclick: () => setTimeout(start) }, "Show the board instead"));
-  const button = el("button", { class: "solo-btn", "aria-label": "Prototype controls", onclick: () => { panel.hidden = !panel.hidden; } });
-  button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>';
-  document.body.replaceChildren(holder, button, panel, probe);
-  remount();
-  const reshape = () => { const next = chrome(); if (next !== live.state.chrome) { live.set({ chrome: next }); live.refit(); } };
-  // The safe areas can arrive after the page has started, without the window changing size.
-  const watch = new ResizeObserver(reshape);
-  watch.observe(probe);
-  leave = () => { watch.disconnect(); document.body.style.background = ""; };
+    el("div", { style: "display:flex;gap:18px;align-items:center;justify-content:space-between" },
+      el("a", { href: "#board", style: "color:#7fb2ff;font-weight:600", onclick: () => setTimeout(start) }, "Show the board instead"),
+      el("button", { style: "font-weight:650;padding:8px 16px;border-radius:12px;background:#f4f4f6;color:#101014", onclick: () => { panel.hidden = true; } }, "Done")));
+  document.body.replaceChildren(holder, button, panel, lead, trail);
+  remount(asked.first);
+  // The safe areas can arrive after the page has started, and change when the device turns, with no resize.
+  const watch = new ResizeObserver(() => live.set({ insets: insets() }));
+  watch.observe(lead);
+  watch.observe(trail);
+  // Without a scene that names one, the appearance follows the system's.
+  const follow = () => { if (!asked.view.theme) { view.theme = dark.matches ? "dark" : "light"; live.set({ theme: view.theme }); paint(); } };
+  dark.addEventListener("change", follow);
+  leave = () => { watch.disconnect(); dark.removeEventListener("change", follow); document.body.style.background = ""; };
 }
 
 /** Undoes what the current view did to the page before the other one takes over. */
@@ -203,7 +233,8 @@ let leave = () => {};
 function start() {
   leave();
   leave = () => {};
-  const wantSolo = location.hash === "#solo" || (location.hash !== "#board" && window.innerWidth < 1000);
+  const mode = location.hash.slice(1).split("?")[0];
+  const wantSolo = mode === "solo" || (mode !== "board" && window.innerWidth < 1000);
   if (wantSolo) solo(); else board();
 }
 start();

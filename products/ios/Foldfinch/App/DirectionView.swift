@@ -12,11 +12,23 @@ struct DirectionView: UIViewRepresentable {
         Coordinator()
     }
 
+    /// The screen a launch asked for, as in `-scene "tab=settings&theme=dark"`, or nothing.
+    ///
+    /// This is how one build is photographed on many screens. Only the characters a scene is made of are
+    /// kept, so whatever starts the app cannot put script into the page.
+    private static var scene: String {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let flag = arguments.firstIndex(of: "-scene"), arguments.indices.contains(flag + 1) else { return "" }
+        return arguments[flag + 1].filter { $0.isASCII && ($0.isLetter || $0.isNumber || "=&,-_".contains($0)) }
+    }
+
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         // On a wide display the page would open as a board of screens; here it is always the prototype alone.
+        let scene = Self.scene
         configuration.userContentController.addUserScript(WKUserScript(
-            source: "location.hash = 'solo';", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            source: "location.hash = 'solo\(scene.isEmpty ? "" : "?" + scene)';",
+            injectionTime: .atDocumentStart, forMainFrameOnly: true))
         // An app does not pinch-zoom its own interface.
         configuration.userContentController.addUserScript(WKUserScript(
             source: """
