@@ -44,7 +44,7 @@ Not yet established: WorksOnDuo's own definition of `partial`. Its methodology p
 
 ## DuoKits
 
-- **Feed:** `https://duokits.com/apps.json`. Served with `max-age=0, must-revalidate` and no `ETag` seen, so every refresh downloads the whole 3.2 MB unless the server honours `If-Modified-Since`. Not yet tested.
+- **Feed:** `https://duokits.com/apps.json`. Served with `max-age=0, must-revalidate`, a `Last-Modified` date and no `ETag` (seen 2026-12-09). The app sends `If-Modified-Since`; whether the server answers it with `304` has not been observed, and if it does not, every refresh downloads the whole 3.1 MB.
 - **Licence:** the feed's `license` field is the CC BY 4.0 URL. Its terms say data "may be reused with attribution and a link to the relevant listing page". We link each observation to its listing page, which satisfies both.
 - **Record page:** `https://duokits.com/apps/<slug>`, given in each record's `url`.
 - **Reporting:** `https://duokits.com/submit`, or email. It is shaped for developers listing an app more than for owners reporting behaviour. No prefill parameter is documented.

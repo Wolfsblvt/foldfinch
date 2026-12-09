@@ -17,13 +17,12 @@ const here = dirname(fileURLToPath(import.meta.url));
 // A product that carries the direction names its own output file; the default is the one people open.
 const out = resolve(root, process.argv[2] ?? "artifacts/design-direction/index.html");
 
-const { observations, snapshots, developers } = loadSpecimens();
+const { feeds, observations } = loadSpecimens();
 
 const data = {
   cutOn: "2026-12-09",
-  observations,
-  snapshots,
-  developers,
+  // One snapshot per provider, as the core normalized it.
+  feeds,
   // Counted from the full feeds in docs/reference/2026-12-09-provider-feed-survey.md.
   survey: { date: "2026-12-09", worksonduo: { records: 1297, deviceTested: 1 }, duokits: { records: 1644, deviceTested: 0 } },
   // A real listing that neither directory holds: the owner's second example app.
@@ -66,4 +65,4 @@ const html = readFileSync(resolve(here, "template.html"), "utf8")
 
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, html);
-console.log(`${out}\n${(html.length / 1024).toFixed(0)} KB · ${observations.length} observations · ${Object.keys(snapshots).join(", ")}`);
+console.log(`${out}\n${(html.length / 1024).toFixed(0)} KB · ${observations.length} observations · ${Object.keys(feeds).join(", ")}`);

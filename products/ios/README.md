@@ -7,16 +7,19 @@ The Foldfinch app for iPhone and iPad, and the place its Safari Web Extension an
 ## What the shell does
 
 - Opens the bundled design direction as the prototype alone, edge to edge. The page fills the display, puts its controls where the system keeps room for them, and switches layout as the display changes shape.
-- Loads nothing from the network and sends nothing. The page and its data are built into the app from the repository's fixtures.
+- **Looks up real apps.** It downloads the two directories' public data files, [WorksOnDuo and DuoKits](../../docs/providers.md), and keeps the last good copy of each on the device, so a lookup works offline and says how old its data is. That is the app's only network traffic: it sends nothing about the person or what they look up, keeps no cookies, and has no server of its own. A copy checked in the last 12 hours is not fetched again; **Settings → Check for newer data** asks now.
+- The page itself cannot reach the network. It asks the app for a directory's file by provider id; the addresses come from the registry in `compat-core`, written into the bundle at build time.
+- Keeps the shortlist and the default report site on the device.
 - Opens a web link in the browser. Nothing else can leave the page.
 - **Settings → Prototype controls** opens the prototype's own controls: surface, app, situation, appearance, text size. On the stand-in Safari and Share Sheet pages, which have no Settings, a round button in the lower corner opens them.
-- Launched with `-scene`, it opens one screen directly, for example `-scene "tab=settings&theme=dark"`. The keys are listed in the [design direction](../../design/direction/README.md). This is how one build is photographed on many screens.
+- Launched with `-scene`, it opens one screen directly, for example `-scene "tab=settings&theme=dark"`. The keys are listed in the [design direction](../../design/direction/README.md). This is how one build is photographed on many screens. **A launch that names a scene reads the bundled sample and contacts no one**, so photographs are repeatable and cost the communities nothing.
 
 ## What it is not
 
 - No native interface. Everything on screen is the web prototype, so it shows layout, wording, motion and folding, and says nothing about native performance or real Liquid Glass.
 - No Safari Web Extension, no Share Sheet extension, no App Group, no entitlements.
-- No live provider data. It shows the specimens cut on the date the page states.
+- No shared cache. The copies live in the app's own container; the Safari and Share Sheet extensions will need an App Group.
+- No decided refresh policy. The intervals are provisional and listed under [Decisions → Open](../../docs/DECISIONS.md#open).
 - No app icon. No mark is designed or approved, so the Home Screen shows the system placeholder.
 - It does not follow the system's text size. Use the prototype's own text-size control.
 
@@ -24,10 +27,11 @@ The Foldfinch app for iPhone and iPad, and the place its Safari Web Extension an
 
 ```text
 Foldfinch/
-  App/               the app entry and the one view that shows the page
+  App/               the app entry, the view that shows the page, and FeedStore, which fetches and keeps the feeds
   Assets.xcassets/   the launch background
-  Resources/         the built design direction; generated, not committed
+  Resources/         generated, not committed: the built page, feeds.json, one sample file per provider
 ci/                  runner tools, the simulator photographs and the helper that moves the simulator's hinge
+resources.mjs        writes Resources/
 project.yml          XcodeGen project; no Xcode project is committed
 ```
 
@@ -38,7 +42,7 @@ There is no local Swift toolchain, so the app builds in the [`iOS app` workflow]
 On a Mac with Xcode 27 and XcodeGen, from the repository root:
 
 ```sh
-node design/direction/build.mjs products/ios/Foldfinch/Resources/direction.html
+node products/ios/resources.mjs
 cd products/ios && xcodegen generate
 ```
 
@@ -54,3 +58,4 @@ Each run photographs the simulator build with [`ci/screenshots.py`](ci/screensho
 
 - **Minimum iOS version.** The shell asks for iOS 26, the first release with Liquid Glass. The product's floor is not decided.
 - **Swift language mode.** The shell uses Swift 6.
+- **The network path is unproven on a device.** It compiles, and the bridge between the page and the app is photographed with the sample. Fetching the real files, the conditional requests and the offline copy have only been reasoned about until the app runs on a phone.

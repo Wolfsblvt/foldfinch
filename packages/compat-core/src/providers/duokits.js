@@ -83,6 +83,7 @@ export function normalizeDuoKits(feed) {
       appId: listing.appId,
       storefront: listing.storefront,
       appName: text(record.name),
+      developer: text(record.developer),
       recordUrl: webUrl(record.url),
       originalStatus,
       originalLabel: text(record.tierLabel) ?? text(tiers[originalStatus]?.label),

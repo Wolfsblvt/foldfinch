@@ -2,14 +2,15 @@ import SwiftUI
 import UIKit
 import WebKit
 
-/// Shows the proposed design direction full screen.
+/// Shows the proposed design direction full screen, with the directories' real data behind it.
 ///
 /// This is a carrier for judging the direction on a real device, not the product's interface. The page is
-/// bundled with the app, loads nothing from the network and sends nothing. A link that leaves it opens in
-/// the browser.
+/// bundled with the app and cannot reach the network itself. It asks the app, by provider id, for a
+/// directory's file; `FeedStore` fetches and keeps those files. A link that leaves the page opens in the browser.
 struct DirectionView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator {
-        Coordinator()
+        // A launch that names a scene is a photograph: it reads the bundled sample and asks no provider.
+        Coordinator(sample: !Self.scene.isEmpty)
     }
 
     /// The screen a launch asked for, as in `-scene "tab=settings&theme=dark"`, or nothing.
@@ -37,6 +38,10 @@ struct DirectionView: UIViewRepresentable {
                 """,
             injectionTime: .atDocumentEnd, forMainFrameOnly: true))
 
+        for name in Coordinator.ports {
+            configuration.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: name)
+        }
+
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = context.coordinator
         webView.allowsLinkPreview = false
@@ -60,7 +65,62 @@ struct DirectionView: UIViewRepresentable {
     func updateUIView(_ webView: WKWebView, context: Context) {}
 
     @MainActor
-    final class Coordinator: NSObject, WKNavigationDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandlerWithReply {
+        /// The two things the page may ask the app for: a directory's file, and what the person kept.
+        static let ports = ["feeds", "settings"]
+        private static let keptKey = "kept"
+
+        private let sample: Bool
+        private let store: FeedStore
+
+        init(sample: Bool) {
+            self.sample = sample
+            store = FeedStore(sample: sample)
+        }
+
+        /// Answers the page. Only the bundled page's main frame is heard, and it can name a provider only by
+        /// its id: which address that means is decided by the bundled list, not by the page.
+        func userContentController(
+            _ userContentController: WKUserContentController, didReceive message: WKScriptMessage
+        ) async -> (Any?, String?) {
+            guard message.frameInfo.isMainFrame, let body = message.body as? [String: Any] else {
+                return (nil, "not understood")
+            }
+            switch message.name {
+            case "feeds":
+                guard let id = body["feed"] as? String,
+                    let want = (body["want"] as? String).flatMap(FeedStore.Want.init(rawValue:))
+                else { return (nil, "not understood") }
+                let have = (body["have"] as? String).flatMap { try? Date($0, strategy: .iso8601) }
+                let copy = await store.copy(of: id, want: want, have: have)
+                let reply: [String: Any] = [
+                    "text": Self.orNull(copy.text),
+                    "savedAt": Self.orNull(copy.savedAt?.formatted(.iso8601)),
+                    "checkedAt": Self.orNull(copy.checkedAt?.formatted(.iso8601)),
+                    "problem": Self.orNull(copy.problem),
+                    "sample": copy.sample,
+                ]
+                return (reply, nil)
+            case "settings":
+                // What the person kept (their shortlist, their default report site) stays on this device.
+                if let save = body["save"] as? String, save.utf8.count < 200_000 {
+                    if !sample { UserDefaults.standard.set(save, forKey: Self.keptKey) }
+                    return (true, nil)
+                }
+                let kept = sample ? nil : UserDefaults.standard.string(forKey: Self.keptKey)
+                let reply: [String: Any] = ["sample": sample, "kept": Self.orNull(kept)]
+                return (reply, nil)
+            default:
+                return (nil, "not understood")
+            }
+        }
+
+        /// The page reads a missing value as `null`.
+        private static func orNull(_ value: String?) -> Any {
+            if let value { return value }
+            return NSNull()
+        }
+
         func webView(
             _ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction
         ) async -> WKNavigationActionPolicy {

@@ -55,10 +55,11 @@ jobs:
           node-version: 22
       - name: Run the tests
         run: npm test
-      - name: Build the design direction into the app
+      - name: Build what the app bundles
         run: |
-          node design/direction/build.mjs products/ios/Foldfinch/Resources/direction.html
+          node products/ios/resources.mjs
           test -s products/ios/Foldfinch/Resources/direction.html
+          test -s products/ios/Foldfinch/Resources/feeds.json
       - name: Install digest-pinned XcodeGen
         run: bash products/ios/ci/tools.sh
       - name: Generate the Xcode project

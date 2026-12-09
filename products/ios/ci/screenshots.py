@@ -22,7 +22,7 @@ NOTION, NETFLIX = 1232780281, 363590051
 
 # Each scene: its name, what the app is asked to open, and the system appearance it is photographed in.
 SCENES = [
-    ("lookup", "", "light"),
+    ("lookup", "tab=lookup", "light"),
     ("answer", "detail=1", "light"),
     ("report", "detail=1&report=tried", "light"),
     ("shortlist", "tab=shortlist", "light"),
@@ -31,7 +31,7 @@ SCENES = [
     ("first-use", "scenario=first", "light"),
     ("safari", f"surface=safari&open=1&app={NOTION}", "light"),
     ("share", f"surface=share&app={NETFLIX}", "light"),
-    ("lookup-dark", "", "dark"),
+    ("lookup-dark", "tab=lookup", "dark"),
     ("disagree-dark", f"detail=1&app={NOTION}", "dark"),
 ]
 # Enough to judge the layout in a pose, or on another device, without repeating every screen.
@@ -136,7 +136,8 @@ def photograph_scenes(udid: str, destination: Path, prefix: str, names: tuple | 
             simctl("ui", udid, "appearance", wanted)
             appearance = wanted
         simctl("terminate", udid, BUNDLE, check=False)
-        simctl("launch", udid, BUNDLE, *(["-scene", scene] if scene else []))
+        # Every launch names a scene. A launch without one would fetch the communities' real files.
+        simctl("launch", udid, BUNDLE, "-scene", scene)
         # A photograph taken before the page has drawn shows only the launch colour.
         time.sleep(7)
         target = destination / f"{prefix}-{name}.png"
@@ -173,7 +174,7 @@ def main(app: str, output: str, kinds: list[str]) -> None:
         print("booted", flush=True)
         simctl("install", udid, app)
         # The first launch after a boot is much slower than the ones that follow.
-        simctl("launch", udid, BUNDLE)
+        simctl("launch", udid, BUNDLE, "-scene", "tab=lookup")
         time.sleep(12)
         if kind != "duo":
             photograph_scenes(udid, destination, kind, BRIEF, None)
