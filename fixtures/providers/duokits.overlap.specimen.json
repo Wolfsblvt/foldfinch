@@ -1,0 +1,105 @@
+{
+  "name": "DuoKits — iPhone Duo app directory",
+  "description": "Independent iPhone Duo app catalog with separate design tiers, source claims and pending verification. Evidence sources and dates accompany each listing.",
+  "url": "https://duokits.com/",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "lastUpdated": "2026-11-24T03:57:12.193Z",
+  "tiers": {
+    "built": {
+      "label": "Built for Duo",
+      "meaning": "Does something specific with the hardware: a different layout folded and unfolded, Split View, the half-open position or the outer display."
+    },
+    "adapted": {
+      "label": "Adapted",
+      "meaning": "Rebuilt with the iOS 27 SDK or later, so it resizes to the 7.6-inch inner display instead of showing black borders. With the iOS 27.1 SDK it can use the whole screen."
+    },
+    "compatible": {
+      "label": "Compatible",
+      "meaning": "Runs unchanged. It looks normal on the outer display and keeps its phone layout, with black borders, when unfolded."
+    },
+    "claimed": {
+      "label": "Supports Duo",
+      "meaning": "The developer or App Store listing mentions iPhone Duo support."
+    },
+    "pending": {
+      "label": "Unverified",
+      "meaning": "A product lead with no established Duo support evidence. Any reported incompatibility is retained in its source notes."
+    }
+  },
+  "apps": [
+    {
+      "name": "Notion",
+      "slug": "notion",
+      "url": "https://duokits.com/apps/notion",
+      "tagline": "Notes, docs, tasks and databases in one shared workspace",
+      "category": "Productivity",
+      "tier": "compatible",
+      "tierLabel": "Compatible",
+      "usesFold": false,
+      "howItUsesTheDuo": "Notion's App Store release notes for version 1.7.348 (October 21, 2026) read \"iPhone Duo support, bug fixes, and performance improvements.\" No Duo-specific layout or feature has been described by Notion.",
+      "features": [
+        "Notes, docs and task lists",
+        "Databases with table, board, calendar and map views",
+        "Notion AI questions and drafting",
+        "AI Meeting Notes",
+        "Real-time collaboration and comments",
+        "Syncs with web, Mac and Windows"
+      ],
+      "price": "Free + IAP",
+      "appStoreUrl": "https://apps.apple.com/us/app/notion-notes-tasks-ai/id1232780281",
+      "websiteUrl": "https://www.notion.so",
+      "developer": "Notion Labs, Incorporated",
+      "verified": {
+        "date": "2026-10-21",
+        "method": "developer-statement",
+        "sourceUrl": "https://apps.apple.com/us/app/notion-notes-tasks-ai/id1232780281",
+        "testedOnDevice": false
+      },
+      "dateAdded": "2026-10-22",
+      "icon": "https://duokits.com/media/apps/notion/icon-512.webp?v=37c23e9baa523d67bc0262a0",
+      "evidence": null,
+      "translations": {
+        "zh": "https://duokits.com/zh/apps/notion",
+        "ja": "https://duokits.com/ja/apps/notion",
+        "ko": "https://duokits.com/ko/apps/notion"
+      }
+    },
+    {
+      "name": "Asphalt Legends",
+      "slug": "asphalt-legends",
+      "url": "https://duokits.com/apps/asphalt-legends",
+      "tagline": "Gameloft's arcade racer, updated with support for iPhone Duo",
+      "category": "Games",
+      "tier": "compatible",
+      "tierLabel": "Compatible",
+      "usesFold": false,
+      "howItUsesTheDuo": "Gameloft's App Store release notes for version 53.5.3, published on October 19, 2026, open with one line: \"Added support for iPhone Duo.\" The notes do not describe any fold-specific behavior, such as a different layout on the outer display or a half-open mode, so we list it as adapted rather than built for the Duo.",
+      "features": [
+        "More than 250 licensed cars",
+        "Cross-platform online races against up to seven opponents",
+        "Private lobbies and a friend list",
+        "Clubs with shared rewards",
+        "Cooperative Security vs. Syndicate chase mode",
+        "Regular seasons and themed events"
+      ],
+      "price": "Free + IAP",
+      "appStoreUrl": "https://apps.apple.com/us/app/asphalt-legends-racing-game/id805603214",
+      "websiteUrl": null,
+      "developer": "Gameloft",
+      "verified": {
+        "date": "2026-10-19",
+        "method": "developer-statement",
+        "sourceUrl": "https://apps.apple.com/us/app/asphalt-legends-racing-game/id805603214",
+        "testedOnDevice": false
+      },
+      "dateAdded": "2026-10-22",
+      "icon": "https://duokits.com/media/apps/asphalt-legends/icon-512.webp?v=37c23e9baa523d67bc0262a0",
+      "evidence": null,
+      "translations": {
+        "zh": "https://duokits.com/zh/apps/asphalt-legends",
+        "ja": "https://duokits.com/ja/apps/asphalt-legends",
+        "ko": "https://duokits.com/ko/apps/asphalt-legends"
+      }
+    }
+  ]
+}

@@ -18,7 +18,7 @@ From the repository root:
 npm test
 ```
 
-This runs every test under `packages/` with Node's built-in test runner. Success ends with `fail 0`.
+This runs every `*.test.js` file in the repository with Node's built-in test runner. Success ends with `fail 0`.
 
 To run one package:
 
@@ -26,6 +26,14 @@ To run one package:
 cd packages/compat-core
 npm test
 ```
+
+## Build the design direction
+
+```sh
+npm run design:build
+```
+
+This writes one self-contained HTML file to `artifacts/design-direction/index.html`: a clickable prototype of the proposed experience, drawn from the fixtures through the core. What it is and how to read it is in the [direction's own README](../design/direction/README.md).
 
 ## Check the adapters against live feeds
 
@@ -57,8 +65,19 @@ This makes two requests to community sites. Do it when you need it, not in a loo
 - Generated or downloaded files go under `artifacts/`, which Git ignores.
 - Never commit signing material, provisioning profiles, device identifiers or credentials. The ignore rules cover the common file types; they are a net, not a licence to be careless.
 
+## Build the iOS app
+
+The app builds in the [`iOS app` workflow](../.github/workflows/ios-build.yml) on a hosted macOS runner. It runs on a pull request and on `main` when the app or what it bundles changes, and by hand from the Actions tab. Each run:
+
+1. runs `npm test`;
+2. builds the design direction into the app's resources;
+3. generates the Xcode project from [`products/ios/project.yml`](../products/ios/project.yml) with a digest-pinned XcodeGen;
+4. builds the Release device app unsigned and uploads it as `foldfinch-unsigned`, with its SHA-256 in the run summary;
+5. builds for the simulator and uploads photographs of the app on the Duo simulator as `foldfinch-screenshots`. A run started by hand can add an iPhone and an iPad. The Duo simulator starts folded and has no command to unfold it, so only its outer display is photographed. The photographs are evidence for people; a failure there does not fail the run.
+
+The workflow holds no secrets and signs nothing. An unsigned build cannot be installed; signing and delivery to test devices happen outside this repository. What the app is today is in [its README](../products/ios/README.md).
+
 ## Not available yet
 
-- **iOS build.** There is no Xcode project yet, and no build workflow in this repository.
-- **Swift toolchain on the development machine.** Not installed.
-- **CI.** None yet.
+- **Swift toolchain on the development machine.** Not installed, so the workflow run is the only compile check.
+- **Tests in CI on their own.** `npm test` runs only inside the iOS workflow.

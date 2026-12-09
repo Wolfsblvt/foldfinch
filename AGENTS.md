@@ -10,8 +10,9 @@ Rules and commands that apply to this repository only: Foldfinch, a community-po
 | --- | --- |
 | Verify everything | `npm test` from the repository root |
 | Verify the core only | `npm test` in `packages/compat-core` |
+| Build the design direction | `npm run design:build` |
 
-Node.js 22 or newer. No install step: the core has no dependencies. There is nothing to run yet beyond the tests, and no iOS build route. Details in [Development](docs/DEVELOPMENT.md).
+Node.js 22 or newer. No install step: the core has no dependencies. The iOS app builds only in the `iOS app` workflow, unsigned; there is no local Swift toolchain. Details in [Development](docs/DEVELOPMENT.md).
 
 ## Branches
 
@@ -22,7 +23,7 @@ main:
   required pre-integration evidence: none
   required approval/review: none
   resolved conversations: no
-  automatic CI: none
+  automatic CI: `iOS app` builds unsigned on pull requests and on `main` when the app or what it bundles changes; informational
   automatic retained branch effects: none
   other pre-update evidence: `npm test` passes locally
 ```

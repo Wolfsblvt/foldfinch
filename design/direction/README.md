@@ -1,0 +1,123 @@
+# Experience direction
+
+## Meaning
+
+A **proposed** design direction for the whole product experience: the app, the section on App Store pages in Safari, and the Share Sheet lookup, on iPhone Duo folded and unfolded. It is a rendered, clickable prototype built from the real provider specimens through the real core, plus the words and reading rules it proposes. It exists so the direction can be looked at and reacted to before any native code hardens around it.
+
+Nothing here is ratified. The compact vocabulary and the way several sources sit together are still listed as open in [Decisions](../../docs/DECISIONS.md); this folder holds the proposal for them. Once a direction is accepted, the accepted parts move to their lasting homes and this folder is retired or kept as the reference it was judged from.
+
+## Open it
+
+```sh
+npm run design:build
+```
+
+That writes one self-contained file, `artifacts/design-direction/index.html`, with no network needs. On a desktop, open it from disk.
+
+- **In a wide window** it is a board: one live device you can fold and unfold, controls for app, situation, appearance, text size, motion and transparency, a wall of the key screens, the proposed words, and the open choices.
+- **In a narrow window, or with `#solo` on the address,** it is the prototype alone, filling the window and following its shape. On a Duo this is the honest way to look at it: fold and unfold the device and the layout follows. The small round button opens the same controls. An iPhone may preview a local HTML file without running its scripts, so on the device it arrives inside the [iOS shell app](../../products/ios/README.md), which shows exactly this view full screen. A folded Duo keeps its clock and status in a column on the trailing edge; there the prototype puts its rail in that column.
+
+The device frames on the board are 466 × 678 points folded and 951 × 669 points unfolded. Those come from Apple's published screenshot sizes for the two displays (1398 × 2034 and 2007 × 2853 pixels) at an assumed 3x scale. The aspect ratios are Apple's; the scale factor is an assumption.
+
+## What it proposes
+
+### The answer is a picture
+
+Every answer is a small drawing of the unfolded display with its hinge, showing how the app sits on it: two panes for a layout made for the Duo, one filled frame, a phone-shaped block with borders, and so on. The same drawing appears in lists, in the answer, in the Safari section and in the Share Sheet.
+
+The drawing is **solid only when a source says someone ran the app on a device**. In every other case it is hollow. Today that is one record in the specimens and one in 1,297 in the largest feed, so almost everything is hollow, and that is the truthful picture. There are no tiers, medals, percentages or scores.
+
+### The words
+
+| What a source says | Word shown | The line that keeps it honest |
+| --- | --- | --- |
+| A layout made for the Duo | **Designed for Duo** | Does something made for the Duo: its own layout folded and unfolded, the hinge, or the outer display. |
+| Resizes, no borders | **Fills the display** | That says nothing about how good the layout is. |
+| Phone layout with borders | **Letterboxed** | Keeps its phone layout, with borders beside it, when the Duo is unfolded. |
+| Mixed behaviour | **Mixed** | The source does not say which parts. |
+| Support is mentioned, no presentation | **Support mentioned** | A source mentions Duo support without saying how the app looks unfolded. |
+| Listed with nothing established | **Listed, nothing known** | A directory lists this app and has established nothing about it yet. |
+| A status this version does not know | **Status we can't read** | The source's own word is shown as written. |
+| No source lists the app | **Nothing known yet** | That is not a sign it works badly, or well. |
+| Sources differ | **Sources disagree** | Both are shown; neither is picked. |
+
+"Designed for Duo" was chosen to stay clear of Apple's "made for" badge wording and of "Built for Duo", which is one directory's own label. Each source's own word is always shown beside ours.
+
+What a statement rests on gets its own short words: Tested on a Duo, Owner report, Apple showcase, Developer says, Store listing, Press, Build metadata, Directory listing, No evidence given. The device line has three values, because "they said no" and "they did not say" are different facts: **Tested on a Duo**, **Not tested on a device**, **No device test on record**.
+
+The words and rules are in [`reading.js`](reading.js), with tests in [`reading.test.js`](reading.test.js).
+
+### Several sources, one screen
+
+- **Agreement** reads as that one statement, led by the source with the strongest basis, then the most recent check.
+- **Difference** reads as "Sources disagree". Every side is kept and shown side by side with its source. No side is picked, even when one has the stronger basis.
+- **One origin, not two.** When two sources cite the same evidence link, the answer says so. Two directories repeating one announcement are one piece of evidence.
+- **One row per source, always, in a fixed order.** A community with no readable data has the same row as one with a feed; it holds a link where the statement would be. When that community gains a feed the row fills in and nothing moves. This is the part that lets the product get better without a redesign.
+- **A source that is still loading or cannot be reached is never read as "nothing known".** The answer says "Checking" or "Couldn't check" and names the source.
+
+### Reporting is first-class
+
+"Has anyone tried it on a Duo?" sits directly under the answer, above the per-source list, with quick links into the two owner-report communities and one primary action: **Report how it runs on yours**.
+
+The report sheet routes by what the person wants to say. Their own experience goes to a community that collects owner reports. A correction goes to the source whose record is wrong. A missing app goes to the directory that could list it. The app sends nothing itself and prefills nothing; where a form has no documented prefill, the action is "Copy link and open". A person can choose a default report site.
+
+### Folded and unfolded
+
+- **Folded:** one column. Status, toolbar and tabs sit on a trailing vertical rail of glass controls, following Apple's guidance for the outer display.
+- **Unfolded:** two equal panes split on the hinge. The list is on the leading half and the answer on the trailing half. Nothing crosses the fold, so half-folding changes nothing.
+- **Unfolding adds, it never rearranges.** The answer keeps its place and size; the list arrives beside it. Selection, scroll position, open evidence and an open sheet all survive the fold. Sheets stay on the trailing half.
+- **Four places:** Look Up, Shortlist, Communities, Settings.
+
+Apple's guidance used: the Human Interface Guidelines and [Preparing your app for iPhone Duo](https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo).
+
+### Motion, glass and accessibility
+
+- Motion carries meaning only: the answer pushes in from the list when folded, evidence opens in place, a late source's row arrives without moving the rows above it. Durations sit between 150 and 380 ms and every transition can be interrupted.
+- With reduced motion the same changes happen at once; nothing is conveyed by movement alone.
+- Glass is used for controls and navigation only. Content sits on plain surfaces. With reduced transparency the controls become solid.
+- Larger text reflows rather than truncates. Light and dark share one hierarchy. Meaning never rests on colour alone: every answer has a drawing, a word and a line of text.
+
+### The Safari section and the Share Sheet
+
+The Safari section is one line under the app's name on its App Store page, marked as community data that an extension added and Apple did not. It opens in place to the same rows as the app, and it can be hidden.
+
+The Share Sheet lookup shows the whole answer, the quick links and the report action without leaving the App Store. The system decides where that sheet sits; the prototype's placement is a guess.
+
+## What is real and what is a stand-in
+
+| Real | Stand-in |
+| --- | --- |
+| Every observation, normalized by `compat-core` from `fixtures/` | The App Store page and the system share sheet around our parts |
+| Provider names, links, record pages and report routes from the registry | Icons: hand-drawn in the line style of the shared icon set. The app uses system symbols; the web section takes the shared set |
+| Pasting any App Store link, parsed by the core | App icons: lettered tiles. Real icons need a decision on where they come from |
+| The counts from the dated feed survey | Developer names: read beside the observation at build time, because the observation shape does not carry them yet |
+| Layout switching on the real viewport shape | Liquid Glass: a blur approximation in a browser |
+| | The steps for turning on the Safari extension and the share action: written from Apple's general pattern, not checked on a device |
+
+The disagreement cases come from five extra records cut unaltered from the live feeds, in `fixtures/providers/*.overlap.specimen.json`.
+
+## What was checked, and what was not
+
+Checked in a desktop browser at both device sizes, light and dark: the list and the answer, folding with a sheet open, the report sheet, evidence disclosure, all four tabs, the Safari section collapsed and open, the Share Sheet, loading with sources arriving one at a time, a source that cannot be reached, offline, first use, larger text, and that the built file contains no local paths. The reading rules have automated tests.
+
+Not checked: anything on a physical Duo, including the real fold, the real safe areas and the real glass. VoiceOver and keyboard traversal. Performance. Whether the assumed 3x scale is right. Native SwiftUI: no product interface is written; the iOS app is a shell around this page.
+
+## Open choices
+
+For the owner's taste:
+
+1. **The words.** Especially "Designed for Duo", "Fills the display", "Mixed" and "Support mentioned".
+2. **The picture as the answer.** Solid for tested, hollow for said or inferred, and nothing else. Enough at a glance?
+3. **Never picking a side** when sources differ, against leading with the stronger basis and noting the other.
+4. **Reports above sources.** Too forward, or right?
+5. **Unfolding adds, never rearranges**, with an even split on the hinge.
+6. **Four places**, with Communities as its own destination.
+7. **App icons** and where they may come from.
+8. **Temperature.** Calm neutral surfaces, one colour per kind of answer, glass on controls only. More character than this?
+
+For the project lead and the core:
+
+- Whether the reading rules move into `compat-core` as written.
+- Whether observations should carry the developer name and an icon reference.
+- Whether a status of "listed with no evidence" and a "mention" stay two words or become one.
+- Which icon family the answer drawings are admitted to.

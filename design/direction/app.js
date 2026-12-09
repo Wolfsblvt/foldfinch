@@ -1,0 +1,859 @@
+// @ts-check
+/**
+ * The rendered design direction: the app, the Safari section and the Share Sheet lookup, drawn
+ * from the real fixtures through the real core. A prototype to look at and react to, not product
+ * code. See README.md beside this file.
+ *
+ * Provider text only ever reaches the page through `textContent`.
+ */
+import { findAppStoreListing } from "../../packages/compat-core/src/app-store-url.js";
+import { PROVIDERS, providerById, providerLinks } from "../../packages/compat-core/src/providers/registry.js";
+import { BASIS_WORDS, PRESENTATION_WORDS, deviceLine, readApp, reportRoutes, statementKind } from "./reading.js";
+
+/** @type {any} Injected by build.mjs: observations normalized by compat-core from the fixtures. */
+const data = /** @type {any} */ (globalThis).DATA;
+
+// ───────────────────────── Small helpers ─────────────────────────
+
+/**
+ * @param {string} tag
+ * @param {Record<string, any> | null} [props]
+ * @param {...(Node | string | null | undefined | false)} kids
+ * @returns {any}
+ */
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [key, value] of Object.entries(props ?? {})) {
+    if (value === null || value === undefined || value === false) continue;
+    if (key === "class") el.className = value;
+    else if (key.startsWith("on")) el.addEventListener(key.slice(2), value);
+    else el.setAttribute(key, value === true ? "" : String(value));
+  }
+  for (const kid of kids) if (kid) el.append(kid);
+  return el;
+}
+
+// Stand-ins in Lucide's line language. The native app uses SF Symbols; the web section takes its
+// icons from the shared icon package when it is built.
+const ICONS = {
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  bookmark: '<path d="M6 4h12v17l-6-4-6 4z"/>',
+  people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5a5 5 0 0 1 4.5 5"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>',
+  back: '<path d="m14.5 5-7 7 7 7"/>',
+  chevron: '<path d="m9 5 7 7-7 7"/>',
+  share: '<path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
+  flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  out: '<path d="M8 16 17 7M9 7h8v8"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  wifi: '<path d="M3 9.5a13 13 0 0 1 18 0M6.5 13a8 8 0 0 1 11 0M10 16.5a3 3 0 0 1 4 0"/>',
+  alert: '<path d="M12 4 2.5 20h19zM12 10v4.5M12 17.5v.2"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>',
+  paste: '<rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3.5h6V5"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+  sliders: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  mark: '<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M12 6v12"/>',
+};
+
+/** @param {keyof typeof ICONS} name @param {string} [cls] */
+function icon(name, cls) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  if (cls) svg.setAttribute("class", cls);
+  svg.innerHTML = ICONS[name];
+  return svg;
+}
+
+const GLYPH_BODY = {
+  "duo-specific": '<rect class="g-fill" x="5" y="5" width="16" height="24" rx="3.5"/><rect class="g-fill" x="27" y="5" width="16" height="24" rx="3.5"/>',
+  "fills-display": '<rect class="g-fill" x="5" y="5" width="38" height="24" rx="3.5"/>',
+  letterboxed: '<rect class="g-fill" x="16.5" y="5" width="15" height="24" rx="3.5"/><path class="g-line g-faint" d="M7 24l5-14M36 24l5-14"/>',
+  partial: '<rect class="g-fill" x="5" y="5" width="16" height="24" rx="3.5"/><rect class="g-fill g-open" x="30" y="5" width="10" height="24" rx="3.5"/>',
+  mentioned: '<path class="g-line" d="M15 9.5h18a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-8.5l-5 4v-4H15a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3z"/>',
+  listed: '<path class="g-line g-faint" d="M14 11.5h20M14 17h20M14 22.5h11"/>',
+  unrecognized: '<circle cx="17" cy="17" r="1.8" fill="currentColor"/><circle cx="24" cy="17" r="1.8" fill="currentColor"/><circle cx="31" cy="17" r="1.8" fill="currentColor"/>',
+  nothing: '<text x="24" y="22.5">?</text>',
+  disagree: '<text x="24" y="22.5">≠</text>',
+};
+const DASHED = new Set(["mentioned", "listed", "unrecognized", "nothing"]);
+
+/**
+ * The pictogram: the Duo's unfolded display, and how the app sits on it. Solid when someone ran it
+ * on a device, hollow when it was only said or inferred.
+ * @param {string} kind @param {boolean} tested @param {string} [cls]
+ */
+export function glyph(kind, tested, cls = "") {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 48 34");
+  svg.setAttribute("class", `glyph k-${kind} ${tested ? "is-tested" : ""} ${cls}`);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", `${PRESENTATION_WORDS[kind].word}, ${tested ? "tested on a Duo" : "not tested on a device"}`);
+  svg.innerHTML = `<rect class="g-frame ${DASHED.has(kind) ? "g-dash" : ""}" x="1" y="1" width="46" height="32" rx="7"/>`
+    + (kind === "disagree" || kind === "nothing" ? "" : '<path class="g-hinge" d="M24 2v30"/>') + GLYPH_BODY[kind];
+  return svg;
+}
+
+const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+/** @param {string | null | undefined} iso */
+function fmtDate(iso) {
+  const time = iso ? Date.parse(iso) : NaN;
+  return Number.isNaN(time) ? null : DATE.format(time);
+}
+/** @param {string} url */
+function hostOf(url) {
+  try { return new URL(url).host.replace(/^www\./, ""); } catch { return url; }
+}
+/** @param {string} url @param {Node | string} label @param {string} [cls] */
+function ext(url, label, cls = "link") {
+  return h("a", { class: cls, href: url, target: "_blank", rel: "noopener noreferrer" }, label, icon("out"));
+}
+/** @param {string | null} name @param {number} id @param {string} [cls] */
+function monogram(name, id, cls = "") {
+  const letter = (name ?? "").trim().charAt(0).toUpperCase() || "#";
+  return h("div", { class: `mono ${cls}`, style: `background:hsl(${id % 360} 52% 44%)`, "aria-hidden": "true" }, letter);
+}
+
+// ───────────────────────── Data ─────────────────────────
+
+/** @typedef {{ id: number, name: string | null, developer: string | null, storefront: string | null, observations: any[] }} App */
+
+/** @type {Map<number, App>} */
+const APPS = new Map();
+for (const provider of PROVIDERS) {
+  for (const observation of data.observations.filter((/** @type {any} */ item) => item.provider === provider.id)) {
+    const app = APPS.get(observation.appId) ?? {
+      id: observation.appId, name: observation.appName, developer: data.developers[observation.appId] ?? null,
+      storefront: observation.storefront, observations: [],
+    };
+    app.observations.push(observation);
+    APPS.set(observation.appId, app);
+  }
+}
+const ABSENT = findAppStoreListing(data.absent.url);
+if (ABSENT) APPS.set(ABSENT.appId, { id: ABSENT.appId, name: data.absent.name, developer: null, storefront: ABSENT.storefront, observations: [] });
+
+/** @param {number} id @returns {App} */
+function getApp(id) {
+  return APPS.get(id) ?? { id, name: null, developer: null, storefront: null, observations: [] };
+}
+/** @param {App} app */
+const appName = (app) => app.name ?? `App Store ID ${app.id}`;
+/** @param {App} app */
+const storeUrl = (app) => `https://apps.apple.com/${app.storefront ? app.storefront + "/" : ""}app/id${app.id}`;
+const LISTED = [...APPS.values()].filter((app) => app.observations.length > 0)
+  .sort((a, b) => appName(a).localeCompare(appName(b)));
+
+export const EXAMPLES = [6776621908, 363590051, 1232780281, 922103212, ABSENT?.appId ?? 0, 805603214, 310633997, 719972451, 6758072292, 1142110895]
+  .filter((id) => APPS.has(id))
+  .map((id) => ({ id, label: `${appName(getApp(id))} — ${PRESENTATION_WORDS[readApp(getApp(id).observations).kind].word}` }));
+
+// ───────────────────────── One mounted instance ─────────────────────────
+
+const TABS = /** @type {const} */ ([
+  { id: "lookup", label: "Look Up", icon: "search" },
+  { id: "shortlist", label: "Shortlist", icon: "bookmark" },
+  { id: "communities", label: "Communities", icon: "people" },
+  { id: "settings", label: "Settings", icon: "gear" },
+]);
+
+/**
+ * @param {HTMLElement} container
+ * @param {Record<string, any>} [options]
+ */
+export function mount(container, options = {}) {
+  const st = {
+    surface: "app", layout: "compact", bars: "vertical", chrome: null, theme: "light", text: "default", motion: "full",
+    glass: "glass", tab: "lookup", view: "list", selected: /** @type {any} */ (null), picked: false,
+    saved: new Set([6776621908, 363590051]), defaultSite: /** @type {string | null} */ (null), scenario: "fresh",
+    arrived: new Set(PROVIDERS.map((provider) => provider.id)), open: new Set(), sectionOpen: false, sectionHidden: false,
+    query: "", auto: false, hold: false, sheet: /** @type {any} */ (null), appId: 6776621908,
+    ...options,
+  };
+  /** @type {number[]} */ let timers = [];
+
+  const root = h("div", { class: "app" });
+  const listPane = h("div", { class: "pane pane-list" });
+  const detailPane = h("div", { class: "pane pane-detail" });
+  const toolbar = h("div", { class: "toolbar" });
+  const tabbar = h("nav", { class: "tabbar", "aria-label": "Sections" });
+  const sheetLayer = h("div", { class: "sheet-layer" });
+  const toast = h("div", { class: "toast glass", role: "status" });
+  const hostLayer = h("div", {});
+  container.replaceChildren(root);
+
+  // ── state that never rebuilds the page: the shape of the device ──
+  function applyAttrs() {
+    root.dataset.layout = st.layout;
+    root.dataset.bars = st.bars;
+    root.dataset.view = st.view;
+    root.dataset.theme = st.theme;
+    root.dataset.text = st.text;
+    root.dataset.motion = st.motion;
+    root.dataset.glass = st.glass;
+    if (st.chrome) root.dataset.chrome = st.chrome; else delete root.dataset.chrome;
+  }
+
+  /** @param {string} providerId */
+  function status(providerId) {
+    if (st.scenario === "down" && providerId === "duokits") return "failed";
+    if (st.scenario === "loading" && !st.arrived.has(providerId)) return "pending";
+    return "ok";
+  }
+  /** @param {App} app */
+  const visible = (app) => app.observations.filter((item) => status(item.provider) === "ok");
+  const feeds = PROVIDERS.filter((provider) => provider.feed);
+
+  function startScenario() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    st.arrived = new Set(PROVIDERS.map((provider) => provider.id));
+    if (st.scenario !== "loading") return;
+    st.arrived = new Set(st.hold ? ["worksonduo"] : []);
+    if (st.hold) return;
+    feeds.forEach((provider, index) => {
+      timers.push(window.setTimeout(() => { st.arrived.add(provider.id); render(); }, 900 + index * 1300));
+    });
+  }
+
+  /** @param {string} message */
+  function say(message) {
+    toast.textContent = message;
+    toast.classList.add("is-on");
+    timers.push(window.setTimeout(() => toast.classList.remove("is-on"), 1800));
+  }
+  /** @param {App} app */
+  function copyLink(app) {
+    navigator.clipboard?.writeText(storeUrl(app)).catch(() => {});
+    say("App Store link copied");
+  }
+
+  // ───────────── Shared pieces of an answer ─────────────
+
+  /** @param {App} app */
+  function readingBlock(app) {
+    const observations = visible(app);
+    const waiting = feeds.filter((provider) => status(provider.id) === "pending");
+    const failed = feeds.filter((provider) => status(provider.id) === "failed");
+    // Until every directory has answered, an empty result is not yet "nothing known".
+    if (waiting.length && !observations.length) {
+      return h("section", { class: "reading k-nothing", "aria-busy": "true" },
+        h("p", { class: "eyebrow" }, "On iPhone Duo"),
+        h("div", { class: "reading-top" }, h("div", { class: "hero skel" }),
+          h("div", {}, h("p", { class: "reading-word skel" }, "Checking"), h("p", { class: "reading-gloss skel" }, "Reading the directories"))),
+        h("p", { class: "foot", role: "status", style: "display:flex;gap:8px;align-items:center;margin-top:12px" },
+          h("span", { class: "spin", "aria-hidden": "true" }), `Checking ${waiting.map((provider) => provider.name).join(" and ")}.`));
+    }
+    // An unreachable source says nothing about the app, so an empty result is not "nothing known" either.
+    if (failed.length && !observations.length) {
+      const names = failed.map((provider) => provider.name).join(" and ");
+      return h("section", { class: "reading reading-enter k-nothing" }, h("p", { class: "eyebrow" }, "On iPhone Duo"),
+        h("div", { class: "reading-top" }, glyph("nothing", false, "hero"),
+          h("div", {}, h("p", { class: "reading-word" }, "Couldn't check"),
+            h("p", { class: "reading-gloss" }, `${names} couldn't be reached. That says nothing about the app.`))),
+        h("button", { class: "btn btn-soft", style: "margin-top:12px", onclick: () => set({ scenario: "loading" }) }, "Try again"));
+    }
+    const reading = readApp(observations);
+    const words = PRESENTATION_WORDS[reading.kind];
+    const section = h("section", { class: `reading reading-enter k-${reading.kind}` }, h("p", { class: "eyebrow" }, "On iPhone Duo"));
+
+    if (reading.kind === "disagree") {
+      section.append(h("p", { class: "reading-word", style: "margin-top:10px" }, words.word));
+      const versus = h("div", { class: "versus" });
+      reading.sides.forEach((side, index) => {
+        const tested = side.observations.some((/** @type {any} */ item) => item.deviceTested === true);
+        versus.append(h("div", { class: "side" }, glyph(side.kind, tested),
+          h("span", {}, PRESENTATION_WORDS[side.kind].word,
+            h("span", { class: "cap", style: "display:block" }, side.observations.map((/** @type {any} */ item) => providerById(item.provider)?.name).join(", ")))));
+      });
+      section.append(versus, h("p", { class: "reading-gloss" }, words.gloss));
+    } else {
+      section.append(h("div", { class: "reading-top" }, glyph(reading.kind, reading.tested, "hero"),
+        h("div", {}, h("p", { class: "reading-word" }, words.word), h("p", { class: "reading-gloss" }, words.gloss))));
+    }
+
+    const standing = h("div", { class: "standing" }, h("span", { class: `dot ${reading.tested ? "is-tested" : ""}`, "aria-hidden": "true" }));
+    const line = h("div", {});
+    if (reading.kind === "nothing") {
+      line.append(h("span", { class: "strong" }, "No report means unknown."), " Not broken, and not fine.");
+    } else if (reading.kind === "disagree") {
+      line.append(h("span", { class: "strong" }, reading.tested ? "One side was tested on a device." : "Neither side was tested on a device."),
+        h("span", { class: "foot" }, reading.sides.flatMap((side) => side.observations).map((/** @type {any} */ item) =>
+          `${providerById(item.provider)?.name} looked at ${item.appVersion ? "version " + item.appVersion : "an unstated version"}${fmtDate(item.checkedAt) ? " on " + fmtDate(item.checkedAt) : ""}`).join("; ") + "."));
+    } else if (reading.lead) {
+      const lead = reading.lead;
+      line.append(h("span", { class: "strong" }, deviceLine(lead) + (reading.tested ? "." : ",")),
+        reading.tested ? "" : ` ${BASIS_WORDS[lead.basis].phrase}.`,
+        h("span", { class: "foot" }, [providerById(lead.provider)?.name, fmtDate(lead.checkedAt) && "checked " + fmtDate(lead.checkedAt),
+          lead.appVersion && "version " + lead.appVersion].filter(Boolean).join(" · ")));
+    }
+    standing.append(line);
+    section.append(standing);
+
+    for (const provider of waiting) {
+      section.append(h("p", { class: "foot", style: "display:flex;gap:8px;align-items:center;margin-top:10px" },
+        h("span", { class: "spin", "aria-hidden": "true" }), `Still checking ${provider.name}. This can change.`));
+    }
+    for (const provider of failed) {
+      section.append(h("p", { class: "foot", style: "margin-top:10px" }, `${provider.name} couldn't be reached, so this may be incomplete.`));
+    }
+    return section;
+  }
+
+  /** @param {App} app */
+  function ownersBlock(app) {
+    const links = providerLinks({ name: app.name, observations: app.observations });
+    const quick = h("div", { class: "quick" });
+    for (const provider of PROVIDERS.filter((item) => item.ownerReports)) {
+      const link = links.find((item) => item.provider === provider.id);
+      if (!link) continue;
+      quick.append(h("a", { href: link.url, target: "_blank", rel: "noopener noreferrer" },
+        h("span", { class: "q-name" }, provider.name, icon("out")),
+        h("span", { class: "cap" }, link.kind === "search" ? `Opens their search for “${app.name}”` : "Opens their site")));
+    }
+    return h("section", { class: "owners" },
+      h("h3", {}, "Has anyone tried it on a Duo?"),
+      h("p", { class: "foot" }, "Owners report in two communities that publish nothing an app may read yet. Look there, and add what you see."),
+      quick,
+      h("button", { class: "btn btn-primary btn-wide", onclick: () => openReport(app, "tried") }, icon("flag"), "Report how it runs on yours"));
+  }
+
+  /** @param {string} key @param {string} label @param {Node} body */
+  function disclosure(key, label, body) {
+    const wrap = h("div", { class: "disc", "data-open": String(st.open.has(key)) });
+    const toggle = h("button", { class: "btn btn-plain disc-toggle", "aria-expanded": String(st.open.has(key)) }, icon("chevron"), label);
+    toggle.addEventListener("click", () => {
+      const open = !st.open.has(key);
+      if (open) st.open.add(key); else st.open.delete(key);
+      wrap.dataset.open = String(open);
+      toggle.setAttribute("aria-expanded", String(open));
+    });
+    wrap.append(toggle, h("div", { class: "disc-body" }, h("div", {}, body)));
+    return wrap;
+  }
+
+  /**
+   * One row per provider, always, in registry order. A community without a feed has the same row
+   * with a link in place of a statement, so gaining a feed later fills the row in and moves nothing.
+   * @param {(typeof PROVIDERS)[number]} provider @param {App} app
+   */
+  function sourceRow(provider, app) {
+    const row = h("div", { class: "src src-enter" }, h("div", { class: "src-head" },
+      h("span", { class: "src-name" }, provider.name),
+      h("span", { class: "src-kind" }, provider.ownerReports ? "Owner reports" : "Directory")));
+    const observation = app.observations.find((item) => item.provider === provider.id);
+    const link = providerLinks({ name: app.name, observations: app.observations }).find((item) => item.provider === provider.id);
+
+    if (!provider.feed) {
+      row.append(h("p", { class: "src-quiet" }, `Owners report here. ${provider.name} publishes no data an app may read, so this is a link, not an answer.`),
+        h("div", { class: "src-actions" },
+          link ? ext(link.url, link.kind === "search" ? `Search for “${app.name}”` : `Open ${provider.name}`) : null,
+          h("button", { class: "btn btn-plain", onclick: () => openReport(app, "tried") }, "Report there")));
+    } else if (status(provider.id) === "pending") {
+      row.append(h("p", { class: "src-quiet", style: "display:flex;gap:8px;align-items:center" }, h("span", { class: "spin", "aria-hidden": "true" }), "Checking…"));
+    } else if (status(provider.id) === "failed") {
+      row.append(h("p", { class: "src-quiet" }, `Couldn't reach ${provider.name}. That says nothing about this app.`),
+        h("div", { class: "src-actions" }, h("button", { class: "btn btn-plain", onclick: () => set({ scenario: "loading" }) }, "Try again")));
+    } else if (!observation) {
+      row.append(h("p", { class: "src-quiet" }, "Doesn't list this app."),
+        h("div", { class: "src-actions" }, h("button", { class: "btn btn-plain", onclick: () => openReport(app, "missing") }, `Suggest it to ${provider.name}`)));
+    } else {
+      const kind = statementKind(observation);
+      const basis = BASIS_WORDS[observation.basis];
+      row.append(
+        h("div", { class: "src-say" }, glyph(kind, observation.deviceTested === true),
+          h("div", {}, h("p", { class: "src-word" }, PRESENTATION_WORDS[kind].word),
+            h("p", { class: "cap" }, `Their word: “${observation.originalLabel ?? observation.originalStatus}”`))),
+        h("p", { class: "foot src-meta" }, [basis.short, deviceLine(observation), observation.appVersion && "version " + observation.appVersion,
+          fmtDate(observation.checkedAt) && "checked " + fmtDate(observation.checkedAt)].filter(Boolean).join(" · ")));
+      if (observation.summary) row.append(h("p", { class: "src-summary" }, observation.summary));
+      if (observation.evidence.length) {
+        const list = h("ul", {});
+        for (const item of observation.evidence) {
+          list.append(h("li", { class: "ev" }, h("span", { class: "ev-kind" }, BASIS_WORDS[item.kind].short),
+            item.url ? h("a", { href: item.url, target: "_blank", rel: "noopener noreferrer" }, hostOf(item.url)) : h("span", { class: "cap" }, "no link"),
+            h("span", { class: "ev-date" }, fmtDate(item.date) ?? "")));
+        }
+        row.append(disclosure(`${app.id}:${provider.id}`, `What it rests on (${observation.evidence.length})`, list));
+      }
+      row.append(h("div", { class: "src-actions" },
+        observation.recordUrl ? ext(observation.recordUrl, `Open on ${provider.name}`) : null,
+        h("button", { class: "btn btn-plain", onclick: () => openReport(app, "wrong") }, "Wrong or out of date?")));
+    }
+    return row;
+  }
+
+  /** @param {App} app */
+  function sources(app) {
+    const frag = document.createDocumentFragment();
+    const card = h("div", { class: "card" });
+    for (const provider of PROVIDERS) card.append(sourceRow(provider, app));
+    frag.append(card);
+    for (const shared of readApp(visible(app)).shared) {
+      frag.append(h("div", { class: "shared" }, icon("link"),
+        h("p", {}, h("span", { class: "strong" }, "One origin, not two. "),
+          `${shared.providers.map((id) => providerById(id)?.name).join(" and ")} both rest on the same page at ${hostOf(shared.url)}. Count it once.`)));
+    }
+    return frag;
+  }
+
+  function notes() {
+    if (st.scenario !== "offline") return null;
+    return h("div", { class: "note note-offline", role: "status" }, icon("alert"),
+      h("span", {}, `Offline. Showing what was saved on ${fmtDate(data.cutOn)}. Links to the communities need a connection.`));
+  }
+
+  // ───────────── Detail pane ─────────────
+
+  /** @param {App} app */
+  function appDetail(app) {
+    const inner = h("div", { class: "pane-inner" }, notes(),
+      h("header", { class: "app-head" }, monogram(app.name, app.id, "lg"),
+        h("div", {}, h("h2", { class: "app-name" }, appName(app)),
+          h("p", { class: "foot" }, app.developer ?? "Name taken from the link"),
+          h("p", { class: "cap" }, `App Store ID ${app.id}`))),
+      readingBlock(app), ownersBlock(app),
+      h("h3", { class: "section-title" }, "What each source says"), sources(app));
+
+    const fresh = h("div", { class: "card" });
+    for (const provider of feeds) {
+      const snapshot = data.snapshots[provider.id];
+      fresh.append(h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, provider.name),
+        h("p", { class: "row-sub" }, `Their data last changed ${fmtDate(snapshot.providerUpdatedAt)}. This copy was saved ${fmtDate(data.cutOn)}.`))));
+    }
+    inner.append(h("h3", { class: "section-title" }, "How current this is"), fresh,
+      h("div", { class: "credit cap" }, ...feeds.map((provider) => h("p", {}, /** @type {any} */ (provider.feed).attribution)),
+        h("p", {}, "App names belong to their owners. This app is independent: not affiliated with Apple or with these communities.")),
+      h("button", { class: "btn btn-plain", style: "margin-top:10px", onclick: () => select({ type: "legend" }) }, "How to read an answer"));
+    return inner;
+  }
+
+  function legendDetail() {
+    const kinds = h("div", { class: "card legend" });
+    for (const kind of ["duo-specific", "fills-display", "letterboxed", "partial", "mentioned", "nothing", "disagree"]) {
+      kinds.append(h("div", { class: "row" }, glyph(kind, false),
+        h("div", { class: "row-main" }, h("p", { class: "strong" }, PRESENTATION_WORDS[kind].word), h("p", { class: "row-sub" }, PRESENTATION_WORDS[kind].gloss))));
+    }
+    const marks = h("div", { class: "card legend" },
+      h("div", { class: "row" }, glyph("letterboxed", true), h("div", { class: "row-main" }, h("p", { class: "strong" }, "Solid: someone ran it on a Duo"), h("p", { class: "row-sub" }, "A source says a physical device was used."))),
+      h("div", { class: "row" }, glyph("letterboxed", false), h("div", { class: "row-main" }, h("p", { class: "strong" }, "Hollow: said or inferred"), h("p", { class: "row-sub" }, "A developer, a store listing, Apple's showcase or build metadata. Not a test."))));
+    const survey = data.survey;
+    return h("div", { class: "pane-inner" }, h("h2", { class: "large-title" }, "Reading an answer"),
+      h("p", { class: "foot", style: "margin-top:6px" }, "Every answer is about iPhone Duo, whatever device you read it on. The picture is the unfolded display and how the app sits on it."),
+      h("h3", { class: "section-title" }, "How it looks unfolded"), kinds,
+      h("h3", { class: "section-title" }, "How we know"), marks,
+      h("h3", { class: "section-title" }, "Where the evidence stands"),
+      h("div", { class: "card" }, h("div", { class: "row" }, h("div", { class: "row-main" },
+        h("p", { class: "row-sub" }, `On ${fmtDate(survey.date)}, ${survey.worksonduo.deviceTested} of ${survey.worksonduo.records.toLocaleString("en")} WorksOnDuo records and ${survey.duokits.deviceTested} of ${survey.duokits.records.toLocaleString("en")} DuoKits records rested on a device test. Reports from owners are what is missing, and they go to the communities.`)))),
+      h("button", { class: "btn btn-soft btn-wide", style: "margin-top:12px", onclick: () => set({ tab: "communities" }) }, "See the communities"));
+  }
+
+  function defaultSiteCard() {
+    const card = h("div", { class: "card", role: "radiogroup", "aria-label": "My default report site" });
+    const choices = [{ id: null, name: "Ask each time", sub: "Choose when you report." },
+      ...PROVIDERS.filter((provider) => provider.ownerReports).map((provider) => ({ id: provider.id, name: provider.name, sub: hostOf(provider.homepage) }))];
+    for (const choice of choices) {
+      card.append(h("button", { class: "row", role: "radio", "aria-checked": String(st.defaultSite === choice.id), onclick: () => set({ defaultSite: choice.id }) },
+        h("span", { class: "radio", "aria-hidden": "true" }),
+        h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, choice.name), h("span", { class: "row-sub" }, choice.sub))));
+    }
+    return card;
+  }
+
+  /** @param {(typeof PROVIDERS)[number]} provider */
+  function providerDetail(provider) {
+    const inner = h("div", { class: "pane-inner" },
+      h("header", { class: "app-head" }, monogram(provider.name, provider.name.length * 47, "lg"),
+        h("div", {}, h("h2", { class: "app-name" }, provider.name), h("p", { class: "foot" }, hostOf(provider.homepage)),
+          h("p", { class: "cap" }, provider.ownerReports ? "Owner reports" : "Directory"))),
+      h("div", { class: "card", style: "margin-top:16px" }, h("div", { class: "row" }, h("p", { class: "row-main" }, provider.collects))));
+    const facts = h("div", { class: "card" });
+    if (provider.feed) {
+      const snapshot = data.snapshots[provider.id];
+      const survey = data.survey[provider.id];
+      facts.append(
+        h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, "What we read"),
+          h("p", { class: "row-sub" }, `Their public data file, last changed ${fmtDate(snapshot.providerUpdatedAt)}. ${snapshot.count} apps in this sample; ${survey.records.toLocaleString("en")} in the full file on ${fmtDate(data.survey.date)}.`))),
+        h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, "Tested on a device"),
+          h("p", { class: "row-sub" }, `${survey.deviceTested} of ${survey.records.toLocaleString("en")} records. The rest is what listings, developers and build data say.`))),
+        h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, "Licence and credit"),
+          h("p", { class: "row-sub" }, provider.feed.attribution))));
+    } else {
+      facts.append(h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, "No data to read, yet"),
+        h("p", { class: "row-sub" }, "This community publishes no data an app may read, so nothing of theirs appears in answers. Every app still links to them, and reports go to them."))));
+    }
+    inner.append(h("div", { style: "height:12px" }), facts,
+      h("div", { class: "route-actions", style: "margin-top:14px" },
+        provider.reportUrl ? ext(provider.reportUrl, provider.ownerReports ? "Report there" : "Submit to them", "btn btn-primary") : null,
+        ext(provider.homepage, `Visit ${provider.name}`, "btn btn-soft")));
+    if (provider.ownerReports) {
+      inner.append(h("h3", { class: "section-title" }, "My default report site"), h("div", { class: "card" },
+        h("button", { class: "row", role: "switch", "aria-checked": String(st.defaultSite === provider.id), onclick: () => set({ defaultSite: st.defaultSite === provider.id ? null : provider.id }) },
+          h("span", { class: "radio", "aria-hidden": "true" }), h("span", { class: "row-main" }, `Send my own reports to ${provider.name}`))));
+    }
+    return inner;
+  }
+
+  function guideDetail() {
+    /** @param {string} title @param {string[]} steps */
+    const block = (title, steps) => [h("h3", { class: "section-title" }, title), h("div", { class: "card" }, h("ol", { class: "steps" }, ...steps.map((step) => h("li", {}, h("span", {}, step)))))];
+    return h("div", { class: "pane-inner" }, h("h2", { class: "large-title" }, "Where it shows up"),
+      h("p", { class: "foot", style: "margin-top:6px" }, "Both work without this app being open."),
+      ...block("On App Store pages in Safari", ["Open Settings, then Apps, Safari, Extensions.", "Turn this extension on.", "Allow it on apps.apple.com. It asks for no other site.", "Open any app's page in Safari. The section appears under the app's name."]),
+      ...block("From the App Store app", ["Open an app's page in the App Store.", "Tap Share.", "Choose Check Duo compatibility. The first time, find it under Edit Actions."]));
+  }
+
+  function renderDetail() {
+    const top = detailPane.scrollTop;
+    const item = st.selected;
+    let content;
+    if (item?.type === "app") content = appDetail(getApp(item.id));
+    else if (item?.type === "provider" && providerById(item.id)) content = providerDetail(/** @type {any} */ (providerById(item.id)));
+    else if (item?.type === "guide") content = guideDetail();
+    else content = legendDetail();
+    detailPane.replaceChildren(content);
+    detailPane.scrollTop = detailPane.dataset.key === JSON.stringify(item) ? top : 0;
+    detailPane.dataset.key = JSON.stringify(item);
+  }
+
+  // ───────────── List pane ─────────────
+
+  /** @param {App} app */
+  function appRow(app) {
+    const shown = visible(app);
+    const reading = readApp(shown);
+    const checking = !shown.length && feeds.some((provider) => status(provider.id) === "pending");
+    const unreached = !shown.length && !checking && feeds.some((provider) => status(provider.id) === "failed");
+    const sub = reading.kind === "disagree" ? `${reading.sides.length} sources` : reading.lead && reading.lead.basis !== "none" ? BASIS_WORDS[reading.lead.basis].short : "";
+    return h("button", { class: `row ${st.selected?.type === "app" && st.selected.id === app.id ? "is-selected" : ""}`, onclick: () => select({ type: "app", id: app.id }) },
+      monogram(app.name, app.id),
+      h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, appName(app)),
+        unreached ? h("span", { class: "chip k-nothing" }, glyph("nothing", false), h("span", { class: "chip-text" }, "Couldn't check"))
+          : checking ? h("span", { class: "chip k-nothing", "aria-busy": "true" }, h("span", { class: "chip-skel skel" }), h("span", { class: "chip-text skel" }, "Checking"))
+          : h("span", { class: `chip k-${reading.kind}` }, glyph(reading.kind, reading.tested), h("span", { class: "chip-text" }, PRESENTATION_WORDS[reading.kind].word, sub ? h("span", { class: "chip-sub" }, sub) : null))),
+      h("span", { class: "chev" }, icon("chevron")));
+  }
+
+  function lookupList() {
+    const inner = h("div", { class: "pane-inner" }, h("h1", { class: "large-title" }, "Look Up"),
+      h("p", { class: "foot", style: "margin-top:4px" }, "What is actually known about an app on iPhone Duo."));
+    const input = h("input", { type: "search", placeholder: "App name or App Store link", "aria-label": "App name or App Store link", value: st.query });
+    input.addEventListener("input", () => { st.query = input.value; fill(); });
+    inner.append(h("label", { class: "field" }, icon("search"), input));
+    const offlineNote = notes();
+    if (offlineNote) inner.append(offlineNote);
+
+    if (st.scenario === "first") {
+      inner.append(h("div", { class: "ways" },
+        h("div", { class: "way" }, icon("paste"), h("div", {}, h("p", { class: "strong" }, "Paste an App Store link"), h("p", { class: "row-sub" }, "Any app, by its App Store ID. Nothing is matched by name."))),
+        h("button", { class: "way", onclick: () => select({ type: "guide" }) }, icon("compass"), h("div", { class: "row-main" }, h("p", { class: "strong" }, "See it on App Store pages"), h("p", { class: "row-sub" }, "Turn on the Safari section."))),
+        h("button", { class: "way", onclick: () => select({ type: "guide" }) }, icon("share"), h("div", { class: "row-main" }, h("p", { class: "strong" }, "Check from the App Store app"), h("p", { class: "row-sub" }, "Share, then Check Duo compatibility.")))));
+    }
+    const tested = LISTED.filter((app) => readApp(app.observations).tested).length;
+    inner.append(h("button", { class: "truth", onclick: () => select({ type: "legend" }) },
+      h("p", {}, h("b", {}, `${LISTED.length} apps`), " from two directories in this sample. ", h("b", {}, `${tested} tested on a device.`)),
+      h("p", { class: "cap", style: "margin-top:3px" }, "Most answers are what a listing or a build says. How to read an answer")));
+
+    const results = h("div", {});
+    inner.append(results);
+    function fill() {
+      const query = st.query.trim();
+      const listing = findAppStoreListing(query);
+      const matches = listing ? [] : LISTED.filter((app) => appName(app).toLowerCase().includes(query.toLowerCase()));
+      const card = h("div", { class: "card" });
+      if (listing) {
+        const app = getApp(listing.appId);
+        card.append(h("button", { class: "row", onclick: () => select({ type: "app", id: listing.appId }) }, monogram(app.name, app.id),
+          h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, appName(app)), h("span", { class: "row-sub" }, `From your link · App Store ID ${listing.appId}`)),
+          h("span", { class: "chev" }, icon("chevron"))));
+      }
+      for (const app of matches) card.append(appRow(app));
+      results.replaceChildren(h("h3", { class: "section-title" }, listing ? "From your link" : query ? "In the directories" : "In the directories, A to Z"),
+        card.childElementCount ? card : h("p", { class: "foot", style: "padding:4px" }, "No app by that name in the directories. Paste its App Store link to look it up by ID."),
+        h("button", { class: "btn btn-plain", style: "margin-top:8px", onclick: () => { st.query = data.absent.url; input.value = st.query; fill(); } }, "Try a link no directory lists"));
+    }
+    fill();
+    return inner;
+  }
+
+  function shortlistList() {
+    const apps = [...st.saved].map(getApp);
+    const inner = h("div", { class: "pane-inner" }, h("h1", { class: "large-title" }, "Shortlist"),
+      h("p", { class: "foot", style: "margin-top:4px" }, "Saved on this device only."), notes());
+    if (!apps.length) {
+      inner.append(h("div", { class: "placeholder" }, icon("bookmark"), h("p", { class: "strong" }, "Nothing saved yet"), h("p", { class: "foot" }, "Save an app from its answer to keep it here.")));
+      return inner;
+    }
+    /** @type {Map<string, { count: number, tested: boolean }>} */
+    const tally = new Map();
+    for (const app of apps) {
+      const reading = readApp(visible(app));
+      const entry = tally.get(reading.kind) ?? { count: 0, tested: false };
+      tally.set(reading.kind, { count: entry.count + 1, tested: entry.tested || reading.tested });
+    }
+    const strip = h("div", { class: "tally" });
+    for (const [kind, entry] of tally) strip.append(h("div", { class: `k-${kind}` }, glyph(kind, entry.tested), `${entry.count} · ${PRESENTATION_WORDS[kind].word}`));
+    const card = h("div", { class: "card", style: "margin-top:12px" });
+    for (const app of apps) card.append(appRow(app));
+    inner.append(strip, card);
+    return inner;
+  }
+
+  function communitiesList() {
+    const inner = h("div", { class: "pane-inner" }, h("h1", { class: "large-title" }, "Communities"),
+      h("p", { class: "foot", style: "margin-top:4px" }, "The evidence belongs to the people who gather it. Your reports go to them, not to this app."));
+    /** @param {string} title @param {boolean} owners */
+    const group = (title, owners) => {
+      const card = h("div", { class: "card" });
+      for (const provider of PROVIDERS.filter((item) => item.ownerReports === owners)) {
+        card.append(h("button", { class: `row ${st.selected?.type === "provider" && st.selected.id === provider.id ? "is-selected" : ""}`, onclick: () => select({ type: "provider", id: provider.id }) },
+          monogram(provider.name, provider.name.length * 47),
+          h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, provider.name), h("span", { class: "row-sub" }, provider.collects)),
+          h("span", { class: "chev" }, icon("chevron"))));
+      }
+      inner.append(h("h3", { class: "section-title" }, title), card);
+    };
+    group("Where Duo owners report", true);
+    group("Directories this app reads", false);
+    inner.append(h("h3", { class: "section-title" }, "My default report site"), defaultSiteCard(),
+      h("p", { class: "cap", style: "margin:8px 4px 0" }, "A correction to one source's listing always goes to that source, whatever you choose here."));
+    return inner;
+  }
+
+  function settingsList() {
+    /** @param {string} title @param {string} sub @param {(() => void) | null} [action] */
+    const row = (title, sub, action = null) => h(action ? "button" : "div", { class: "row", onclick: action },
+      h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, title), h("span", { class: "row-sub" }, sub)),
+      action ? h("span", { class: "chev" }, icon("chevron")) : null);
+    return h("div", { class: "pane-inner" }, h("h1", { class: "large-title" }, "Settings"),
+      h("h3", { class: "section-title" }, "Where it shows up"),
+      h("div", { class: "card" }, row("Safari section", "On App Store pages. How to turn it on.", () => select({ type: "guide" })),
+        row("Share Sheet", "Check Duo compatibility, from the App Store app.", () => select({ type: "guide" }))),
+      h("h3", { class: "section-title" }, "My default report site"), defaultSiteCard(),
+      h("h3", { class: "section-title" }, "About"),
+      h("div", { class: "card" }, row("Free, for good", "No paid features, no ads, no account."),
+        row("Private by design", "Lookups happen on this device. The app only downloads the public directories."),
+        row("Open source", "AGPL-3.0-or-later. Community data keeps its own licence and credit."),
+        row("Support this project", "Voluntary, and it buys nothing.")));
+  }
+
+  function renderList() {
+    const top = listPane.scrollTop;
+    const builders = { lookup: lookupList, shortlist: shortlistList, communities: communitiesList, settings: settingsList };
+    listPane.replaceChildren(builders[/** @type {keyof typeof builders} */ (st.tab)]());
+    listPane.scrollTop = listPane.dataset.key === st.tab ? top : 0;
+    listPane.dataset.key = st.tab;
+  }
+
+  // ───────────── Bars ─────────────
+
+  function renderBars() {
+    const app = st.selected?.type === "app" ? getApp(st.selected.id) : null;
+    const showApp = app && (st.layout === "regular" || st.view === "detail");
+    const saved = app ? st.saved.has(app.id) : false;
+    /** @param {keyof typeof ICONS} name @param {string} label @param {() => void} action @param {boolean} shown @param {string} [cls] */
+    const tool = (name, label, action, shown, cls = "") => h("button", { class: `tool glass ${cls}`, "aria-label": label, title: label, hidden: !shown, onclick: action }, icon(name));
+    toolbar.replaceChildren(
+      h("div", { class: "status", "aria-hidden": "true" }, "9:41", icon("wifi")),
+      tool("back", "Back", () => set({ view: "list", picked: false }), st.layout === "compact" && st.view === "detail"),
+      h("span", { class: "tool-spacer" }),
+      tool("bookmark", saved ? "Remove from shortlist" : "Save to shortlist", () => app && toggleSaved(app), Boolean(showApp), saved ? "is-on" : ""),
+      tool("share", "Copy App Store link", () => app && copyLink(app), Boolean(showApp)),
+      tool("flag", "Report", () => app && openReport(app, "tried"), Boolean(showApp)));
+    const tabs = h("div", { class: "tabs glass", role: "tablist" });
+    for (const tab of TABS) {
+      tabs.append(h("button", { class: "tab", role: "tab", "aria-selected": String(st.tab === tab.id), "aria-label": tab.label, title: tab.label, onclick: () => set({ tab: tab.id }) },
+        icon(tab.icon), h("span", {}, tab.label)));
+    }
+    tabbar.replaceChildren(tabs);
+  }
+
+  /** @param {App} app */
+  function toggleSaved(app) {
+    const saved = new Set(st.saved);
+    if (saved.has(app.id)) saved.delete(app.id); else saved.add(app.id);
+    say(saved.has(app.id) ? "Saved to your shortlist" : "Removed from your shortlist");
+    set({ saved });
+  }
+
+  // ───────────── Report sheet ─────────────
+
+  /** @param {App} app @param {"tried" | "wrong" | "missing"} focus */
+  function openReport(app, focus) {
+    const routes = reportRoutes(app.observations, PROVIDERS);
+    const titles = { tried: "I've used it on my Duo", wrong: "A listing is wrong or out of date", missing: "It's missing from a directory" };
+    const sheet = h("div", { class: "sheet glass", role: "dialog", "aria-modal": "true", "aria-label": `Report on ${appName(app)}` },
+      h("div", { class: "sheet-grab", "aria-hidden": "true" }),
+      h("div", { class: "sheet-head" }, h("h2", { class: "sheet-title" }, `Report on ${appName(app)}`),
+        h("button", { class: "tool", style: "background:var(--surface-2)", "aria-label": "Close", onclick: closeSheet }, icon("close"))),
+      h("p", { class: "foot", style: "margin:4px 0 2px" }, "Reports go to the communities, through their own forms. This app sends nothing itself."));
+    for (const intent of /** @type {const} */ ([focus, ...["tried", "wrong", "missing"].filter((item) => item !== focus)])) {
+      const group = routes.filter((route) => route.intent === intent)
+        .sort((a, b) => Number(b.provider === st.defaultSite) - Number(a.provider === st.defaultSite));
+      if (!group.length) continue;
+      const card = h("div", { class: "card" });
+      for (const route of group) {
+        const provider = /** @type {any} */ (providerById(route.provider));
+        const isDefault = st.defaultSite === provider.id;
+        card.append(h("div", { class: "route" },
+          h("p", { class: "strong" }, provider.name, isDefault ? h("span", { class: "badge" }, "Your default") : null),
+          h("p", { class: "foot" }, intent === "wrong" ? `A correction to ${provider.name}'s listing goes to ${provider.name}.` : `Opens ${hostOf(route.url)}${new URL(route.url).pathname}. Their form, their rules.`),
+          h("div", { class: "route-actions" },
+            h("a", { class: "btn btn-soft", href: route.url, target: "_blank", rel: "noopener noreferrer", onclick: () => copyLink(app) }, icon("paste"), "Copy link and open"),
+            route.recordUrl ? ext(route.recordUrl, "Their listing", "btn btn-plain") : null,
+            intent === "tried" && !isDefault ? h("button", { class: "btn btn-plain", onclick: () => { set({ defaultSite: provider.id }); openReport(app, focus); } }, "Make my default") : null)));
+      }
+      sheet.append(h("h3", { class: "section-title", style: "margin-top:16px" }, titles[intent]), card);
+    }
+    sheet.append(h("p", { class: "cap", style: "margin:12px 4px 0" }, "No site accepts a pre-filled report, so the App Store link is copied for you to paste there."));
+    const already = sheetLayer.classList.contains("is-open");
+    sheetLayer.replaceChildren(h("div", { class: "scrim", onclick: closeSheet }), sheet);
+    if (already || st.hold) sheetLayer.classList.add("is-open");
+    else requestAnimationFrame(() => requestAnimationFrame(() => sheetLayer.classList.add("is-open")));
+    st.sheet = { appId: app.id, focus };
+  }
+  function closeSheet() {
+    sheetLayer.classList.remove("is-open");
+    st.sheet = null;
+  }
+
+  // ───────────── Host pages ─────────────
+
+  /** @param {App} app @param {Node | null} section */
+  function hostPage(app, section) {
+    return h("div", { class: "host" }, h("div", { class: "host-inner" },
+      h("p", { class: "cap host-note" }, "An App Store page, drawn as a stand-in. Only the outlined section is ours."),
+      h("div", { class: "host-lockup" }, monogram(app.name, app.id, "lg"),
+        h("div", {}, h("p", { class: "app-name" }, appName(app)), h("p", { class: "foot" }, app.developer ?? "")), h("div", { class: "host-get" })),
+      section,
+      h("div", { class: "host-stats" }, h("div", { class: "host-block" }), h("div", { class: "host-block" }), h("div", { class: "host-block" }), h("div", { class: "host-block" })),
+      h("div", { class: "host-shots" }, h("div", { class: "host-block" }), h("div", { class: "host-block" }), h("div", { class: "host-block" }), h("div", { class: "host-block" })),
+      h("div", { class: "host-block", style: "height:120px;margin-top:18px" })),
+    h("div", { class: "host-rail", "aria-hidden": "true" }, h("span", { class: "tool glass" }, icon("back")), h("span", { class: "tool glass" }, icon("share")), h("span", { class: "tool glass" }, icon("compass"))));
+  }
+
+  /** @param {App} app */
+  function safariSection(app) {
+    if (st.sectionHidden) {
+      return h("div", { class: "sec-hidden" }, icon("mark", "mark"), h("p", { class: "cap" }, "Duo compatibility is hidden on this page."),
+        h("button", { class: "btn btn-plain", onclick: () => set({ sectionHidden: false }) }, "Show"));
+    }
+    const shown = visible(app);
+    const reading = readApp(shown);
+    const checking = !shown.length && feeds.some((provider) => status(provider.id) === "pending");
+    const unreached = !shown.length && !checking && feeds.some((provider) => status(provider.id) === "failed");
+    const sub = checking ? "Reading the directories." : unreached ? "A source couldn't be reached. That says nothing about the app." : reading.kind === "disagree" ? "Neither picked. Open to see both."
+      : reading.lead ? `${deviceLine(reading.lead)} · ${BASIS_WORDS[reading.lead.basis].short} · ${providerById(reading.lead.provider)?.name}` : "No report means unknown.";
+    const wrap = h("section", { class: "sec disc", "data-open": String(st.sectionOpen), "aria-label": "Duo compatibility, from community data" });
+    const bar = h("button", { class: `sec-bar disc-toggle k-${reading.kind}`, "aria-expanded": String(st.sectionOpen) },
+      glyph(reading.kind, reading.tested),
+      h("span", { class: "sec-main" }, h("span", { class: "eyebrow", style: "display:block" }, "On iPhone Duo · community data"),
+        h("span", { class: "sec-word", style: "display:block;color:var(--label)" }, checking ? "Checking" : unreached ? "Couldn't check" : PRESENTATION_WORDS[reading.kind].word), h("span", { class: "foot" }, sub)),
+      h("span", { class: "chev" }, icon("chevron")));
+    bar.addEventListener("click", () => {
+      st.sectionOpen = !st.sectionOpen;
+      wrap.dataset.open = String(st.sectionOpen);
+      bar.setAttribute("aria-expanded", String(st.sectionOpen));
+    });
+    wrap.append(bar, h("div", { class: "disc-body" }, h("div", {}, h("div", { class: "sec-body" },
+      h("p", { class: "foot", style: "margin-bottom:10px" }, PRESENTATION_WORDS[reading.kind].gloss), ownersBlock(app), h("div", { style: "height:12px" }), sources(app)))),
+      h("div", { class: "sec-foot" }, icon("mark", "mark"), h("p", { class: "cap" }, "Community data, added to this page by an extension. Not from Apple."),
+        h("button", { class: "btn btn-plain", onclick: () => set({ sectionHidden: true }) }, "Hide")));
+    return wrap;
+  }
+
+  function renderHost() {
+    const app = getApp(st.appId);
+    if (st.surface === "safari") {
+      const host = hostPage(app, safariSection(app));
+      const top = hostLayer.firstElementChild?.scrollTop ?? 0;
+      hostLayer.replaceChildren(host);
+      host.scrollTop = top;
+      return;
+    }
+    const saved = st.saved.has(app.id);
+    hostLayer.replaceChildren(hostPage(app, null), h("div", { class: "share-dim" }),
+      h("div", { class: "share-sheet glass", role: "dialog", "aria-label": "Check Duo compatibility" },
+        h("button", { class: "tool share-close", "aria-label": "Done" }, icon("close")),
+        h("div", { class: "share-scroll" }, h("p", { class: "eyebrow", style: "margin-bottom:12px" }, "Check Duo compatibility"), notes(),
+          h("header", { class: "app-head" }, monogram(app.name, app.id), h("div", {}, h("h2", { class: "app-name" }, appName(app)), h("p", { class: "cap" }, `App Store ID ${app.id}`))),
+          readingBlock(app), ownersBlock(app), h("h3", { class: "section-title" }, "What each source says"), sources(app),
+          h("div", { class: "route-actions", style: "margin-top:14px" },
+            h("button", { class: "btn btn-soft", onclick: () => toggleSaved(app) }, icon("bookmark"), saved ? "Saved" : "Save to shortlist"),
+            h("button", { class: "btn btn-soft", onclick: () => copyLink(app) }, icon("link"), "Copy link")),
+          h("p", { class: "cap", style: "margin-top:12px" }, "This runs inside the share sheet. The app does not need to be open."))));
+  }
+
+  // ───────────── Wiring ─────────────
+
+  /** @param {{ type: string, id?: any }} item */
+  function select(item) {
+    set({ selected: item, picked: true, view: "detail" });
+  }
+
+  function defaultSelection() {
+    if (st.tab === "communities") return { type: "provider", id: "isitduoready" };
+    if (st.tab === "settings") return { type: "guide" };
+    return st.appId ? { type: "app", id: st.appId } : { type: "legend" };
+  }
+
+  function render() {
+    applyAttrs();
+    if (st.surface !== "app") return renderHost();
+    renderList();
+    renderDetail();
+    renderBars();
+  }
+
+  /** @param {Record<string, any>} patch */
+  function set(patch) {
+    const shapeOnly = Object.keys(patch).every((key) => ["layout", "bars", "chrome", "theme", "text", "motion", "glass"].includes(key));
+    const tabChanged = "tab" in patch && patch.tab !== st.tab;
+    Object.assign(st, patch);
+    if ("scenario" in patch) startScenario();
+    if ("appId" in patch && st.surface === "app") Object.assign(st, { selected: { type: "app", id: patch.appId }, tab: st.tab === "shortlist" ? "shortlist" : "lookup" });
+    if (tabChanged) Object.assign(st, { selected: defaultSelection(), picked: false, view: "list" });
+    if (st.layout === "compact" && !st.picked) st.view = "list";
+    if (shapeOnly) { applyAttrs(); if (st.surface === "app") renderBars(); return; }
+    render();
+  }
+
+  if (st.surface === "app") {
+    root.append(h("div", { class: "panes" }, listPane, detailPane), toolbar, tabbar, sheetLayer, toast);
+    st.selected = options.selected ?? defaultSelection();
+    if (options.selected || options.detail) Object.assign(st, { picked: true, view: "detail" });
+  } else {
+    root.append(hostLayer, sheetLayer, toast);
+  }
+  startScenario();
+  render();
+  if (options.report) openReport(getApp(st.appId), options.report);
+
+  /** @type {ResizeObserver | null} */
+  let observer = null;
+  /** Re-reads the shape after something other than the size changed what fits. */
+  let refit = () => {};
+  if (st.auto) {
+    /** @param {number} width @param {number} height */
+    const fit = (width, height) => {
+      const layout = width >= 700 ? "regular" : "compact";
+      // Where the system keeps a trailing column for its status, the controls go in that column.
+      const bars = st.chrome === "system" || width > height || (width / height > 0.6 && width < 600) ? "vertical" : "horizontal";
+      if (layout !== st.layout || bars !== st.bars) set({ layout, bars });
+    };
+    // The first fit is the starting shape, not a fold: it must not animate.
+    root.dataset.settling = "";
+    fit(root.clientWidth, root.clientHeight);
+    requestAnimationFrame(() => requestAnimationFrame(() => delete root.dataset.settling));
+    refit = () => fit(root.clientWidth, root.clientHeight);
+    observer = new ResizeObserver(([entry]) => fit(entry.contentRect.width, entry.contentRect.height));
+    observer.observe(root);
+  }
+
+  return { set, refit, state: st, destroy() { timers.forEach(clearTimeout); observer?.disconnect(); container.replaceChildren(); } };
+}

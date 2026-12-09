@@ -12,12 +12,15 @@ What lives where in this repository and why it is arranged that way, so a newcom
 | `AGENTS.md` | Repository rules and commands for coworkers and agents | |
 | `CONTRIBUTING.md` | How to contribute, and the one extra rights grant this project asks for | Root, where GitHub looks for it |
 | `LICENSE` | AGPL-3.0 text | |
-| `package.json` | Root test command only | One command verifies the repository |
+| `package.json` | Root test command and the design-direction build | One command verifies the repository |
 | `docs/` | Durable project documentation | |
 | `docs/providers.md` | What each community source publishes and how we map it | Provider knowledge sits in one maintained place |
 | `docs/reference/` | Dated evidence, never rewritten | Evidence keeps its date |
 | `fixtures/` | Conformance corpus and real provider specimens | Shared by every implementation, in any language, so it sits above any one package |
 | `packages/compat-core/` | Portable core: listing recognition and provider adapters | Reused by every surface |
+| `design/direction/` | A proposed, not yet ratified, design direction: a clickable prototype of the app, the Safari section and the Share Sheet lookup, with the proposed words and reading rules | Judged as a whole before native code exists; it reads the fixtures through the core, so it sits beside both rather than inside a product |
+| `products/ios/` | The iOS app. Today a thin shell that shows the design direction full screen; no product interface, no extensions yet | Where the SwiftUI app, the Safari Web Extension and the Share Sheet extension will live |
+| `.github/workflows/ios-build.yml` | The unsigned iOS build | Where GitHub looks for it |
 | `artifacts/` | Untracked generated output and research downloads | Ignored by Git |
 
 ## Entry points
@@ -27,6 +30,8 @@ What lives where in this repository and why it is arranged that way, so a newcom
 - **The provider registry:** [`packages/compat-core/src/providers/registry.js`](../packages/compat-core/src/providers/registry.js)
 - **One adapter per provider with a feed:** `packages/compat-core/src/providers/<provider>.js`
 - **Tests:** `packages/compat-core/test/`
+- **The design direction:** [`design/direction/README.md`](../design/direction/README.md), built with `npm run design:build`
+- **The iOS app:** [`products/ios/README.md`](../products/ios/README.md)
 
 ## Where planned parts will go
 
@@ -34,7 +39,6 @@ Created when the work starts, not before.
 
 | Path | For |
 | --- | --- |
-| `products/ios/` | The Xcode project: SwiftUI app, Safari Web Extension, Share Sheet extension |
 | `products/chrome/` | The Chrome extension |
 | `products/safari-macos/` | The macOS Safari extension |
 | `packages/web-section/` | The section injected into App Store pages, shared by all three browser targets |
