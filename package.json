@@ -1,7 +1,7 @@
 {
-  "name": "duo-compat-companion",
+  "name": "foldfinch",
   "private": true,
-  "description": "Working-name root for the Duo compatibility companion. The product name is not final.",
+  "description": "Foldfinch: a community-powered compatibility companion for iPhone Duo.",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "engines": {

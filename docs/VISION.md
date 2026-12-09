@@ -2,7 +2,7 @@
 
 ## Meaning
 
-This is the product dream for a community-powered compatibility companion for iPhone Duo: what it is for, who it serves, how it should feel, and the whole destination it grows toward. It exists so that the destination survives every narrow slice of code that serves it. "DuoLens" is a working name; the final name is not chosen yet.
+This is the product dream for Foldfinch, a community-powered compatibility companion for iPhone Duo: what it is for, who it serves, how it should feel, and the whole destination it grows toward. It exists so that the destination survives every narrow slice of code that serves it.
 
 Status: Provisional. Wolf has not ratified this exact text. It carries his selected direction in his own words where they exist, and the rest is the project Lead's rendering of the plan he commissioned.
 
@@ -17,6 +17,8 @@ Communities already collect this evidence. So the idea was never to start anothe
 > "We should have a big attribution section in the SwiftUI app and link to their communities, and especially highlight that you can report there."
 
 Nyxara wrote the full plan from that conversation. Juno leads the build.
+
+The working name was "DuoLens", which other App Store apps already used. Wolf chose **Foldfinch** the same day, in a naming conversation with Nyxara: "Foldfinch it is. I like it. Including the stylized icon we could make out of it in yellow-gold-ish."
 
 ## What it is
 

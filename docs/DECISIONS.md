@@ -8,6 +8,13 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 
 ## Decided
 
+### The product is named Foldfinch
+
+- **Date:** 2026-12-09 · **By:** Wolf, in a naming conversation with Nyxara
+- **Decision:** The product, the repository and the bundle-identifier stem are `foldfinch`. Wolf: "Foldfinch it is. I like it."
+- **Replaced:** the working name "DuoLens", already used by other App Store apps.
+- **Limits:** the name was screened for conflicts, not legally cleared. The device name appears only descriptively, as in "for iPhone Duo"; it is not part of the brand, and nothing claims Apple affiliation.
+
 ### Providers are entries in one registry, and can be link-only
 
 - **Date:** 2026-12-09 · **By:** Wolf (direction), Lead (shape)
@@ -71,6 +78,8 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 
 ## Open
 
-- **Product name.** "DuoLens" collides with existing App Store apps. Wolf and Nyxara are choosing. It settles the repository name, the bundle-ID stem and the domain, so none of those exist yet.
+- **Store presentation.** Recommended and not yet ratified: app name "Foldfinch", subtitle "Compatibility for iPhone Duo". Wolf wants "compatibility" and "for iPhone Duo" prominent in the title and presentation.
+- **Identity.** A stylized folded finch in yellow-gold is the direction Wolf likes. No mark is designed or approved.
+- **Domain.** Not acquired. Buying one is Wolf's decision.
 - **Merge policy and the compact vocabulary shown to users.** Belongs to the Lead and the experience worker together, after the first rendered design direction.
 - **Share Sheet extension type.** A UI Action extension is the leading candidate; it needs a test against the real App Store app.

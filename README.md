@@ -1,17 +1,15 @@
-# DuoLens <sub>(working name)</sub>
+# Foldfinch
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-2f6f4e)](LICENSE)
 [![For iPhone Duo](https://img.shields.io/badge/for-iPhone%20Duo-1d1d1f)](docs/VISION.md)
 [![No server, no account](https://img.shields.io/badge/data-on--device%20only-3a6ea5)](docs/ARCHITECTURE.md)
 [![Status: early development](https://img.shields.io/badge/status-early%20development-b8860b)](#where-it-stands)
 
-**What is actually known about how this app behaves on iPhone Duo?**
+**Compatibility for iPhone Duo.** What is actually known about how this app behaves on it?
 
-Plenty of ordinary apps still letterbox, stretch or stumble on the Duo's inner display, and the App Store listing won't tell you. Several communities already collect that evidence. This project puts it where you choose apps: beside the App Store listing in Safari, in the App Store's Share Sheet, and in a small native app. Then it sends you back to those communities when you have something to report.
+Plenty of ordinary apps still letterbox, stretch or stumble on the Duo's inner display, and the App Store listing won't tell you. Several communities already collect that evidence. Foldfinch puts it where you choose apps: beside the App Store listing in Safari, in the App Store's Share Sheet, and in a small native app. Then it sends you back to those communities when you have something to report.
 
 It is free and open source, runs entirely on your device, and has no account, no ads and no server of ours behind it.
-
-> The name is not final. "DuoLens" is already used by other apps, so a new one is being chosen. The repository, the app and this page will change with it.
 
 ## Where it stands
 
@@ -76,7 +74,7 @@ Everything is looked up and stored on your device. The only requests the app mak
 
 ## Contributing
 
-Contributions are welcome once the repository is public. [CONTRIBUTING.md](CONTRIBUTING.md) explains how, and the one extra permission this project asks for so the app can be distributed through app stores.
+Outside contributions are not being accepted yet; that opens with the first public release. [CONTRIBUTING.md](CONTRIBUTING.md) explains how, and the one extra permission this project asks for so the app can be distributed through app stores.
 
 ## More
 

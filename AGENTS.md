@@ -2,7 +2,7 @@
 
 ## Meaning
 
-Rules and commands that apply to this repository only: a community-powered compatibility companion for iPhone Duo, working name "DuoLens". It tells a coworker or agent what to run, what must never be committed, and which product rules are not open to local reinterpretation.
+Rules and commands that apply to this repository only: Foldfinch, a community-powered compatibility companion for iPhone Duo. It tells a coworker or agent what to run, what must never be committed, and which product rules are not open to local reinterpretation.
 
 ## Commands
 
@@ -12,6 +12,22 @@ Rules and commands that apply to this repository only: a community-powered compa
 | Verify the core only | `npm test` in `packages/compat-core` |
 
 Node.js 22 or newer. No install step: the core has no dependencies. There is nothing to run yet beyond the tests, and no iOS build route. Details in [Development](docs/DEVELOPMENT.md).
+
+## Branches
+
+```text
+main:
+  maintainer integration: direct allowed
+  external contributions: not currently accepted
+  required pre-integration evidence: none
+  required approval/review: none
+  resolved conversations: no
+  automatic CI: none
+  automatic retained branch effects: none
+  other pre-update evidence: `npm test` passes locally
+```
+
+Early, founder-controlled and pre-release. Squash is the default landing for pull requests; no merge commits on `main`. Contribution branches are `<type>/<kebab-case-task>`.
 
 ## This repository will be public
 
@@ -33,9 +49,9 @@ Write every file as if it already is.
 
 Reasons are in [Decisions](docs/DECISIONS.md). Provider facts are in [Providers](docs/providers.md); update that file with any adapter change.
 
-## The name is not final
+## The name
 
-"DuoLens" is a working name. Keep it out of identifiers, package names, bundle IDs and file paths, so the rename touches documentation only.
+The product is Foldfinch. Shared code keeps neutral names such as `compat-core`; the product name belongs in documentation, product targets and identity, not in the names of reusable packages. Bundle identifiers come from the signing owner; do not invent them.
 
 ## Where things go
 

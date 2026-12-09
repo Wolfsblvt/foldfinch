@@ -59,6 +59,6 @@ This makes two requests to community sites. Do it when you need it, not in a loo
 
 ## Not available yet
 
-- **iOS build.** There is no Xcode project and no Mac build route yet. Both arrive with the public repository and its CI.
+- **iOS build.** There is no Xcode project yet, and no build workflow in this repository.
 - **Swift toolchain on the development machine.** Not installed.
-- **CI.** None. The repository has no remote yet.
+- **CI.** None yet.
