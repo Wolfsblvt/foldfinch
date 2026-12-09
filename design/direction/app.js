@@ -8,6 +8,7 @@
  */
 import { findAppStoreListing } from "../../packages/compat-core/src/app-store-url.js";
 import { PROVIDERS, providerById, providerLinks } from "../../packages/compat-core/src/providers/registry.js";
+import { shelfFor } from "./icons.js";
 import { FILTERS, blankApp, buildLibrary, nameFromLink, searchApps } from "./library.js";
 import { BASIS_WORDS, PRESENTATION_WORDS, deviceLine, readApp, reportRoutes, statementKind } from "./reading.js";
 
@@ -249,8 +250,11 @@ export function mount(container, options = {}) {
     // Asks the app to open a place in the system's Settings. Resolves to where it went, or "none".
     onOpen: /** @type {((place: string) => Promise<unknown>) | null} */ (null),
     lastApp: /** @type {number | null} */ (null),
+    // Asks the app for icons by App Store ID. Without it every app keeps its lettered tile.
+    onIcons: /** @type {import("./icons.js").AskIcons | null} */ (null),
     ...options,
   };
+  const shelf = st.onIcons ? shelfFor(st.onIcons) : null;
   /** @type {number[]} */ let timers = [];
   /** @type {IntersectionObserver | null} */ let listWatch = null;
   /** Redraws Look Up below its search field, when Look Up is what the list shows. */
@@ -266,6 +270,70 @@ export function mount(container, options = {}) {
   const clock = h("div", { class: "status", "aria-hidden": "true" }, "9:41", icon("wifi"));
   const hostLayer = h("div", {});
   container.replaceChildren(root);
+
+  // ── app icons: decoration that arrives when it arrives, and never moves a row ──
+  /** A row asks for its icon when it comes near the screen, and stops asking when it leaves unanswered. */
+  const iconWatch = shelf && "IntersectionObserver" in window ? new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      const id = Number(/** @type {HTMLElement} */ (entry.target).dataset.icon?.split(":")[1]);
+      if (entry.isIntersecting) shelf.want(id, "row");
+      else shelf.drop(id, "row");
+    }
+  }, { rootMargin: "300px 0px" }) : null;
+
+  /** @param {HTMLElement} tile @param {string} image @param {boolean} arriving */
+  function putIcon(tile, image, arriving) {
+    const img = tile.querySelector("img") ?? tile.appendChild(h("img", { alt: "", decoding: "async", draggable: "false" }));
+    img.src = image;
+    tile.classList.add("has-icon");
+    tile.classList.toggle("is-arriving", arriving);
+  }
+
+  /**
+   * An app's tile: its letter at once, and its icon over the letter when the host has one.
+   * @param {App} app @param {"" | "lg"} [cls]
+   */
+  function appIcon(app, cls = "") {
+    const tile = monogram(app.name, app.id, cls);
+    if (!shelf) return tile;
+    /** @type {import("./icons.js").IconSize} */ const size = cls === "lg" ? "detail" : "row";
+    tile.dataset.icon = `${size}:${app.id}`;
+    // The small icon stands in for the large one until that arrives.
+    const image = shelf.have(app.id, size) ?? (size === "detail" ? shelf.have(app.id, "row") : null);
+    if (image) putIcon(tile, image, false);
+    if (shelf.have(app.id, size) !== undefined) return tile;
+    if (size === "detail") shelf.want(app.id, size);
+    else iconWatch?.observe(tile);
+    return tile;
+  }
+
+  /**
+   * Apple's badge, linking to the app's store page. It is shown wherever an answer shows an app's icon,
+   * and only then: the icon is Apple's promotional material for that app.
+   * @param {App} app
+   */
+  function storeBadge(app) {
+    if (!shelf || !data.storeBadge) return null;
+    const shown = Boolean(shelf.have(app.id, "detail") ?? shelf.have(app.id, "row"));
+    return h("a", { class: "store-badge", href: storeUrl(app), target: "_blank", rel: "noopener noreferrer", "data-badge": String(app.id), hidden: !shown,
+      "aria-label": "Download on the App Store" }, h("img", { src: data.storeBadge, alt: "", draggable: "false" }));
+  }
+
+  const stopIcons = shelf?.listen((id, size, image) => {
+    if (!image) return;
+    for (const tile of root.querySelectorAll(`[data-icon="${size}:${id}"]`)) {
+      iconWatch?.unobserve(tile);
+      putIcon(/** @type {HTMLElement} */ (tile), image, true);
+    }
+    // In an answer the small icon will do until the large one is in.
+    if (size === "row" && shelf.have(id, "detail") === undefined) {
+      for (const tile of root.querySelectorAll(`[data-icon="detail:${id}"]:not(.has-icon)`)) putIcon(/** @type {HTMLElement} */ (tile), image, true);
+    }
+    for (const badge of root.querySelectorAll(`[data-badge="${id}"][hidden]`)) {
+      /** @type {HTMLElement} */ (badge).hidden = false;
+      badge.classList.add("is-arriving");
+    }
+  });
 
   // ── state that never rebuilds the page: the shape of the device ──
   function applyAttrs() {
@@ -534,10 +602,10 @@ export function mount(container, options = {}) {
   /** @param {App} app */
   function appDetail(app) {
     const inner = h("div", { class: "pane-inner" }, notes(),
-      h("header", { class: "app-head" }, monogram(app.name, app.id, "lg"),
+      h("header", { class: "app-head" }, appIcon(app, "lg"),
         h("div", {}, h("h2", { class: "app-name" }, appName(app)),
           // An app known only from a pasted link has no developer on record. Its ID is what identifies it.
-          h("p", { class: "foot" }, app.developer ?? `App Store ID ${app.id}`))),
+          h("p", { class: "foot" }, app.developer ?? `App Store ID ${app.id}`), storeBadge(app))),
       readingBlock(app), ownersBlock(app),
       h("h3", { class: "section-title" }, "What each source says"), sources(app));
     // How old each directory's copy is lives in Settings, and a note says so here when a copy is behind.
@@ -697,7 +765,7 @@ export function mount(container, options = {}) {
     const unreached = !shown.length && !checking && feeds.some((provider) => status(provider.id) === "failed");
     const sub = reading.kind === "disagree" ? `${reading.sides.length} sources` : reading.lead && reading.lead.basis !== "none" ? BASIS_WORDS[reading.lead.basis].short : "";
     return h("button", { class: `row ${st.selected?.type === "app" && st.selected.id === app.id ? "is-selected" : ""}`, "data-item": `app:${app.id}`, onclick: () => select({ type: "app", id: app.id }) },
-      monogram(app.name, app.id),
+      appIcon(app),
       h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, appName(app)),
         unreached ? h("span", { class: "chip k-nothing" }, glyph("nothing", false), h("span", { class: "chip-text" }, "Couldn't check"))
           : checking ? h("span", { class: "chip k-nothing", "aria-busy": "true" }, h("span", { class: "chip-skel skel" }), h("span", { class: "chip-text skel" }, "Checking"))
@@ -725,7 +793,7 @@ export function mount(container, options = {}) {
     // data arriving while someone types never takes the keyboard away.
     const below = h("div", {});
     pane.append(h("label", { class: "field" }, icon("search"), input, clear), below);
-    redrawLookup = () => { listWatch?.disconnect(); listWatch = null; below.replaceChildren(); drawBelow(below); };
+    redrawLookup = () => { listWatch?.disconnect(); listWatch = null; iconWatch?.disconnect(); below.replaceChildren(); drawBelow(below); };
     drawBelow(below);
     return pane;
 
@@ -787,6 +855,7 @@ export function mount(container, options = {}) {
     function fill() {
       listWatch?.disconnect();
       listWatch = null;
+      iconWatch?.disconnect();
       const query = st.query.trim();
       const listing = findAppStoreListing(query);
       if (listing && !library.apps.has(listing.appId)) {
@@ -797,7 +866,7 @@ export function mount(container, options = {}) {
       const card = h("div", { class: "card" });
       if (listing) {
         const app = getApp(listing.appId);
-        card.append(h("button", { class: "row", "data-item": `app:${app.id}`, onclick: () => select({ type: "app", id: listing.appId }) }, monogram(app.name, app.id),
+        card.append(h("button", { class: "row", "data-item": `app:${app.id}`, onclick: () => select({ type: "app", id: listing.appId }) }, appIcon(app),
           h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, appName(app)), h("span", { class: "row-sub" }, `From your link · App Store ID ${listing.appId}`)),
           h("span", { class: "chev" }, icon("chevron"))));
       }
@@ -904,7 +973,9 @@ export function mount(container, options = {}) {
       st.onRefresh ? h("button", { class: "btn btn-soft", style: "margin-top:10px", onclick: retry }, "Check for newer data") : null,
       h("h3", { class: "section-title" }, "About"),
       h("div", { class: "card" }, row("Free, for good", "No paid features, no ads, no account."),
-        row("Private", `Lookups stay on your device. ${APP} only downloads the public directories.`),
+        row("Private", shelf ?
+          `What you look up is never sent to us; ${APP} has no server. It downloads the public directories, and asks Apple for the icons of the apps on screen.` :
+          `Lookups stay on your device. ${APP} only downloads the public directories.`),
         row("Open source", "AGPL-3.0-or-later. Community data keeps its own licence and credit."),
         row("Independent", "Not affiliated with Apple or the communities. App names belong to their owners."),
         row("Support this project", "Optional. Everything stays free.")));
@@ -919,6 +990,7 @@ export function mount(container, options = {}) {
   function renderList() {
     listWatch?.disconnect();
     listWatch = null;
+    iconWatch?.disconnect();
     redrawLookup = null;
     const top = listPane.scrollTop;
     const builders = { lookup: lookupList, shortlist: shortlistList, communities: communitiesList, settings: settingsList };
@@ -1245,5 +1317,5 @@ export function mount(container, options = {}) {
     observer.observe(root);
   }
 
-  return { set, state: st, destroy() { watchers.delete(onData); timers.forEach(clearTimeout); observer?.disconnect(); listWatch?.disconnect(); container.replaceChildren(); } };
+  return { set, state: st, destroy() { watchers.delete(onData); stopIcons?.(); iconWatch?.disconnect(); timers.forEach(clearTimeout); observer?.disconnect(); listWatch?.disconnect(); container.replaceChildren(); } };
 }

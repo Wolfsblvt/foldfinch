@@ -17,6 +17,12 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 - **Why no popularity sorting:** the App Store Review Guidelines forbid an interface that presents third-party apps like the App Store, and allow a collection for a specific need. Icons beside a compatibility answer are the second; a ranked, rated grid drifts toward the first.
 - **Not established:** a maximum number of IDs per lookup request; whether an icon URL may be requested at another size; whether the terms, written for websites, are meant to cover use inside an app; whether the system link-preview framework returns icons for App Store links, which would avoid the terms question.
 - **Consequence:** Apple becomes a third host the app contacts. The privacy text must say so.
+- **Found while building, 2026-12-09:**
+  - The system link-preview framework does return an app's icon for an App Store link, but only as a wide card with the icon in its middle, one whole page load of two to four seconds per app, with no batching. Measured on macOS, not on iOS. The Lead kept the lookup.
+  - Apple's documentation shows the lookup for one App Store ID per request. The list form is documented only for other kinds of ID, though it answers for App Store IDs when tried. So "in batches" is not established, and the build asks about one app per request until the owner says otherwise.
+  - Apple documents icons of 60 and 100 pixels. A 512 pixel address comes back too, undocumented and unused.
+  - The badge artwork is licensed to members of Apple's developer programme, not transferable, and is not committed to this repository. A build without it shows no icons.
+  - Details are in [Providers](providers.md#apples-lookup-for-app-icons).
 
 ### Bundle identifiers and the first delivery path
 

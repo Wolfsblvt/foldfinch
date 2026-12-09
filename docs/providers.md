@@ -88,6 +88,29 @@ Neither site addresses an app page by App Store ID: `/app/363590051` and `/apps/
 
 These are the sites' own search forms, not guessed parameters. The link is a search for the person to look at, never a match.
 
+## Apple's lookup, for app icons
+
+Not a compatibility source and not in the provider registry: it says nothing about how an app runs. It is where the app gets an app's icon, by [Wolf's decision](DECISIONS.md). Read on 2026-12-09 from Apple's [lookup examples](https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/LookupExamples.html) and its [Search API page and terms](https://performance-partners.apple.com/search-api).
+
+- **Request:** `https://itunes.apple.com/lookup?id=<App Store ID>`. No key. Apple's examples include an app looked up by its ID in exactly this form.
+- **What we read:** `trackId`, to match the answer to the app asked about, and `artworkUrl100`, the icon at 100 × 100 pixels. Apple documents `artworkUrl60` and `artworkUrl100`. The picture is fetched from the address in that field, only over HTTPS and only from Apple's image host, and is kept only if its bytes are a JPEG or PNG.
+- **Pace:** Apple states a limit of about 20 calls a minute, and says it may change. The app leaves 3.2 seconds between lookups, waits a minute after a failed one and five after a refusal.
+- **Kept on the device:** each icon for 30 days, and "no icon" for 7, in the app's cache folder. Apple's page asks large sites to cache.
+- **Apple's conditions:** its terms treat an app icon as promotional content. It may appear only where the app it belongs to is being promoted, near an Apple-approved "Download on the App Store" badge that links to the store, not as entertainment in its own right, and not to promote anything else. Apple may ask for its removal. So an icon appears only with its own app, and in an answer beside the badge, which opens the app's store page.
+- **What Apple learns:** which App Store IDs were asked for, from which network address. The request carries no account, cookie or device identifier.
+
+**Not documented, and so not used:**
+
+| What | Documented | Observed on 2026-12-09 |
+| --- | --- | --- |
+| Several App Store IDs in one request | Only for other kinds of ID, as in `amgArtistId=468749,5723` | `id=a,b,c` answered for each; an unknown ID was left out |
+| `country`, for the person's own store | For search, not in any lookup example | Not tried. Without it the lookup reads the US store, and an app absent there gets no icon |
+| `artworkUrl512` | No | Returned alongside the documented fields |
+
+One app per request means a screen of rows fills in over about half a minute. Whether to use the list form is an open question for the owner; `IconStore` has one constant for it.
+
+**The badge.** Apple supplies the "Download on the App Store" artwork under its [marketing guidelines](https://developer.apple.com/app-store/marketing/guidelines/), to members of its developer programme, under a licence that is not transferable. It is Apple's artwork, not part of this repository and not under this repository's licence, and it is not committed here. A build is given the file; without it the app asks Apple for no icons. The guidelines ask for the black badge, at least 40 px high on screen, clear space of a quarter of its height, and no alteration. They speak of marketing materials and do not say whether the badge may sit inside an app.
+
 ## Rules for adding or changing a provider
 
 - Use a documented feed or export. No scraping, and no undocumented frontend endpoints.

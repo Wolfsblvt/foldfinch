@@ -70,7 +70,7 @@ parseAppStoreUrl("https://apps.apple.com/de/app/netflix/id363590051");
 
 ## Privacy
 
-Everything is looked up and stored on your device. The only requests the app makes go to the community sources above, to download their public data. The project collects nothing and has nowhere to send it. A full privacy statement will ship with the first release.
+Everything is looked up and stored on your device. The app makes two kinds of request: to the community sources above, to download their public data, and to Apple, to fetch the icons of the apps on screen by their App Store IDs. Apple therefore sees which apps' icons your device asked for; it is sent no account, cookie or device identifier. The project collects nothing and has nowhere to send it. A full privacy statement will ship with the first release.
 
 ## Contributing
 

@@ -34,6 +34,8 @@ SCENES = [
     ("share", f"surface=share&app={NETFLIX}", "light"),
     ("lookup-dark", "tab=lookup", "dark"),
     ("disagree-dark", f"detail=1&app={NOTION}", "dark"),
+    # Stand-in icons, drawn by the page. No real icon is fetched for a photograph.
+    ("icons", f"detail=1&icons=1&app={NETFLIX}", "light"),
 ]
 # Enough to judge the layout in a pose, or on another device, without repeating every screen.
 BRIEF = ("lookup", "answer", "settings", "disagree-dark")

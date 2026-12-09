@@ -1,0 +1,258 @@
+import Foundation
+
+/// App icons from Apple's documented lookup, by App Store ID, with a copy of each kept on the device.
+///
+/// An icon is decoration beside an answer, never part of one. Asking for it tells Apple which App Store
+/// IDs are on the screen, and nothing else: no account, no cookie, no identifier of the device. Apple's
+/// terms make an icon promotional material for its app, so the page shows one only with that app and
+/// beside Apple's badge linking to the app's store page; see docs/providers.md.
+///
+/// The store answers at once with what it holds and fetches a little more each time it is asked, at the
+/// pace Apple states. It tells the page when to ask again, so the page never has to guess.
+actor IconStore {
+    /// Where the icon is shown, which decides how large a picture is asked for.
+    enum Size: String, Sendable {
+        case row
+        case detail
+    }
+
+    /// What the store can say about the apps it was asked about.
+    struct Answer: Sendable {
+        /// Each icon as an image the page can show directly.
+        var images: [Int: String] = [:]
+        /// The apps Apple has no icon for.
+        var none: [Int] = []
+        /// How many seconds to leave before asking about the apps not answered yet. Nothing when all are.
+        var again: Double?
+    }
+
+    /// How many App Store IDs go into one lookup. Apple's documentation shows a lookup of one app.
+    private static let idsPerCall = 1
+    /// Apple states a limit of about 20 calls a minute. This spacing stays under it.
+    private static let betweenCalls: TimeInterval = 3.2
+    /// After a call that failed, the next one waits. After Apple refused one, it waits longer.
+    private static let afterFailure: TimeInterval = 60
+    private static let afterRefusal: TimeInterval = 300
+    /// The most apps one question may name. A screen holds fewer rows than this.
+    private static let mostAtOnce = 40
+    /// One app's lookup answer is about 11 KB, an icon about 5 KB. Anything far beyond is not what was asked for.
+    private static let largestLookup = 64 * 1024
+    private static let largestIcon = 512 * 1024
+    /// An icon is kept this long, then fetched again: apps change their icons.
+    private static let keptFor: TimeInterval = 30 * 24 * 60 * 60
+    /// An app Apple had no icon for is not asked about again for this long.
+    private static let noneFor: TimeInterval = 7 * 24 * 60 * 60
+    /// An icon that could not be downloaded is tried again sooner.
+    private static let unreadableFor: TimeInterval = 60 * 60
+
+    private let sample: Bool
+    private let folder: URL
+    private let session: URLSession
+    /// Until when each app is known to have no icon to show, by App Store ID.
+    private var missing: [String: Date]?
+    private var nextCall = Date.distantPast
+    private var calling = false
+
+    /// - Parameter sample: Never ask Apple. Used when a launch names a scene, so that photographing a
+    ///   build causes no traffic.
+    init(sample: Bool) {
+        self.sample = sample
+
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        folder = caches.appendingPathComponent("Icons", isDirectory: true)
+
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpCookieStorage = nil
+        configuration.httpShouldSetCookies = false
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        configuration.timeoutIntervalForRequest = 20
+        configuration.timeoutIntervalForResource = 40
+        session = URLSession(configuration: configuration)
+    }
+
+    /// The icons of some apps, as far as they are known now.
+    ///
+    /// - Parameters:
+    ///   - ids: App Store IDs. Anything that is not a positive number is left out of the answer.
+    ///   - size: Where the icon will be shown.
+    func icons(for ids: [Int], size: Size) async -> Answer {
+        let asked = Array(ids.filter { $0 > 0 }.prefix(Self.mostAtOnce))
+        var answer = Answer()
+        if sample {
+            answer.none = asked
+            return answer
+        }
+
+        var open = place(asked, size: size, into: &answer)
+        guard !open.isEmpty else { return answer }
+
+        let now = Date()
+        if calling || now < nextCall {
+            answer.again = max(1, nextCall.timeIntervalSince(now))
+            return answer
+        }
+
+        calling = true
+        nextCall = now.addingTimeInterval(Self.betweenCalls)
+        let wait = await fetch(Array(open.prefix(Self.idsPerCall)), size: size)
+        calling = false
+        if let wait { nextCall = Date().addingTimeInterval(wait) }
+
+        answer = Answer()
+        open = place(asked, size: size, into: &answer)
+        if !open.isEmpty { answer.again = max(1, nextCall.timeIntervalSinceNow) }
+        return answer
+    }
+
+    /// Puts each app where it belongs: its icon is held, it has none, or it is still open.
+    private func place(_ ids: [Int], size: Size, into answer: inout Answer) -> [Int] {
+        let now = Date()
+        var open: [Int] = []
+        for id in ids {
+            if let image = heldImage(of: id, size: size, now: now) {
+                answer.images[id] = image
+            } else if let until = misses()[String(id)], until > now {
+                answer.none.append(id)
+            } else {
+                open.append(id)
+            }
+        }
+        return open
+    }
+
+    // MARK: Asking Apple
+
+    /// Looks the apps up and keeps their icons. Answers how long the next call must wait when this one
+    /// failed, and nothing when it went through.
+    private func fetch(_ ids: [Int], size: Size) async -> TimeInterval? {
+        let list = ids.map(String.init).joined(separator: ",")
+        guard let url = URL(string: "https://itunes.apple.com/lookup?id=\(list)") else { return Self.afterFailure }
+        var request = URLRequest(url: url)
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch {
+            return Self.afterFailure
+        }
+        guard let http = response as? HTTPURLResponse else { return Self.afterFailure }
+        if http.statusCode == 403 || http.statusCode == 429 { return Self.afterRefusal }
+        guard http.statusCode == 200, data.count <= Self.largestLookup * ids.count,
+            let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            let results = object["results"] as? [[String: Any]]
+        else { return Self.afterFailure }
+
+        // Only the apps that were asked about, and only a picture address on Apple's own image host.
+        let field = Self.field(for: size)
+        var addresses: [Int: URL] = [:]
+        for result in results {
+            guard let id = (result["trackId"] as? NSNumber)?.intValue, ids.contains(id),
+                let text = result[field.key] as? String, let address = URL(string: text),
+                address.scheme == "https", let host = address.host(), host.hasSuffix(".mzstatic.com")
+            else { continue }
+            addresses[id] = address
+        }
+
+        let session = self.session
+        let pictures = await withTaskGroup(of: (Int, Data?).self, returning: [Int: Data].self) { group in
+            for (id, address) in addresses {
+                group.addTask { (id, await IconStore.picture(at: address, with: session)) }
+            }
+            var all: [Int: Data] = [:]
+            for await (id, picture) in group {
+                if let picture { all[id] = picture }
+            }
+            return all
+        }
+
+        let now = Date()
+        var missing = misses()
+        for id in ids {
+            if let picture = pictures[id] {
+                keep(picture, of: id, size: size)
+                missing[String(id)] = nil
+            } else {
+                // Apple answered without this app, or without a picture that could be read.
+                missing[String(id)] = now.addingTimeInterval(addresses[id] == nil ? Self.noneFor : Self.unreadableFor)
+            }
+        }
+        write(missing)
+        return nil
+    }
+
+    /// The documented field a size is read from, and the name its copy is kept under. Apple documents
+    /// pictures of 60 and 100 pixels, so both sizes read the larger of those.
+    private static func field(for size: Size) -> (key: String, name: String) {
+        switch size {
+        case .row, .detail: ("artworkUrl100", "100")
+        }
+    }
+
+    /// Downloads one picture, and gives it back only when it is one.
+    private static func picture(at address: URL, with session: URLSession) async -> Data? {
+        guard let (data, response) = try? await session.data(from: address),
+            (response as? HTTPURLResponse)?.statusCode == 200,
+            data.count <= largestIcon, kind(of: data) != nil
+        else { return nil }
+        return data
+    }
+
+    /// What a picture is, by how its bytes begin. What the server calls it is not taken on trust.
+    private static func kind(of data: Data) -> String? {
+        if data.starts(with: [0xFF, 0xD8, 0xFF]) { return "image/jpeg" }
+        if data.starts(with: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) { return "image/png" }
+        return nil
+    }
+
+    // MARK: The copies on the device
+
+    private func file(of id: Int, size: Size) -> URL {
+        folder.appendingPathComponent("\(id)-\(Self.field(for: size).name)")
+    }
+
+    private var missingFile: URL {
+        folder.appendingPathComponent("missing.json")
+    }
+
+    /// The copy held, as an image the page can show. A copy kept too long is removed, to be fetched again.
+    private func heldImage(of id: Int, size: Size, now: Date) -> String? {
+        let copy = file(of: id, size: size)
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: copy.path),
+            let saved = attributes[.modificationDate] as? Date
+        else { return nil }
+        guard now.timeIntervalSince(saved) < Self.keptFor else {
+            try? FileManager.default.removeItem(at: copy)
+            return nil
+        }
+        guard let data = try? Data(contentsOf: copy), let kind = Self.kind(of: data) else { return nil }
+        return "data:\(kind);base64,\(data.base64EncodedString())"
+    }
+
+    private func keep(_ picture: Data, of id: Int, size: Size) {
+        // The system may clear this folder when the device runs short of room. The icons are fetched again.
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? picture.write(to: file(of: id, size: size), options: .atomic)
+    }
+
+    private func misses() -> [String: Date] {
+        if let missing { return missing }
+        var read: [String: Date] = [:]
+        if let data = try? Data(contentsOf: missingFile) {
+            read = (try? JSONDecoder().decode([String: Date].self, from: data)) ?? [:]
+        }
+        missing = read
+        return read
+    }
+
+    private func write(_ misses: [String: Date]) {
+        let now = Date()
+        let current = misses.filter { $0.value > now }
+        missing = current
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        guard let data = try? JSONEncoder().encode(current) else { return }
+        try? data.write(to: missingFile, options: .atomic)
+    }
+}

@@ -33,6 +33,17 @@ const SCENARIOS = { fresh: "Up to date", loading: "Loading", down: "A source is 
 const PETIT = 6776621908, NETFLIX = 363590051, NOTION = 1232780281, MCD = 922103212, WHATSAPP = 310633997;
 const ABSENT = EXAMPLES.find((example) => example.label.includes("Nothing known"))?.id ?? PETIT;
 
+/**
+ * Drawn stand-ins for app icons, so the board and a photograph can show where icons go without
+ * showing anyone's icon. Real icons come from the app and are never part of this page.
+ * @type {import("./icons.js").AskIcons}
+ */
+const standInIcons = async (ids) => ({ icons: Object.fromEntries(ids.map((id) => [id, `data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">`
+  + `<stop offset="0" stop-color="hsl(${id % 360} 72% 64%)"/><stop offset="1" stop-color="hsl(${(id % 360) + 40} 72% 40%)"/></linearGradient></defs>`
+  + `<rect width="100" height="100" fill="url(#g)"/><circle cx="${32 + (id % 36)}" cy="${34 + (id % 31)}" r="20" fill="#fff" fill-opacity=".88"/>`
+  + `<rect x="18" y="${58 + (id % 14)}" width="64" height="11" rx="5.5" fill="#fff" fill-opacity=".55"/></svg>`)}`])) });
+
 const WALL = [
   { title: "Folded: an inferred answer", note: "Petit Planet. Hollow mark: build metadata, nobody tested it.", pose: "outer", opts: { appId: PETIT, detail: true } },
   { title: "Unfolded: the list joins the answer", note: "Netflix. Two directories, one Apple announcement behind both.", pose: "inner", opts: { appId: NETFLIX } },
@@ -45,6 +56,7 @@ const WALL = [
   { title: "Shortlist", note: "Saved on the device, tallied by answer.", pose: "outer", opts: { appId: PETIT, tab: "shortlist" } },
   { title: "Loading", note: "One directory in, one still coming. The answer says which.", pose: "outer", opts: { appId: WHATSAPP, detail: true, scenario: "loading", hold: true } },
   { title: "A source is down", note: "It says it couldn't check, and offers to try again.", pose: "outer", opts: { appId: WHATSAPP, detail: true, scenario: "down" } },
+  { title: "With app icons", note: "Stand-ins here. Apple's badge sits by the icon and opens the store page.", pose: "outer", opts: { appId: NOTION, detail: true, onIcons: standInIcons } },
   { title: "Turning on Safari", note: "Numbered steps, and a button that opens Settings.", pose: "outer", opts: { appId: PETIT, tab: "settings", selected: { type: "guide", id: "safari" } } },
   { title: "Using the Share Sheet", note: "Nothing to switch on, so the button opens an app to try it on.", pose: "outer", opts: { appId: PETIT, tab: "settings", selected: { type: "guide", id: "share" } } },
   { title: "Safari: collapsed", note: "One line under the app's name. Marked as community data.", pose: "outer", opts: { surface: "safari", appId: PETIT } },
@@ -179,7 +191,9 @@ function scene() {
   const inset = (asked.get("inset") ?? "").split(",").map(Number);
   return {
     view: { ...one("surface", Object.keys(SURFACES)), ...one("scenario", Object.keys(SCENARIOS)), ...one("theme", ["light", "dark"]),
-      ...one("text", ["default", "large"]), ...(Number.isSafeInteger(app) && app > 0 ? { appId: app } : {}) },
+      ...one("text", ["default", "large"]), ...(Number.isSafeInteger(app) && app > 0 ? { appId: app } : {}),
+      // `icons=1` draws stand-in icons, for a photograph. Inside the app with real data, the app's own win.
+      ...(asked.get("icons") === "1" ? { onIcons: standInIcons } : {}) },
     first: { ...one("tab", TAB_IDS), ...one("report", ["tried", "wrong", "missing"]),
       ...(asked.get("detail") === "1" ? { detail: true } : {}), ...(asked.get("open") === "1" ? { sectionOpen: true } : {}) },
     insets: inset.length === 4 && inset.every((value) => value >= 0 && value < 400) ? { top: inset[0], right: inset[1], bottom: inset[2], left: inset[3] } : null,
@@ -196,6 +210,10 @@ function solo(host = null) {
   // way to what the person kept. With the bundled sample, and in a browser, the examples stay.
   const port = hostPort(), ports = /** @type {any} */ (globalThis).webkit?.messageHandlers, keeper = ports?.settings, system = ports?.system;
   const real = Boolean(port && host && !host.sample);
+  // One function for the life of the page, so the icons already fetched survive every redraw. An app's
+  // icon is only ever shown beside Apple's badge, so a build without the badge asks for no icons.
+  /** @type {import("./icons.js").AskIcons | null} */
+  const askIcons = ports?.icons && /** @type {any} */ (globalThis).DATA?.storeBadge ? (ids, size) => ports.icons.postMessage({ ids, size }) : null;
   const kept = {
     saved: Array.isArray(host?.kept.saved) ? host.kept.saved.filter((id) => Number.isSafeInteger(id) && id > 0) : [],
     defaultSite: typeof host?.kept.defaultSite === "string" ? host.kept.defaultSite : null,
@@ -209,6 +227,7 @@ function solo(host = null) {
     onKeep: (/** @type {typeof kept} */ next) => { Object.assign(kept, next); keeper?.postMessage({ save: JSON.stringify(next) }).catch(() => {}); },
     built: Array.isArray(host?.extensions) ? host.extensions.filter((id) => typeof id === "string") : [],
     onOpen: (/** @type {string} */ place) => system?.postMessage({ open: place }) ?? Promise.resolve("none"),
+    onIcons: askIcons,
   };
   const dark = matchMedia("(prefers-color-scheme: dark)");
   const view = { surface: "app", appId: PETIT, scenario: "fresh", theme: dark.matches ? "dark" : "light", text: "default", ...asked.view };

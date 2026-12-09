@@ -50,7 +50,7 @@ Nothing in this section is built.
 - **One app, two extensions.** The containing SwiftUI app, a Safari Web Extension, and an extension reachable from the Share Sheet.
 - **Shared cache.** The three targets share a versioned cache and settings through an App Group. Both extensions must work when the app is not running.
 - **Safari path.** The content script recognizes the listing and renders the section. It cannot call native code directly; it messages the extension's background script, which uses native messaging to reach the shared core and cache.
-- **No backend.** The only network traffic is to the community providers, and to a provider's site when the user chooses to report.
+- **No backend.** The only network traffic is to the community providers, to Apple for the icons of the apps on screen, and to a provider's site when the user chooses to report.
 - **Later surfaces.** Chrome on desktop and Safari on macOS reuse the web section and the portable core, with their own storage and packaging.
 
 **The shared on-device core is `compat-core`.** Adapters, merge rules and link rules stay in that one JavaScript package. Browser extensions import it; the native targets run the same file through JavaScriptCore. Swift owns networking, the cache, settings and all UI. The reason and its condition are in [Decisions](DECISIONS.md).
