@@ -1,0 +1,187 @@
+// @ts-check
+/**
+ * What surrounds the prototype: on a wide screen, a board with a device that folds and a wall of
+ * states; on a phone or a Duo, the prototype alone, filling the window and following its real shape.
+ */
+import { EXAMPLES, glyph, mount } from "./app.js";
+import { PRESENTATION_WORDS } from "./reading.js";
+
+/** @param {string} tag @param {Record<string, any> | null} [props] @param {...(Node | string | null | false)} kids @returns {any} */
+function el(tag, props, ...kids) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props ?? {})) {
+    if (value === null || value === undefined || value === false) continue;
+    if (key === "class") node.className = value;
+    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value === true ? "" : String(value));
+  }
+  for (const kid of kids) if (kid) node.append(kid);
+  return node;
+}
+
+// Screen sizes in points, from Apple's screenshot sizes for iPhone Duo at an assumed 3x scale.
+const POSES = {
+  outer: { layout: "compact", bars: "vertical", chrome: "outer", width: 466, height: 678, label: "Folded" },
+  inner: { layout: "regular", bars: "vertical", chrome: "inner", width: 951, height: 669, label: "Unfolded" },
+};
+const SURFACES = { app: "The app", safari: "Safari section", share: "Share Sheet" };
+const SCENARIOS = { fresh: "Up to date", loading: "Loading", down: "A source is down", offline: "Offline", first: "First use" };
+
+const PETIT = 6776621908, NETFLIX = 363590051, NOTION = 1232780281, MCD = 922103212, WHATSAPP = 310633997;
+const ABSENT = EXAMPLES.find((example) => example.label.includes("Nothing known"))?.id ?? PETIT;
+
+const WALL = [
+  { title: "Folded: an inferred answer", note: "Petit Planet. Hollow mark: build metadata, nobody tested it.", pose: "outer", opts: { appId: PETIT, detail: true } },
+  { title: "Unfolded: the list joins the answer", note: "Netflix. Two directories, one Apple announcement behind both.", pose: "inner", opts: { appId: NETFLIX } },
+  { title: "Sources disagree", note: "Notion. Both sides shown, neither picked.", pose: "inner", opts: { appId: NOTION } },
+  { title: "The one device test", note: "McDonald's. Solid mark.", pose: "outer", opts: { appId: MCD, detail: true } },
+  { title: "Nothing known", note: "An app no directory lists. Unknown, not broken.", pose: "outer", opts: { appId: ABSENT, detail: true } },
+  { title: "Reporting", note: "Routes by what you want to say. A correction goes to its source.", pose: "outer", opts: { appId: PETIT, detail: true, report: "tried" } },
+  { title: "Look Up, first use", note: "Three ways in, and the honest count.", pose: "outer", opts: { appId: PETIT, scenario: "first" } },
+  { title: "Communities", note: "Owner communities first. Attribution and the default report site.", pose: "inner", opts: { appId: PETIT, tab: "communities" } },
+  { title: "Shortlist", note: "Saved on the device, tallied by answer.", pose: "outer", opts: { appId: PETIT, tab: "shortlist" } },
+  { title: "Loading", note: "One directory in, one still coming. The answer says it can change.", pose: "outer", opts: { appId: WHATSAPP, detail: true, scenario: "loading", hold: true } },
+  { title: "A source is down", note: "That says nothing about the app.", pose: "outer", opts: { appId: WHATSAPP, detail: true, scenario: "down" } },
+  { title: "Safari: collapsed", note: "One line under the app's name. Marked as community data.", pose: "outer", opts: { surface: "safari", appId: PETIT } },
+  { title: "Safari: open", note: "The same rows as the app, inside the page.", pose: "inner", opts: { surface: "safari", appId: NOTION, sectionOpen: true } },
+  { title: "Share Sheet", note: "The whole answer without leaving the App Store.", pose: "outer", opts: { surface: "share", appId: NETFLIX } },
+  { title: "Share Sheet, unfolded", note: "Nothing known, and where to ask.", pose: "inner", opts: { surface: "share", appId: ABSENT } },
+  { title: "Dark", note: "Same hierarchy, same marks.", pose: "outer", opts: { appId: NOTION, detail: true, theme: "dark" } },
+];
+
+const ASKS = [
+  ["The words.", "Designed for Duo · Fills the display · Letterboxed · Mixed · Support mentioned · Nothing known yet. “Designed for Duo” avoids Apple's “made for” badge wording; “Built for Duo” is DuoKits' own label. Say which words feel wrong in your mouth."],
+  ["The picture as the answer.", "Every answer is a small drawing of the unfolded display. Solid means someone ran it on a device; hollow means it was said or inferred. No tiers, no medals, no score. Is that enough at a glance?"],
+  ["Never picking a side.", "When sources differ the headline is “Sources disagree”, even if one side has the stronger basis. The alternative leads with the stronger side and notes the other."],
+  ["Reports before sources.", "“Has anyone tried it on a Duo?” sits above the per-source list, because the lived evidence is the part that is missing. Too forward, or right?"],
+  ["Unfolding adds, never rearranges.", "The answer keeps its place and size on the trailing half; the list arrives beside it, split on the hinge. Half-folded changes nothing."],
+  ["Four places.", "Look Up, Shortlist, Communities, Settings. Communities is a destination of its own, not a page inside Settings."],
+  ["App icons.", "These are lettered tiles. Real icons need a decision on where they come from; the feeds' terms do not cover them."],
+  ["Temperature.", "Calm neutral surfaces, one colour per kind of answer, glass only on controls. Say if you want more character than this."],
+];
+
+/** @param {Record<string, string>} options @param {string} value @param {(value: string) => void} onpick */
+function segmented(options, value, onpick) {
+  const seg = el("div", { class: "seg" });
+  for (const [id, label] of Object.entries(options)) {
+    seg.append(el("button", { "aria-pressed": String(id === value), onclick: () => {
+      for (const button of seg.children) button.setAttribute("aria-pressed", String(button === seg.children[Object.keys(options).indexOf(id)]));
+      onpick(id);
+    } }, label));
+  }
+  return seg;
+}
+/** @param {string} label @param {Node} control */
+const control = (label, control) => el("label", { class: "ctl" }, el("span", {}, label), control);
+
+function appSelect(/** @type {number} */ value, /** @type {(id: number) => void} */ onpick) {
+  const select = el("select", { "aria-label": "Example app" });
+  for (const example of EXAMPLES) select.append(el("option", { value: example.id, selected: example.id === value }, example.label));
+  select.addEventListener("change", () => onpick(Number(select.value)));
+  return select;
+}
+
+function board() {
+  const view = { surface: "app", pose: "outer", appId: PETIT, scenario: "fresh", theme: "light", text: "default", motion: "full", glass: "glass" };
+  const screen = el("div", { class: "screen" });
+  const device = el("div", { class: "device", "data-pose": view.pose }, screen, el("div", { class: "cam" }), el("div", { class: "crease" }));
+  /** @type {ReturnType<typeof mount>} */ let live;
+
+  /** @param {Record<string, any>} [extra] */
+  function remount(extra = {}) {
+    live?.destroy();
+    const pose = POSES[/** @type {keyof typeof POSES} */ (view.pose)];
+    live = mount(screen, { ...view, layout: pose.layout, bars: pose.bars, chrome: pose.chrome, detail: true, ...extra });
+  }
+  /** @param {string} pose */
+  function fold(pose) {
+    view.pose = pose;
+    device.dataset.pose = pose;
+    const shape = POSES[/** @type {keyof typeof POSES} */ (pose)];
+    live.set({ layout: shape.layout, bars: shape.bars, chrome: shape.chrome });
+    rebuildControls();
+  }
+
+  const controls = el("div", { class: "controls" });
+  function rebuildControls() {
+    controls.replaceChildren(
+      control("Surface", segmented(SURFACES, view.surface, (surface) => { view.surface = surface; remount(); })),
+      control("Device", segmented({ outer: "Folded", inner: "Unfolded" }, view.pose, fold)),
+      control("App", appSelect(view.appId, (appId) => { view.appId = appId; live.set({ appId, picked: true, view: "detail" }); })),
+      control("Situation", segmented(SCENARIOS, view.scenario, (scenario) => { view.scenario = scenario; live.set({ scenario }); })),
+      control("Appearance", segmented({ light: "Light", dark: "Dark" }, view.theme, (theme) => { view.theme = theme; live.set({ theme }); })),
+      control("Text", segmented({ default: "Default", large: "Larger" }, view.text, (text) => { view.text = text; live.set({ text }); })),
+      control("Motion", segmented({ full: "Full", reduced: "Reduced" }, view.motion, (motion) => { view.motion = motion; live.set({ motion }); })),
+      control("Glass", segmented({ glass: "Glass", solid: "Reduced transparency" }, view.glass, (glass) => { view.glass = glass; live.set({ glass }); })));
+  }
+
+  const wall = el("div", { class: "gallery" });
+  for (const item of WALL) {
+    const pose = POSES[/** @type {keyof typeof POSES} */ (item.pose)];
+    const scale = 0.5;
+    const holder = el("div", { class: "thumb-scale", style: `width:${pose.width}px;height:${pose.height}px;transform:scale(${scale})`, inert: true });
+    mount(holder, { layout: pose.layout, bars: pose.bars, chrome: pose.chrome, hold: true, motion: "reduced", ...item.opts });
+    wall.append(el("button", { class: "thumb", onclick: () => {
+      Object.assign(view, { surface: "app", scenario: "fresh", theme: "light" }, item.opts, { pose: item.pose });
+      device.dataset.pose = item.pose;
+      remount({ ...item.opts, hold: false });
+      rebuildControls();
+      device.scrollIntoView({ behavior: "smooth", block: "center" });
+    } },
+    el("div", { class: "thumb-frame", style: `width:${pose.width * scale}px;height:${pose.height * scale}px` }, holder),
+    el("b", {}, item.title), el("small", {}, item.note)));
+  }
+
+  const words = el("div", { class: "words" });
+  for (const kind of ["duo-specific", "fills-display", "letterboxed", "partial", "mentioned", "listed", "nothing", "disagree"]) {
+    const card = el("div", { class: "app", "data-theme": "dark" });
+    card.append(el("div", { class: `w-top k-${kind}` }, glyph(kind, false), el("span", { style: "color:var(--label)" }, PRESENTATION_WORDS[kind].word)),
+      el("p", { class: "foot", style: "margin-top:8px" }, PRESENTATION_WORDS[kind].gloss));
+    words.append(card);
+  }
+
+  remount();
+  rebuildControls();
+  document.body.replaceChildren(el("main", { class: "board" },
+    el("span", { class: "tag" }, "Proposed · not ratified"),
+    el("h1", {}, "Experience direction"),
+    el("p", {}, "A compatibility companion for iPhone Duo: the app, the section on App Store pages in Safari, and the Share Sheet lookup. Every screen below is drawn from the real provider specimens through the real core. Fold and unfold the device, tap through it, then tell me what is wrong."),
+    el("p", {}, el("a", { href: "#solo", style: "color:#7fb2ff;font-weight:600", onclick: () => setTimeout(start) }, "Open it as the app, filling this window"), " — do that on the Duo itself and fold it for real."),
+    controls,
+    el("div", { class: "stage" }, el("div", {}, device, el("p", { class: "stage-cap" }, "It is live: tap rows, open evidence, report, switch tabs, then fold it. Selection, scroll position and open evidence stay put."))),
+    el("h2", {}, "The wall"),
+    el("p", {}, "The same prototype in the states that matter. Tap one to put it on the device above."),
+    wall,
+    el("h2", {}, "The words, and the picture"),
+    el("p", {}, "The picture is the unfolded display and how the app sits on it. It is drawn solid only when a source says a physical Duo was used; everything said or inferred is hollow. Today nearly everything is hollow, and the design says so without apologising for it."),
+    words,
+    el("h2", {}, "Where I want your taste"),
+    el("ul", { class: "asks" }, ...ASKS.map(([title, body]) => el("li", {}, el("b", {}, title + " "), body)))));
+}
+
+function solo() {
+  const dark = matchMedia("(prefers-color-scheme: dark)");
+  const view = { surface: "app", appId: PETIT, scenario: "fresh", theme: dark.matches ? "dark" : "light", text: "default" };
+  const holder = el("div", { class: "solo" });
+  /** @type {ReturnType<typeof mount>} */ let live;
+  /** @param {Record<string, any>} [extra] */
+  const remount = (extra = {}) => { live?.destroy(); live = mount(holder, { ...view, auto: true, ...extra }); };
+  const panel = el("div", { class: "solo-panel", hidden: true });
+  panel.append(
+    control("Surface", segmented(SURFACES, view.surface, (surface) => { view.surface = surface; remount(); })),
+    control("App", appSelect(view.appId, (appId) => { view.appId = appId; live.set({ appId, picked: true, view: "detail" }); })),
+    control("Situation", segmented(SCENARIOS, view.scenario, (scenario) => { view.scenario = scenario; live.set({ scenario }); })),
+    control("Appearance", segmented({ light: "Light", dark: "Dark" }, view.theme, (theme) => { view.theme = theme; live.set({ theme }); })),
+    control("Text", segmented({ default: "Default", large: "Larger" }, view.text, (text) => { view.text = text; live.set({ text }); })),
+    el("a", { href: "#board", style: "color:#7fb2ff;font-weight:600", onclick: () => setTimeout(start) }, "Show the board instead"));
+  const button = el("button", { class: "solo-btn", "aria-label": "Prototype controls", onclick: () => { panel.hidden = !panel.hidden; } });
+  button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>';
+  document.body.replaceChildren(holder, button, panel);
+  remount();
+}
+
+function start() {
+  const wantSolo = location.hash === "#solo" || (location.hash !== "#board" && window.innerWidth < 1000);
+  if (wantSolo) solo(); else board();
+}
+start();

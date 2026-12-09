@@ -18,7 +18,7 @@ From the repository root:
 npm test
 ```
 
-This runs every test under `packages/` with Node's built-in test runner. Success ends with `fail 0`.
+This runs every test under `packages/` and `design/` with Node's built-in test runner. Success ends with `fail 0`.
 
 To run one package:
 
@@ -26,6 +26,14 @@ To run one package:
 cd packages/compat-core
 npm test
 ```
+
+## Build the design direction
+
+```sh
+npm run design:build
+```
+
+This writes one self-contained HTML file to `artifacts/design-direction/index.html`: a clickable prototype of the proposed experience, drawn from the fixtures through the core. What it is and how to read it is in the [direction's own README](../design/direction/README.md).
 
 ## Check the adapters against live feeds
 

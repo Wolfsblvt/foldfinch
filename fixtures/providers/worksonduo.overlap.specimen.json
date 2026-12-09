@@ -1,0 +1,95 @@
+{
+  "source": "WorksOnDuo",
+  "url": "https://worksonduo.com/report",
+  "license": "CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/ (please link to worksonduo.com)",
+  "updated": "2026-12-08",
+  "apps": [
+    {
+      "id": 6738967378,
+      "name": "Edits: Video Editor",
+      "developer": "Instagram, Inc.",
+      "category": "photo-video",
+      "url": "https://worksonduo.com/apps/edits",
+      "appStoreUrl": "https://apps.apple.com/us/app/edits-video-editor/id6738967378",
+      "version": "458.1",
+      "status": "optimized",
+      "confidence": "apple",
+      "features": [
+        "adaptive-layout"
+      ],
+      "lastChecked": "2026-11-24",
+      "evidence": [
+        {
+          "type": "apple_showcase",
+          "url": "https://www.apple.com/newsroom/2026/10/developers-bring-incredible-new-app-experiences-to-iphone-duo/",
+          "date": "2026-10-22"
+        },
+        {
+          "type": "build_metadata",
+          "url": "https://apps.apple.com/us/app/edits-video-editor/id6738967378",
+          "date": "2026-11-24"
+        }
+      ]
+    },
+    {
+      "id": 1232780281,
+      "name": "Notion: Notes, Tasks, AI",
+      "developer": "Notion Labs, Incorporated",
+      "category": "productivity",
+      "url": "https://worksonduo.com/apps/notion",
+      "appStoreUrl": "https://apps.apple.com/us/app/notion-notes-tasks-ai/id1232780281",
+      "version": "1.7.358",
+      "status": "optimized",
+      "confidence": "developer",
+      "features": [],
+      "lastChecked": "2026-10-23",
+      "evidence": [
+        {
+          "type": "release_notes",
+          "url": "https://apps.apple.com/us/app/notion-notes-tasks-ai/id1232780281",
+          "date": "2026-10-23"
+        },
+        {
+          "type": "app_store_screenshots",
+          "url": "https://apps.apple.com/us/app/notion-notes-tasks-ai/id1232780281",
+          "date": "2026-10-23"
+        }
+      ]
+    },
+    {
+      "id": 805603214,
+      "name": "Asphalt Legends - Racing Game",
+      "developer": "Gameloft",
+      "category": "games",
+      "url": "https://worksonduo.com/apps/asphalt-legends",
+      "appStoreUrl": "https://apps.apple.com/us/app/asphalt-legends-racing-game/id805603214",
+      "version": "53.5.4",
+      "status": "optimized",
+      "confidence": "apple",
+      "features": [],
+      "lastChecked": "2026-10-24",
+      "evidence": [
+        {
+          "type": "apple_showcase",
+          "url": "https://www.apple.com/newsroom/2026/10/developers-bring-incredible-new-app-experiences-to-iphone-duo/",
+          "date": "2026-10-22"
+        },
+        {
+          "type": "build_metadata",
+          "url": "https://apps.apple.com/us/app/asphalt-legends-racing-game/id805603214",
+          "date": "2026-10-24"
+        },
+        {
+          "type": "release_notes",
+          "url": "https://apps.apple.com/us/app/asphalt-legends-racing-game/id805603214",
+          "date": "2026-10-23"
+        },
+        {
+          "type": "app_store_screenshots",
+          "url": "https://apps.apple.com/us/app/asphalt-legends-racing-game/id805603214",
+          "date": "2026-10-23"
+        }
+      ]
+    }
+  ]
+}

@@ -90,5 +90,5 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 - **Store presentation.** Recommended and not yet ratified: app name "Foldfinch", subtitle "Compatibility for iPhone Duo". Wolf wants "compatibility" and "for iPhone Duo" prominent in the title and presentation.
 - **Identity.** A stylized folded finch in yellow-gold is the direction Wolf likes. No mark is designed or approved.
 - **Domain.** Not acquired. Buying one is Wolf's decision.
-- **Merge policy and the compact vocabulary shown to users.** Belongs to the Lead and the experience worker together, after the first rendered design direction.
+- **Merge policy and the compact vocabulary shown to users.** Belongs to the Lead and the experience worker together, after the first rendered design direction. A proposal now exists in [`design/direction/`](../design/direction/README.md); it is not accepted until the owner has reacted to the rendered direction.
 - **Share Sheet extension type.** A UI Action extension is the leading candidate; it needs a test against the real App Store app.
