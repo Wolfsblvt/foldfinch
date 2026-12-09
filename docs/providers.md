@@ -111,6 +111,8 @@ One app per request means a screen of rows fills in over about half a minute. Wh
 
 **The badge.** Apple supplies the "Download on the App Store" artwork under its [marketing guidelines](https://developer.apple.com/app-store/marketing/guidelines/), to members of its developer programme, under a licence that is not transferable. It is Apple's artwork, not part of this repository and not under this repository's licence, and it is not committed here. A build is given the file; without it the app asks Apple for no icons. The guidelines ask for the black badge, at least 40 px high on screen, clear space of a quarter of its height, and no alteration. They speak of marketing materials and do not say whether the badge may sit inside an app.
 
+Apple's [App Store Marketing Tools](https://toolbox.marketingtools.apple.com/app-store/) also hand out, for any app and without signing in, an embed that loads the badge from Apple's own server instead of from a file: a link to the store page around an image at `https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us`. The tool says its embeds and artwork are provided as an accommodation and grant no permission for any app's artwork, and it says nothing about use inside an app. Read on 2026-12-09 from the tool's own page code; not used here, and whether to use it is the owner's choice.
+
 ## Rules for adding or changing a provider
 
 - Use a documented feed or export. No scraping, and no undocumented frontend endpoints.

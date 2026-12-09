@@ -22,6 +22,7 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
   - Apple's documentation shows the lookup for one App Store ID per request. The list form is documented only for other kinds of ID, though it answers for App Store IDs when tried. So "in batches" is not established, and the build asks about one app per request until the owner says otherwise.
   - Apple documents icons of 60 and 100 pixels. A 512 pixel address comes back too, undocumented and unused.
   - The badge artwork is licensed to members of Apple's developer programme, not transferable, and is not committed to this repository. A build without it shows no icons.
+  - Apple's marketing tools also offer an embed that loads the badge from Apple's server, for any app and without that licence step. Not used; whether to is undecided. Until the badge question is answered, builds show no real icons.
   - Details are in [Providers](providers.md#apples-lookup-for-app-icons).
 
 ### Bundle identifiers and the first delivery path
