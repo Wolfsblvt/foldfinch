@@ -128,14 +128,68 @@ test("the app someone opened is asked about before the rows", async () => {
   assert.deepEqual(asked.map((question) => question.size), ["detail", "row"]);
 });
 
-test("a long list is asked about a screen at a time, the latest rows first", async () => {
+test("a long list is asked about a screen at a time, from the top down", async () => {
   const { shelf, asked, settle } = rig(async (ids) => all(ids));
-  for (let id = 1; id <= BATCH + 5; id += 1) shelf.want(id, "row");
+  for (let id = BATCH + 5; id >= 1; id -= 1) shelf.want(id, "row", id);
   await settle();
   assert.equal(asked.length, 2);
-  assert.equal(asked[0].ids.length, BATCH);
-  assert.equal(asked[0].ids.at(-1), BATCH + 5);
-  assert.deepEqual(asked[1].ids, [1, 2, 3, 4, 5]);
+  assert.deepEqual(asked[0].ids, Array.from({ length: BATCH }, (_, at) => at + 1));
+  assert.deepEqual(asked[1].ids, [BATCH + 1, BATCH + 2, BATCH + 3, BATCH + 4, BATCH + 5]);
+});
+
+test("rows are asked about from the top down, whenever each came on screen", async () => {
+  /** @type {number[]} */ const fetched = [];
+  const { shelf, asked, settle, rested } = rig(async (ids) => {
+    // A host that fetches one app per question, the first it is asked about.
+    const next = ids.find((id) => !fetched.includes(id));
+    if (next !== undefined) fetched.push(next);
+    return { icons: Object.fromEntries(fetched.filter((id) => ids.includes(id)).map((id) => [id, PNG])), again: 3 };
+  });
+  for (const id of [4, 5, 6]) shelf.want(id, "row", id);
+  await settle();
+  // Scrolled up: three rows above come on screen while the first three are resting.
+  for (const id of [1, 2, 3]) shelf.want(id, "row", id);
+  await settle();
+  await rested();
+  await settle();
+  // The resting rows go along with the question the new rows start, each in its place.
+  assert.deepEqual(asked.map((question) => question.ids), [[4, 5, 6], [1, 2, 3, 5, 6], [2, 3, 5, 6]]);
+  assert.deepEqual(fetched, [4, 1, 2]);
+});
+
+test("rows put away by a redraw give up their turn to the rows drawn next", async () => {
+  /** @type {number[]} */ const fetched = [];
+  const { shelf, settle, rested } = rig(async (ids) => {
+    const next = ids.find((id) => !fetched.includes(id));
+    if (next !== undefined) fetched.push(next);
+    return { icons: Object.fromEntries(fetched.filter((id) => ids.includes(id)).map((id) => [id, PNG])), again: 3 };
+  });
+  for (const id of [1, 2, 3]) shelf.want(id, "row", id);
+  await settle();
+  // A filter is chosen: the list is drawn afresh with other apps.
+  for (const id of [1, 2, 3]) shelf.drop(id, "row");
+  for (const id of [7, 8]) shelf.want(id, "row", id);
+  for (let round = 0; round < 3; round += 1) {
+    await settle();
+    await rested();
+  }
+  await settle();
+  assert.deepEqual(fetched, [1, 7, 8]);
+});
+
+test("a row asked about again while its question is out is not asked about twice", async () => {
+  /** @type {(() => void)[]} */ const answer = [];
+  const { shelf, asked, settle } = rig((ids) => new Promise((done) => answer.push(() => done(all(ids)))));
+  shelf.want(1, "row", 1);
+  await settle();
+  // The list is drawn afresh while the host is still answering.
+  shelf.drop(1, "row");
+  shelf.want(1, "row", 1);
+  answer[0]();
+  await new Promise((done) => setImmediate(done));
+  await settle();
+  assert.equal(asked.length, 1);
+  assert.equal(shelf.have(1, "row"), PNG);
 });
 
 test("a row that scrolled away is not asked about", async () => {

@@ -272,14 +272,32 @@ export function mount(container, options = {}) {
   container.replaceChildren(root);
 
   // ── app icons: decoration that arrives when it arrives, and never moves a row ──
-  /** A row asks for its icon when it comes near the screen, and stops asking when it leaves unanswered. */
+  /** The rows this interface is asking about, and a count that gives each row its place from the top. */
+  /** @type {Set<number>} */ const asking = new Set();
+  let placed = 0;
+  /** A row asks for its icon when it comes on screen, and stops asking when it leaves unanswered. */
   const iconWatch = shelf && "IntersectionObserver" in window ? new IntersectionObserver((entries) => {
     for (const entry of entries) {
-      const id = Number(/** @type {HTMLElement} */ (entry.target).dataset.icon?.split(":")[1]);
-      if (entry.isIntersecting) shelf.want(id, "row");
-      else shelf.drop(id, "row");
+      const tile = /** @type {HTMLElement} */ (entry.target);
+      const id = Number(tile.dataset.icon?.split(":")[1]);
+      if (entry.isIntersecting) {
+        asking.add(id);
+        shelf.want(id, "row", Number(tile.dataset.place) || 0);
+      } else {
+        asking.delete(id);
+        shelf.drop(id, "row");
+      }
     }
   }, { rootMargin: "300px 0px" }) : null;
+  /**
+   * The rows are about to be drawn afresh or put away. None of them keeps its turn: the rows drawn next
+   * ask for themselves, so what is asked about is what is on screen.
+   */
+  function leaveRows() {
+    iconWatch?.disconnect();
+    for (const id of asking) shelf?.drop(id, "row");
+    asking.clear();
+  }
 
   /** @param {HTMLElement} tile @param {string} image @param {boolean} arriving */
   function putIcon(tile, image, arriving) {
@@ -303,7 +321,11 @@ export function mount(container, options = {}) {
     if (image) putIcon(tile, image, false);
     if (shelf.have(app.id, size) !== undefined) return tile;
     if (size === "detail") shelf.want(app.id, size);
-    else iconWatch?.observe(tile);
+    else {
+      // Rows are drawn from the top down, so the count is the row's place.
+      tile.dataset.place = String(placed += 1);
+      iconWatch?.observe(tile);
+    }
     return tile;
   }
 
@@ -799,7 +821,7 @@ export function mount(container, options = {}) {
     // data arriving while someone types never takes the keyboard away.
     const below = h("div", {});
     pane.append(h("label", { class: "field" }, icon("search"), input, clear), below);
-    redrawLookup = () => { listWatch?.disconnect(); listWatch = null; iconWatch?.disconnect(); below.replaceChildren(); drawBelow(below); };
+    redrawLookup = () => { listWatch?.disconnect(); listWatch = null; leaveRows(); below.replaceChildren(); drawBelow(below); };
     drawBelow(below);
     return pane;
 
@@ -861,7 +883,7 @@ export function mount(container, options = {}) {
     function fill() {
       listWatch?.disconnect();
       listWatch = null;
-      iconWatch?.disconnect();
+      leaveRows();
       const query = st.query.trim();
       const listing = findAppStoreListing(query);
       if (listing && !library.apps.has(listing.appId)) {
@@ -996,7 +1018,7 @@ export function mount(container, options = {}) {
   function renderList() {
     listWatch?.disconnect();
     listWatch = null;
-    iconWatch?.disconnect();
+    leaveRows();
     redrawLookup = null;
     const top = listPane.scrollTop;
     const builders = { lookup: lookupList, shortlist: shortlistList, communities: communitiesList, settings: settingsList };
@@ -1323,5 +1345,5 @@ export function mount(container, options = {}) {
     observer.observe(root);
   }
 
-  return { set, state: st, destroy() { watchers.delete(onData); stopIcons?.(); iconWatch?.disconnect(); timers.forEach(clearTimeout); observer?.disconnect(); listWatch?.disconnect(); container.replaceChildren(); } };
+  return { set, state: st, destroy() { watchers.delete(onData); stopIcons?.(); leaveRows(); timers.forEach(clearTimeout); observer?.disconnect(); listWatch?.disconnect(); container.replaceChildren(); } };
 }

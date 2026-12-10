@@ -11,8 +11,8 @@ import Foundation
 /// Apple's own embed loads it from, keeps it as long as Apple's answer allows, and gives out no icon
 /// while it holds no badge.
 ///
-/// The store answers at once with what it holds and fetches a little more each time it is asked, at the
-/// pace Apple states. It tells the page when to ask again, so the page never has to guess.
+/// The store answers at once with what it holds and fetches a screen of rows each time it is asked, at
+/// the pace Apple states. It tells the page when to ask again, so the page never has to guess.
 actor IconStore {
     /// Where the icon is shown, which decides how large a picture is asked for.
     enum Size: String, Sendable {
@@ -38,16 +38,19 @@ actor IconStore {
         var picture: Data
     }
 
-    /// How many App Store IDs go into one lookup. Apple's documentation shows a lookup of one app.
-    private static let idsPerCall = 1
-    /// Apple states a limit of about 20 calls a minute. This spacing stays under it.
+    /// How many App Store IDs go into one lookup, as `id=a,b,c`. Apple documents that list form for the
+    /// lookup's other ID parameters and shows `id` with one app only; it is used for `id` by the owner's
+    /// decision, see docs/DECISIONS.md. Twenty is more rows than any screen of the app holds, so a
+    /// screen fills from one call, and keeps one answer near 200 KB.
+    private static let idsPerCall = 20
+    /// Apple states a limit of about 20 calls a minute. This spacing stays under it, however many apps a call names.
     private static let betweenCalls: TimeInterval = 3.2
     /// After a call that failed, the next one waits. After Apple refused one, it waits longer.
     private static let afterFailure: TimeInterval = 60
     private static let afterRefusal: TimeInterval = 300
     /// The most apps one question may name. A screen holds fewer rows than this.
     private static let mostAtOnce = 40
-    /// One app's lookup answer is about 11 KB, an icon about 5 KB. Anything far beyond is not what was asked for.
+    /// One app's part of a lookup answer is about 11 KB, an icon about 5 KB. Anything far beyond is not what was asked for.
     private static let largestLookup = 64 * 1024
     private static let largestIcon = 512 * 1024
     /// An icon is kept this long, then fetched again: apps change their icons.
@@ -128,6 +131,7 @@ actor IconStore {
 
         calling = true
         nextCall = now.addingTimeInterval(Self.betweenCalls)
+        // The page names the rows from the top of the screen down, and the first of them are fetched.
         let wait = await fetch(Array(open.prefix(Self.idsPerCall)), size: size)
         calling = false
         if let wait { nextCall = Date().addingTimeInterval(wait) }
