@@ -118,8 +118,9 @@ actor AppSearch {
         for app in reply.results {
             guard let id = app.trackId, id > 0, let name = app.trackName, !name.isEmpty else { continue }
             apps.append(StoreApp(id: id, name: String(name.prefix(120)), developer: app.artistName.map { String($0.prefix(120)) }))
-            // Only a picture address on Apple's own image host, as for the icons in the app.
-            if let text = app.artworkUrl100, let address = URL(string: text), address.scheme == "https",
+            // Only while the choice shows icons, and only a picture address on Apple's own image host,
+            // as for the icons in the app.
+            if AppLookup.showsIcons, let text = app.artworkUrl100, let address = URL(string: text), address.scheme == "https",
                 let host = address.host(), host.hasSuffix(".mzstatic.com")
             {
                 art[id] = address
@@ -131,6 +132,7 @@ actor AppSearch {
     /// An app's icon, for the list a person chooses from: the copy the app already holds, or the
     /// picture Apple's answer pointed to. Nothing is asked about an app Apple did not just answer about.
     func picture(of id: Int) async -> Data? {
+        guard AppLookup.showsIcons else { return nil }
         if let held = pictures[id] { return held }
         var found = IconStore.kept(of: id)
         if found == nil, !sample, let address = art[id] {
