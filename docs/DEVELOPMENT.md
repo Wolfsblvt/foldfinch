@@ -58,6 +58,18 @@ A healthy result has zero rejected records and an empty `unrecognized` list. Any
 
 This makes two requests to community sites. Do it when you need it, not in a loop or in CI.
 
+## Check how names find their app
+
+A person who names an app aloud is offered what Apple's App Store search finds for that name. To see what real names find, and names as they are misheard, give them to the lookup check with the store they should be looked up in:
+
+```sh
+node tools/lookup-check.mjs --country de "Netflix" "net flicks"
+```
+
+It prints up to five apps per name, numbered in Apple's order, each with its maker and App Store ID. Read it as a person would: is the app they meant first, is it in the list at all, and can the listings be told apart by name and maker. Names differ by store, so use the country of the person whose apps they are.
+
+It asks Apple's documented Search API once per name, with a pause between names, and calls nothing else. Do it when you need it, not in a loop or in CI. Which apps a person has is theirs: pass the names on the command line and do not commit a list of them.
+
 ## Conventions
 
 - Plain JavaScript modules with JSDoc types. No build step, no framework, no TypeScript toolchain.
