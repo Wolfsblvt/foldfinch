@@ -15,6 +15,7 @@ import { mountSection, sectionState } from "../../packages/web-section/src/secti
 import { shelfFor } from "./icons.js";
 import { FILTERS, blankApp, buildLibrary, nameFromLink, searchApps } from "./library.js";
 import { BASIS_WORDS, PRESENTATION_WORDS, readApp } from "./reading.js";
+import { NOTE_MAX, SIGHTINGS, readSeenList, reportText, seenOn, sightingById } from "../../packages/plain-answer/src/sightings.js";
 
 /** @type {any} Injected by build.mjs: the sample, normalized by compat-core from the fixtures. */
 const data = /** @type {any} */ (globalThis).DATA;
@@ -44,6 +45,7 @@ function monogram(name, id, cls = "") {
 // ───────────────────────── Data ─────────────────────────
 
 /** @typedef {import("./library.js").App} App */
+/** @typedef {import("../../packages/plain-answer/src/sightings.js").Seen} Seen */
 /**
  * What is known about one provider's file as it is loaded now.
  * @typedef {object} Source
@@ -103,6 +105,16 @@ export function useDirectories(held) {
   for (const watcher of watchers) watcher();
 }
 
+/**
+ * What the person in the prototype saw themselves, so the screens that show a person's own observations
+ * have something to show in a browser and in a photograph. Inside the app, with the real directories,
+ * the person's own take their place.
+ */
+const EXAMPLE_SEEN = readSeenList([
+  { id: "example-1", appId: 6776621908, name: "Petit Planet", saw: "bars", note: "Only when turned sideways.", at: "2026-12-09T18:20:00", system: "iOS 27.1" },
+  { id: "example-2", appId: 363590051, name: "Netflix", saw: "fills", at: "2026-12-07T09:05:00", system: "iOS 27.1" },
+]);
+
 /** @param {number} id @returns {App} */
 function getApp(id) {
   return library.apps.get(id) ?? blankApp(id, named.get(id) ?? null);
@@ -156,8 +168,14 @@ export function mount(container, options = {}) {
     lastApp: /** @type {number | null} */ (null),
     // Asks the app for icons by App Store ID. Without it every app keeps its lettered tile.
     onIcons: /** @type {import("./icons.js").AskIcons | null} */ (null),
+    // What the person saw themselves, newest first. Theirs, and never part of what a source says.
+    seen: EXAMPLE_SEEN,
+    // Set by a host that keeps them: adds or removes one, and resolves to the whole list as it is then.
+    onSeen: /** @type {((change: { add?: object, remove?: string }) => Promise<Seen[]>) | null} */ (null),
     ...options,
   };
+  // A scene can ask for the "What do you see?" sheet already open.
+  const openSeenFirst = options.seenSheet === true;
   // A scene can ask for the page section already opened.
   if (options.sectionOpen) st.section = { ...sectionState(), open: true };
   // On the Share Sheet surface a report is the lookup's own, shown in the sheet.
@@ -379,12 +397,95 @@ export function mount(container, options = {}) {
           // An app known only from a pasted link has no developer on record. Its ID is what identifies it.
           h("p", { class: "foot" }, app.developer ?? `App Store ID ${app.id}`), storeBadge(app))),
       readingBlock(app), ownersBlock(app),
-      h("h3", { class: "section-title" }, "What each source says"), sources(app));
+      h("h3", { class: "section-title" }, "What each source says"), sources(app),
+      // The person's own comes after every source and under its own title, so it is never read as one of them.
+      h("h3", { class: "section-title" }, "What you saw"), seenBlock(app));
     // How old each directory's copy is lives in Settings, and a note says so here when a copy is behind.
     inner.append(
       h("div", { class: "credit cap" }, ...feeds.map((provider) => h("p", {}, /** @type {any} */ (provider.feed).attribution))),
       h("button", { class: "btn btn-plain", style: "margin-top:10px", onclick: () => select({ type: "legend" }) }, "How to read an answer"));
     return inner;
+  }
+
+  // ───────────── The person's own observations ─────────────
+
+  /** Adds or removes one. With a host that keeps them, the host's list is the list. @param {{ add?: any, remove?: string }} change */
+  async function changeSeen(change) {
+    if (st.onSeen) {
+      const list = await st.onSeen(change).catch(() => null);
+      if (!list) return say("Couldn't keep that. Try again.");
+      return set({ seen: list });
+    }
+    // A browser and a photograph keep nothing: the change lasts as long as the page.
+    const added = change.add ? readSeenList([{ ...change.add, id: `here-${Date.now()}`, at: new Date().toISOString(), system: null, device: null }]) : [];
+    set({ seen: [...added, ...st.seen.filter((item) => item.id !== change.remove)] });
+  }
+
+  /** @param {Seen} seen */
+  function copyReport(seen) {
+    navigator.clipboard?.writeText(reportText(seen)).catch(() => {});
+    say("Report copied");
+  }
+
+  /** @param {Seen} seen */
+  const seenLine = (seen) => [seenOn(seen), seen.system].filter(Boolean).join(" · ");
+
+  /**
+   * What the person saw of one app, as theirs: what, when, and what they can do with it. A report is
+   * theirs to take to a community; nothing here is sent anywhere.
+   * @param {App} app
+   */
+  function seenBlock(app) {
+    const mine = st.seen.filter((item) => item.appId === app.id);
+    const card = h("div", { class: "card mine" });
+    for (const seen of mine) {
+      card.append(h("div", { class: "route" },
+        h("p", { class: "strong" }, sightingById(seen.saw)?.word ?? seen.saw, h("span", { class: "badge" }, "Yours")),
+        seen.note ? h("p", { class: "mine-note" }, seen.note) : null,
+        h("p", { class: "foot" }, seenLine(seen)),
+        h("div", { class: "route-actions" },
+          h("button", { class: "btn btn-soft", onclick: () => openReport(app, "tried", seen) }, icon("flag"), "Report it"),
+          h("button", { class: "btn btn-plain", onclick: () => copyReport(seen) }, "Copy report"),
+          h("button", { class: "btn btn-plain", onclick: () => { changeSeen({ remove: seen.id }); say("Removed"); } }, "Remove"))));
+    }
+    if (!mine.length) {
+      card.append(h("div", { class: "route" },
+        h("p", { class: "strong" }, "Seen it on your Duo?"),
+        h("p", { class: "foot" }, "Keep what you see. It stays on this device as yours, until you report it yourself.")));
+    }
+    return h("div", {}, card,
+      h("button", { class: "btn btn-soft", style: "margin-top:10px", onclick: () => openSeen(app) }, mine.length ? "Add another" : "Add what you see"));
+  }
+
+  /** The one question, with its short fixed list, and room for a note. @param {App} app */
+  function openSeen(app) {
+    /** @type {string | null} */ let saw = null;
+    const keepButton = h("button", { class: "btn btn-primary btn-wide", disabled: true, onclick: () => {
+      if (!saw) return;
+      changeSeen({ add: { appId: app.id, name: app.name, developer: app.developer, saw, note: note.value } });
+      closeSheet();
+      say("Kept as yours");
+    } }, "Keep");
+    const choices = h("div", { class: "card", role: "radiogroup", "aria-label": "What do you see?" });
+    for (const sighting of SIGHTINGS) {
+      const choice = h("button", { class: "row choice", role: "radio", "aria-checked": "false", onclick: () => {
+        saw = sighting.id;
+        for (const other of choices.children) other.setAttribute("aria-checked", String(other === choice));
+        keepButton.disabled = false;
+      } },
+        h("span", { class: "choice-mark", "aria-hidden": "true" }),
+        h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, sighting.word), h("span", { class: "row-sub" }, sighting.gloss)));
+      choices.append(choice);
+    }
+    const note = h("textarea", { class: "note-field", rows: "2", maxlength: String(NOTE_MAX), placeholder: "Add a note, if you like", "aria-label": "Note" });
+    const sheet = h("div", { class: "sheet glass", role: "dialog", "aria-modal": "true", "aria-label": `What do you see in ${appName(app)}?` },
+      h("div", { class: "sheet-grab", "aria-hidden": "true" }),
+      h("div", { class: "sheet-head" }, h("h2", { class: "sheet-title" }, "What do you see?"),
+        h("button", { class: "tool", style: "background:var(--surface-2)", "aria-label": "Close", onclick: closeSheet }, icon("close"))),
+      h("p", { class: "foot", style: "margin:4px 0 12px" }, `${appName(app)}, on your Duo, unfolded.`),
+      choices, note, keepButton,
+      h("p", { class: "cap", style: "margin:10px 4px 0" }, "Kept on this device as yours. Nothing is sent."));
+    showSheet(sheet, { appId: app.id, seen: true });
   }
 
   function legendDetail() {
@@ -519,13 +620,52 @@ export function mount(container, options = {}) {
         step("Open an app's App Store page in Safari", hint("The answer sits under the app's name.")))));
   }
 
+  /** How to check or report from anywhere: what to say, and where the same two actions can be put. */
+  function siriDetail() {
+    /** @param {string} title @param {(Node | null)[]} more */
+    const step = (title, ...more) => h("li", {}, h("div", { class: "step" }, h("p", { class: "strong" }, title), ...more));
+    /** @param {string} text */
+    const hint = (text) => h("p", { class: "row-sub" }, text);
+    /** @param {string} words @param {string} does */
+    const phrase = (words, does) => h("div", { class: "route" }, h("p", { class: "strong" }, `“${words}”`), h("p", { class: "foot" }, does));
+    const openShortcuts = async () => {
+      const went = st.onOpen ? await st.onOpen("shortcuts").catch(() => "none") : "none";
+      if (went === "none") say("Open the Shortcuts app");
+    };
+    return h("div", { class: "pane-inner" }, h("h2", { class: "large-title" }, "Siri and Shortcuts"),
+      h("p", { class: "foot", style: "margin:6px 0 14px" }, "Check an app, or keep what you see, from wherever you are. Nothing to switch on."),
+      h("h3", { class: "section-title", style: "margin-top:0" }, "Say it"),
+      h("div", { class: "card" },
+        phrase(`Report an app in ${APP}`, "Says what the sources know, asks what you see, and keeps your answer as yours."),
+        phrase(`Check an app with ${APP}`, "Says what the sources know, and stops there.")),
+      h("p", { class: "cap", style: "margin:10px 4px 0" }, `Siri asks which app. Say its name. ${APP} can't see which app you have open; iOS doesn't tell it.`),
+      h("h3", { class: "section-title" }, "On the Action button"),
+      h("div", { class: "card" }, h("ol", { class: "steps" },
+        step("Open Settings, then Action Button"),
+        step("Swipe to Shortcut"),
+        step(`Choose ${APP}, then Report an App`))),
+      h("h3", { class: "section-title" }, "In Control Center"),
+      h("div", { class: "card" }, h("ol", { class: "steps" },
+        step("Open Control Center and hold an empty spot"),
+        step("Tap Add a Control, then Shortcut"),
+        step("Choose Report an App", hint("It's the Shortcuts app's own control, running our action.")))),
+      h("h3", { class: "section-title" }, "In your own shortcuts"),
+      h("div", { class: "card" },
+        h("div", { class: "route" }, h("p", { class: "strong" }, "Check Duo Compatibility"),
+          h("p", { class: "foot" }, "Gives back the answer, with parts a shortcut can branch on: Tested on a Duo, Sources Disagree, the App Store link.")),
+        h("div", { class: "route" }, h("p", { class: "strong" }, "Report How an App Runs"),
+          h("p", { class: "foot" }, "Gives back your report as text, ready for Copy, Notes or a message.")),
+        h("div", { class: "route" }, h("p", { class: "foot" }, "Both take an app's name, its App Store link or its ID, so a shortcut can hand over an exact app."),
+          h("div", { class: "route-actions" }, h("button", { class: "btn btn-soft", onclick: openShortcuts }, "Open Shortcuts")))));
+  }
+
   function renderDetail() {
     const top = detailPane.scrollTop;
     const item = st.selected;
     let content;
     if (item?.type === "app") content = appDetail(getApp(item.id));
     else if (item?.type === "provider" && providerById(item.id)) content = providerDetail(/** @type {any} */ (providerById(item.id)));
-    else if (item?.type === "guide") content = guideDetail(item.id === "share" ? "share" : "safari");
+    else if (item?.type === "guide") content = item.id === "siri" ? siriDetail() : guideDetail(item.id === "share" ? "share" : "safari");
     else content = legendDetail();
     detailPane.replaceChildren(content);
     detailPane.scrollTop = detailPane.dataset.key === JSON.stringify(item) ? top : 0;
@@ -583,6 +723,7 @@ export function mount(container, options = {}) {
       inner.append(h("div", { class: "ways" },
         h("div", { class: "way" }, icon("paste"), h("div", {}, h("p", { class: "strong" }, "Paste an App Store link"), h("p", { class: "row-sub" }, "Works for any app, listed here or not."))),
         h("button", { class: "way", onclick: () => select({ type: "guide", id: "share" }) }, icon("share"), h("div", { class: "row-main" }, h("p", { class: "strong" }, "Check from the App Store"), h("p", { class: "row-sub" }, "Share, then Check Duo compatibility."))),
+        h("button", { class: "way", onclick: () => select({ type: "guide", id: "siri" }) }, icon("voice"), h("div", { class: "row-main" }, h("p", { class: "strong" }, "Ask from anywhere"), h("p", { class: "row-sub" }, `“Report an app in ${APP}”, or the Action button.`))),
         h("button", { class: "way", onclick: () => select({ type: "guide", id: "safari" }) }, icon("compass"), h("div", { class: "row-main" }, h("p", { class: "strong" }, "See it on App Store pages"), h("p", { class: "row-sub" }, "In Safari, on an iPad. Does nothing on the Duo by default.")))));
     }
     const total = library.listed.length;
@@ -692,8 +833,12 @@ export function mount(container, options = {}) {
     const apps = [...st.saved].map(getApp);
     const inner = h("div", { class: "pane-inner" }, h("h1", { class: "large-title" }, "Shortlist"),
       h("p", { class: "foot", style: "margin-top:4px" }, "Kept on this device."), notes());
-    if (!apps.length) {
+    if (!apps.length && !st.seen.length) {
       inner.append(h("div", { class: "placeholder" }, icon("bookmark"), h("p", { class: "strong" }, "Nothing saved yet"), h("p", { class: "foot" }, "Tap the bookmark on an app to keep it here.")));
+      return inner;
+    }
+    if (!apps.length) {
+      inner.append(seenList());
       return inner;
     }
     /** @type {Map<string, { count: number, tested: boolean }>} */
@@ -707,8 +852,27 @@ export function mount(container, options = {}) {
     for (const [kind, entry] of tally) strip.append(h("div", { class: `k-${kind}` }, glyph(kind, entry.tested), `${entry.count} · ${PRESENTATION_WORDS[kind].word}`));
     const card = h("div", { class: "card", style: "margin-top:12px" });
     for (const app of apps) card.append(appRow(app));
-    inner.append(strip, card);
+    inner.append(strip, card, seenList());
     return inner;
+  }
+
+  /** What the person saw, across apps: theirs, under its own title, each leading to its app. */
+  function seenList() {
+    const frag = document.createDocumentFragment();
+    if (!st.seen.length) return frag;
+    const card = h("div", { class: "card" });
+    for (const seen of st.seen) {
+      // An app no directory lists still has the name it was kept under.
+      if (seen.name && !library.apps.has(seen.appId) && !named.has(seen.appId)) named.set(seen.appId, seen.name);
+      const app = getApp(seen.appId);
+      card.append(h("button", { class: "row", "data-item": `app:${app.id}`, onclick: () => select({ type: "app", id: app.id }) }, appIcon(app),
+        h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, appName(app)),
+          h("span", { class: "row-sub" }, `${sightingById(seen.saw)?.word ?? seen.saw} · ${seenOn(seen)}`)),
+        h("span", { class: "chev" }, icon("chevron"))));
+    }
+    frag.append(h("h3", { class: "section-title" }, "What I've seen"), card,
+      h("p", { class: "cap", style: "margin:10px 4px 0" }, "Your own, not a directory's. Open one to report it or remove it."));
+    return frag;
   }
 
   function communitiesList() {
@@ -740,6 +904,9 @@ export function mount(container, options = {}) {
       action ? h("span", { class: "chev" }, icon("chevron")) : null);
     const later = "Not in this build yet. See how it will work.";
     const inner = h("div", { class: "pane-inner" }, h("h1", { class: "large-title" }, "Settings"),
+      h("h3", { class: "section-title" }, "From anywhere"),
+      h("div", { class: "card" },
+        row("Siri and Shortcuts", "Check an app, or keep what you see, without opening the app.", () => select({ type: "guide", id: "siri" }), "guide:siri")),
       h("h3", { class: "section-title" }, "In the App Store and Safari"),
       h("div", { class: "card" },
         row("Share Sheet", built("share") ? "Check an app without leaving the App Store." : later, () => select({ type: "guide", id: "share" }), "guide:share"),
@@ -751,7 +918,7 @@ export function mount(container, options = {}) {
       h("h3", { class: "section-title" }, "About"),
       h("div", { class: "card" }, row("Free, for good", "No paid features, no ads, no account."),
         row("Private", shelf ?
-          `What you look up is never sent to us; ${APP} has no server. It downloads the public directories, and asks Apple for the icons of the apps on screen and for its App Store badge.` :
+          `What you look up is never sent to us; ${APP} has no server. It downloads the public directories, and asks Apple for the icons of the apps on screen and for its App Store badge. When you ask Siri or Shortcuts about an app the directories don't have, the name you said goes to Apple's App Store search. What you saw yourself stays on this device.` :
           `Lookups stay on your device. ${APP} only downloads the public directories.`),
         row("Open source", "AGPL-3.0-or-later. Community data keeps its own licence and credit."),
         row("Independent", "Not affiliated with Apple or the communities. App names belong to their owners."),
@@ -816,23 +983,33 @@ export function mount(container, options = {}) {
 
   // ───────────── Report sheet ─────────────
 
-  /** @param {App} app @param {"tried" | "wrong" | "missing"} focus */
-  function openReport(app, focus) {
+  /**
+   * @param {App} app @param {"tried" | "wrong" | "missing"} focus
+   * @param {Seen | null} [seen]  The person's own observation to report. Its text is what gets copied.
+   */
+  function openReport(app, focus, seen = null) {
     const sheet = h("div", { class: "sheet glass", role: "dialog", "aria-modal": "true", "aria-label": `Report on ${appName(app)}` },
       h("div", { class: "sheet-grab", "aria-hidden": "true" }),
       h("div", { class: "sheet-head" }, h("h2", { class: "sheet-title" }, `Report on ${appName(app)}`),
         h("button", { class: "tool", style: "background:var(--surface-2)", "aria-label": "Close", onclick: closeSheet }, icon("close"))),
-      h("p", { class: "foot", style: "margin:4px 0 2px" }, "Reports go to the communities, on their own sites."));
+      h("p", { class: "foot", style: "margin:4px 0 2px" }, "Reports go to the communities, on their own sites."),
+      // What will be copied is shown, so nobody pastes something they have not read.
+      seen ? h("p", { class: "report-text" }, reportText(seen)) : null);
     sheet.append(reportBody(app, focus, {
-      copyLink, defaultSite: st.defaultSite,
-      onDefault: (id) => { set({ defaultSite: id }); openReport(app, focus); },
+      copyLink: seen ? () => copyReport(seen) : copyLink, defaultSite: st.defaultSite,
+      onDefault: (id) => { set({ defaultSite: id }); openReport(app, focus, seen); },
+      ...(seen ? { copyLabel: "Copy report and open", note: "Your report is copied, so you can paste it into their form. Nothing is sent for you." } : {}),
     }));
+    showSheet(sheet, { appId: app.id, focus });
+  }
+  /** @param {HTMLElement} sheet @param {object} what  What is open, for whoever asks. */
+  function showSheet(sheet, what) {
     const already = sheetLayer.classList.contains("is-open");
     pullToClose(sheet);
     sheetLayer.replaceChildren(h("div", { class: "scrim", onclick: closeSheet }), sheet);
     if (already || st.hold) sheetLayer.classList.add("is-open");
     else requestAnimationFrame(() => requestAnimationFrame(() => sheetLayer.classList.add("is-open")));
-    st.sheet = { appId: app.id, focus };
+    st.sheet = what;
   }
   function closeSheet() {
     sheetLayer.classList.remove("is-open");
@@ -1000,6 +1177,7 @@ export function mount(container, options = {}) {
   startScenario();
   render();
   if (options.report && st.surface !== "share") openReport(getApp(st.appId), options.report);
+  if (openSeenFirst && st.surface === "app") openSeen(getApp(st.appId));
 
   // Swipe back. In the single-column layout a drag to the right on the answer pulls it aside; let go past a
   // third of the way, or flick, and it goes back to the list. The Back button stays first in the toolbar.

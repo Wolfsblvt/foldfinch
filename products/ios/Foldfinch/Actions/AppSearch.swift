@@ -82,10 +82,12 @@ actor AppSearch {
         return apps
     }
 
-    /// One app by its App Store ID: from what is remembered, and otherwise from Apple's lookup.
+    /// One app by its App Store ID: from what is remembered, and otherwise from Apple's lookup, in the
+    /// form Apple's examples show: the ID and nothing else. Apple documents `country` for search and not
+    /// for lookup, so an app that is not in the US store keeps its number for a name.
     func app(numbered id: Int) async -> StoreApp? {
         if let known = known(id) { return known }
-        guard !sample, id > 0, let url = URL(string: "https://itunes.apple.com/lookup?id=\(id)&country=\(Self.country)") else { return nil }
+        guard !sample, id > 0, let url = URL(string: "https://itunes.apple.com/lookup?id=\(id)") else { return nil }
         guard let app = await ask(url)?.first(where: { $0.id == id }) else { return nil }
         remember(app)
         return app

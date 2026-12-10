@@ -28,7 +28,8 @@ A screen can be opened directly by adding a scene to the address, as in `#solo?t
 | `surface` | `app`, `safari`, `share` |
 | `shared` | `other` shows the Share Sheet lookup's answer to a link that is not an app's page |
 | `open` | `1` opens the Safari section |
-| `guide` | `share` or `safari` opens that setup screen |
+| `guide` | `share`, `safari` or `siri` opens that setup screen |
+| `seen` | `add` opens the "What do you see?" sheet over the answer |
 | `scenario` | `fresh`, `loading`, `down`, `offline`, `first` |
 | `icons` | `1` draws stand-in app icons, to show where icons go without showing anyone's |
 | `theme`, `text` | `light` or `dark`; `default` or `large` |
@@ -151,6 +152,20 @@ The Share Sheet lookup shows the whole answer and the links to the communities w
 - **Safari carries a note wherever the app presents it:** it does nothing on the Duo by default, because App Store links open the App Store app. Its first-use card and its settings row say so in a line. Its screen says so above its steps, with a way straight to the Share Sheet screen, and gives the steps under "On an iPad".
 - **The Share Sheet screen says both ways back:** Done, or a swipe down.
 - Not there yet: showing whether the Safari section is on. The system can report that from iOS 26.2, but only for an extension that exists.
+
+### What you saw
+
+A person can keep what they see an app do on their own Duo. It is theirs, and the screens never let it read as a source.
+
+- **On an answer** it sits under its own title, "What you saw", after every source, with a mark that says Yours. Each one shows what was seen, the note, and when. From it: **Report it**, which opens the report sheet with the report's text shown and copied for a community's form; **Copy report**; and **Remove**.
+- **Adding one** is a sheet with one question, "What do you see?", five choices and room for a note. The five: Black bars, Fills the display, Stretched or blurry, Cut off or covered, Crashes or freezes. Each has a line saying what it looks like. The sheet says it is kept on the device and nothing is sent.
+- **In the Shortlist** they are listed under "What I've seen", each leading to its app.
+- **The same five, word for word, are what Siri offers.** The list lives in [`packages/plain-answer`](../../packages/plain-answer/README.md), and a test holds the native list to it.
+- In a browser and in the photographs two examples stand in, and a change lasts as long as the page. In the app the list is the person's own, kept by the app.
+
+### Asking from anywhere
+
+**Settings → From anywhere → Siri and Shortcuts** is one screen: what to say, how to put the report on the Action button and in Control Center, and what the two actions give back to a person's own shortcut. It says plainly that the app cannot see which app is open, so Siri asks for its name. The first-use cards gain one for it. The steps for the Action button and Control Center are written from Apple's general pattern and have not been checked on a device.
 
 ## What is real and what is a stand-in
 

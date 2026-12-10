@@ -2,7 +2,7 @@
 
 ## Meaning
 
-The shape of the system: its parts, how data moves between them, and the rules that hold across files. It separates what exists in this repository today from what is planned, because most of the product is still planned. What exists is the portable core, a proposed design direction built on it, a shell app that carries that direction and reads the directories' real data, and a first Safari Web Extension that no device has run yet.
+The shape of the system: its parts, how data moves between them, and the rules that hold across files. It separates what exists in this repository today from what is planned, because most of the product is still planned. What exists is the portable core, a proposed design direction built on it, a shell app that carries that direction and reads the directories' real data, a Safari Web Extension that no device has run yet, a Share Sheet action that has run on an iPhone Duo, and two actions for Siri and Shortcuts that no device has run yet.
 
 ## Today
 
@@ -10,10 +10,12 @@ The shape of the system: its parts, how data moves between them, and the rules t
 fixtures/               shared conformance data and real provider specimens
 packages/compat-core/   portable core, plain JavaScript, no dependencies
 packages/web-section/   the answer as a web page draws it, and the section on App Store pages
+packages/plain-answer/  the answer in plain words, finding an app by name, and a person's own observation
 design/direction/       the proposed interface, as one web page built on the core
 products/ios/           a shell app: shows that page, fetches and keeps the provider feeds;
                         a Safari Web Extension that puts the section on App Store pages;
-                        and a Share Sheet action that looks up a shared app
+                        a Share Sheet action that looks up a shared app;
+                        and two actions for Siri and Shortcuts that check an app and keep what a person sees
 ```
 
 `compat-core` does three things, all as pure functions and plain data:
@@ -62,6 +64,26 @@ what was shared ── the action's page ──▶ its view controller ──▶
 - The sheet is one page that scrolls, so a pull down from its top is the page's and the system's swipe to close does not get it. The view controller watches the same pull and closes on it, and it ends the request whenever its screen goes away.
 - It keeps its own copies of the provider files until a signed build has the App Group, like the Safari extension.
 
+**The actions for Siri and Shortcuts are the fourth caller,** and the first that is native. "Check Duo Compatibility" and "Report How an App Runs" are App Intents in the app itself, not in an extension, so they run in the app's process and use the app's own `FeedStore` and storage. They compile and are in the build; no device has run them:
+
+```text
+a name, a link or an ID ──▶ AppLookup ──▶ Core (compat-core in JavaScriptCore) ──▶ FeedStore ──▶ provider feeds
+  said, typed, or handed      directories first,     finds, reads and words        the same store
+  over by a shortcut          then Apple's search    the answer                    the app uses
+                                    │
+                                    ▼
+                   the answer, spoken and shown ──▶ "What do you see?" ──▶ SeenStore
+                                                     a short fixed list     the person's own, on the device
+```
+
+- **The core runs natively here for the first time.** The build bundles `compat-core`, the reading rules and [`packages/plain-answer`](../packages/plain-answer/README.md) into one script, `core.js`, and `Core` runs it in JavaScriptCore. It hands the script each provider's file as text and gets JSON back. JavaScriptCore has no `URL`, so the bundle brings a small stand-in that is tested against the same corpus as the real one.
+- **Finding the app.** An App Store link or an ID is exact. A name is looked for in the directories on the device first; [Apple's documented search](providers.md#apples-search-for-finding-an-app-by-name) is asked only when they do not hold exactly one app called that. Whatever finds it, what is kept is the App Store ID. A lone match that is not called exactly what was said is confirmed with the person, and several are offered as a choice.
+- **The answer first.** Both actions say what the sources hold, in words from `plain-answer`, and show it as a small card. An action answers from the copy on the device when that was checked in the last three days, and fetches first only when there is none or it is older.
+- **The person's own observation.** The report action then asks what they see, from a fixed list of five, and keeps the answer in `SeenStore`: one file in the app's own storage, with the App Store ID, what was seen, an optional note, the date, and the iOS version and model code. It is theirs. It never becomes a provider's observation and is not joined into the reading; the page shows it under its own title after every source.
+- **Nothing is sent.** A kept observation leaves the device only when the person copies its report or opens a community's form themselves.
+- **Usable as steps.** The check action gives a shortcut an answer with parts it can branch on, and the report action gives it the report as text. Siri, the Shortcuts app, the Action button and Shortcuts' own Control Center control all run these same two actions; the app has no Control Center control of its own, which would need another target.
+- **The page and the actions share the observations through the app,** not through a second store: the page asks the app for the list and for changes, and asks again when it comes back into view. Neither extension reads them. That needs the App Group.
+
 ## Planned system
 
 Of this section, the Safari path is built as described above; the rest is not.
@@ -82,10 +104,10 @@ Of this section, the Safari path is built as described above; the rest is not.
 - **One app, two extensions.** The containing SwiftUI app, a Safari Web Extension, and an extension reachable from the Share Sheet.
 - **Shared cache.** The three targets share a versioned cache and settings through an App Group. Both extensions must work when the app is not running.
 - **Safari path.** For Safari where it shows an App Store page; an iPhone was seen not to, so there the Share Sheet path is the way in. The content script recognizes the listing and renders the section. It cannot call native code directly; it messages the extension's background script, which uses native messaging to reach the shared core and cache.
-- **No backend.** The only network traffic is to the community providers, to Apple for the icons of the apps on screen and for its App Store badge (`itunes.apple.com`, `mzstatic.com`, `toolbox.marketingtools.apple.com`), and to a provider's site when the user chooses to report.
+- **No backend.** The only network traffic is to the community providers, to Apple for the icons of the apps on screen, for its App Store badge and for an app's name when an action is given one the directories do not have (`itunes.apple.com`, `mzstatic.com`, `toolbox.marketingtools.apple.com`), and to a provider's site when the user chooses to report.
 - **Later surfaces.** Chrome on desktop and Safari on macOS reuse the web section and the portable core, with their own storage and packaging.
 
-**The shared on-device core is `compat-core`.** Adapters, merge rules and link rules stay in that one JavaScript package. Browser extensions import it; the native targets run the same file through JavaScriptCore. Swift owns networking, the cache, settings and all UI. The reason and its condition are in [Decisions](DECISIONS.md). Today nothing native draws an answer: the shell app and both extensions show pages drawn from `packages/web-section`, and the core runs in those pages.
+**The shared on-device core is `compat-core`.** Adapters, merge rules and link rules stay in that one JavaScript package. Browser extensions import it; the native targets run the same file through JavaScriptCore. Swift owns networking, the cache, settings and all UI. The reason and its condition are in [Decisions](DECISIONS.md). Today the shell app and both extensions show pages drawn from `packages/web-section`, and the core runs in those pages. The actions for Siri and Shortcuts are the first native callers: they run the core in JavaScriptCore and draw their two small cards in SwiftUI. How fast that is on a Duo has not been measured.
 
 ## Data flow
 
@@ -97,7 +119,7 @@ listing URL ─parse─▶ App Store ID ─────────────�
                                           observations from each provider ─merge─▶ what the user sees
 ```
 
-Built in the core: parse and normalize. Built in the shell app and its two extensions, as a first cut: fetch, store as one file per provider, and look up by ID. The merge shown to users is the design direction's proposal, not an accepted policy.
+Built in the core: parse and normalize. Built in the shell app, its two extensions and its two actions, as a first cut: fetch, store as one file per provider, and look up by ID. A person's own observation is not in this flow: it is kept beside it and never merged into it. The merge shown to users is the design direction's proposal, not an accepted policy.
 
 ## Rules that hold everywhere
 

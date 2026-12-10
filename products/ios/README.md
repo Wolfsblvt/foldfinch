@@ -2,7 +2,7 @@
 
 ## Meaning
 
-The Foldfinch app for iPhone and iPad, its Safari Web Extension and its Share Sheet action. **Today the app is a thin shell, not the product:** it shows the proposed [design direction](../../design/direction/README.md) full screen, so that direction can be judged on a real iPhone Duo with real safe areas and a real fold, and so the build and delivery path is proven before the interface is written natively. Carrying the direction does not make it accepted.
+The Foldfinch app for iPhone and iPad, its Safari Web Extension, its Share Sheet action and its two actions for Siri and Shortcuts. **Today the app is a thin shell, not the product:** it shows the proposed [design direction](../../design/direction/README.md) full screen, so that direction can be judged on a real iPhone Duo with real safe areas and a real fold, and so the build and delivery path is proven before the interface is written natively. Carrying the direction does not make it accepted.
 
 ## What the shell does
 
@@ -42,6 +42,24 @@ Embedded in the app as `PlugIns/ShareExtension.appex`. In the App Store app, Sha
 - **Seen on an iPhone Duo on 10 December 2026:** the action is in the App Store app's Share Sheet, opens, finds the app by its ID and draws its answer.
 - **Not seen on a device:** the pull down closing it, where the system puts the sheet folded and unfolded, and whether a link or a community's form opens.
 
+## The actions for Siri and Shortcuts
+
+Two App Intents in the app itself, in [`Foldfinch/Actions/`](Foldfinch/Actions). They need no extension, entitlement or App Group, and they show up in Shortcuts, Siri and Spotlight without the person setting anything up.
+
+| Action | What it does | What it hands a shortcut |
+| --- | --- | --- |
+| **Check Duo Compatibility** | Finds the app, says what the sources hold, shows it as a card | An answer with the app's name and App Store ID, the answer in a word and in a sentence, Tested on a Duo, Sources Disagree, Listed, and the App Store link |
+| **Report How an App Runs** | Does the same, then asks "What do you see?" and keeps the choice, with an optional note, as the person's own | The report as text |
+
+- **What to say:** "Report an app in Foldfinch", "Check an app with Foldfinch", and a few variants; the app also answers to "Fold Finch". Siri then asks which app.
+- **Finding the app:** a name, an App Store link or an ID. The directories on the device are searched first, and [Apple's search](../../docs/providers.md#apples-search-for-finding-an-app-by-name) only when they do not hold exactly one app called that. A lone match that is not called exactly what was said is confirmed first. iOS does not tell an action which app is in front.
+- **The core runs here natively:** `Core` runs `core.js`, the same `compat-core` the pages use, in JavaScriptCore. `resources.mjs` builds that script from [`Foldfinch/core/core.js`](Foldfinch/core/core.js).
+- **What a person saw** is kept by `SeenStore` as one file in the app's Application Support folder, which a device backup includes. The page shows it under "What you saw" on an answer and under "What I've seen" in the Shortlist, and can add, report, copy and remove. Nothing is sent anywhere.
+- **The list of five** is the one in [`packages/plain-answer`](../../packages/plain-answer/README.md). A test fails the build if `Sighting.swift` and that list differ by a word.
+- **Action button and Control Center** run the same actions through the system's Shortcut slot and the Shortcuts app's own control. The app has no control of its own; that would need a widget extension.
+- **Launched with `-action`,** the app shows what an action would say and show instead of the page, for example `-action "app=netflix"` or `-action "app=petit&saw=bars&note=Only_when_turned_sideways"`. It runs the same lookup, core and wording as the action, on the bundled sample, and keeps nothing. This is how a run photographs the actions, because the simulator's Siri and Shortcuts cannot be driven from a script.
+- **Not seen on a device:** all of it. Whether Siri hears the name, how it reads an answer aloud, the confirmation and the choice between several apps, the cards, the Action button, Control Center, and how long the core takes over a 3 MB file.
+
 ## What it is not
 
 - No native interface. Everything on screen is the web prototype, so it shows layout, wording, motion and folding, and says nothing about native performance or real Liquid Glass.
@@ -56,8 +74,11 @@ Embedded in the app as `PlugIns/ShareExtension.appex`. In the App Store app, Sha
 ```text
 Foldfinch/
   App/               the app entry, the view that shows the page, and FeedStore, which fetches and keeps the feeds
+  Actions/           the two actions for Siri and Shortcuts, the core they run, the search by name,
+                     what a person saw, and the cards they show
+  core/              the entry of the script the actions run, its URL stand-in, and their tests; not compiled
   Assets.xcassets/   the launch background
-  Resources/         generated, not committed: the built page, feeds.json, one sample file per provider
+  Resources/         generated, not committed: the built page, core.js, feeds.json, one sample file per provider
 SafariExtension/
   SafariWebExtensionHandler.swift   answers the extension's scripts from FeedStore, one app at a time
   web/               the manifest, the page script's entry, the background script, and their tests
@@ -85,11 +106,11 @@ node products/ios/resources.mjs
 cd products/ios && xcodegen generate
 ```
 
-The build is unsigned. The bundle identifiers of the app and its extensions are fixed in [Decisions](../../docs/DECISIONS.md); signing and delivery to test devices happen outside this repository. A run fails if the built app does not hold both extensions, whole, under their fixed identifiers.
+The build is unsigned. The bundle identifiers of the app and its extensions are fixed in [Decisions](../../docs/DECISIONS.md); signing and delivery to test devices happen outside this repository. A run fails if the built app does not hold both extensions, whole, under their fixed identifiers, or does not hold `core.js` and the two actions in its App Intents metadata.
 
 ## Photographs
 
-Each run photographs the simulator build with [`ci/screenshots.py`](ci/screenshots.py): every scene on the folded Duo, and a shorter set folded and turned, unfolded, and unfolded and upright. The files are named `duo-<pose>-<scene>.png`.
+Each run photographs the simulator build with [`ci/screenshots.py`](ci/screenshots.py): every scene on the folded Duo, and a shorter set folded and turned, unfolded, and unfolded and upright. The files are named `duo-<pose>-<scene>.png`. The `action-*` photographs are the app launched with `-action`: what each action finds, says and shows, laid out on one screen. They are not Siri or Shortcuts.
 
 `simctl` cannot move the Duo simulator's hinge or turn it. [`ci/hinge.c`](ci/hinge.c) does, by posting inside the simulator the event Xcode's own hinge control posts. That event is private and undocumented: an Xcode update can break it, and then the run photographs only the folded pose and says so in its log. The helper is compiled on the runner for the simulator, is never part of the app, and is adapted from [hinge](https://github.com/artemnovichkov/hinge) under the MIT licence its header carries.
 
@@ -100,4 +121,6 @@ Each run photographs the simulator build with [`ci/screenshots.py`](ci/screensho
 - **The Safari extension has not been seen working anywhere.** It compiles and is embedded. On an iPhone Duo Safari was shown no App Store page. Whether "Request Desktop Website" changes that, whether an iPad shows the section, where the section sits on the real page, whether Apple's page keeps a block it did not draw, and the path from the page to the native code are all unseen. The photographs cannot show it: the simulator run photographs the app, not Safari.
 - **The Share Sheet action has run on a Duo once.** The App Store app offered it, and it opened and drew the right app. Closing it with a pull down, opening a link or a form from it, and its place on the folded and unfolded display are still to be seen. The photographs show the lookup as the prototype draws it inside the app, not the action itself.
 - **App icons were seen on a device with one app per request; several per request has not been.** On the first test build with icons the app reached Apple, the badge and the icons arrived, and the pace was too slow. A request now names up to twenty apps, and rows are asked about from the top of the screen down. Neither has been seen on a device. `IconStore`'s network code is compiled and not exercised by any test: a photograph contacts no one. Also open: the person's own store, and a sharper icon for the answer, neither of which Apple's documentation shows.
+- **The actions for Siri and Shortcuts have not run on a device.** They compile, the build checks that both are in the app's App Intents metadata, and a run photographs what they find, say and show on the sample. Siri by voice, the Shortcuts app, the Action button and Control Center can only be seen on a Duo.
+- **Whether the app should have its own Control Center control.** It would need a widget extension, a new target. Shortcuts' own control runs the same action today.
 - **The network path is unproven on a device.** It compiles, and the bridge between the page and the app is photographed with the sample. Fetching the real files, the conditional requests and the offline copy have only been reasoned about until the app runs on a phone.

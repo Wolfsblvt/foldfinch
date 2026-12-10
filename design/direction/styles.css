@@ -186,6 +186,18 @@ body {
 .step .btn { margin: 4px 0 2px; }
 .note-soon { background: var(--surface); color: var(--label-2); }
 
+/* The person's own observations: marked as theirs, and kept apart from what a source says. */
+.mine { box-shadow: inset 3px 0 0 var(--tint); }
+.mine-note { margin-top: 4px; font-size: calc(15px * var(--ts)); }
+.report-text { margin: 12px 0 0; padding: 12px 14px; border-radius: 16px; background: var(--surface); font-size: calc(14px * var(--ts)); white-space: pre-line; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.choice { text-align: left; align-items: center; }
+.choice-mark { flex: none; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--label-3); }
+.choice[aria-checked="true"] .choice-mark { box-shadow: inset 0 0 0 7px var(--tint); }
+.choice[aria-checked="true"] { background: var(--tint-soft); }
+.note-field { display: block; width: 100%; margin: 12px 0; padding: 12px 14px; border: 0; border-radius: 16px; background: var(--surface); color: var(--label); font: inherit; resize: none; outline: 0; }
+.note-field:focus { box-shadow: 0 0 0 2px var(--tint); }
+.btn[disabled] { opacity: 0.45; pointer-events: none; }
+
 /* ───────────────────────── Sheets ───────────────────────── */
 
 .sheet-layer { position: absolute; inset: 0; z-index: 10; pointer-events: none; }

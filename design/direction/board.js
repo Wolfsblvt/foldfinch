@@ -7,6 +7,7 @@ import { glyph } from "../../packages/web-section/src/draw.js";
 import { EXAMPLES, mount, useDirectories } from "./app.js";
 import { followDirectories, hostPort } from "./live.js";
 import { PRESENTATION_WORDS } from "./reading.js";
+import { readSeenList } from "../../packages/plain-answer/src/sightings.js";
 
 /** @param {string} tag @param {Record<string, any> | null} [props] @param {...(Node | string | null | false)} kids @returns {any} */
 function el(tag, props, ...kids) {
@@ -201,14 +202,16 @@ function scene() {
       ...(asked.get("shared") === "other" ? { sharedOther: "example.com" } : {}) },
     first: { ...one("tab", TAB_IDS), ...one("report", ["tried", "wrong", "missing"]),
       ...(asked.get("detail") === "1" ? { detail: true } : {}), ...(asked.get("open") === "1" ? { sectionOpen: true } : {}),
-      // `guide=safari` or `guide=share` opens that setup screen.
-      ...(["safari", "share"].includes(asked.get("guide") ?? "") ? { selected: { type: "guide", id: asked.get("guide") } } : {}) },
+      // `guide=safari`, `guide=share` or `guide=siri` opens that setup screen.
+      ...(["safari", "share", "siri"].includes(asked.get("guide") ?? "") ? { selected: { type: "guide", id: asked.get("guide") } } : {}),
+      // `seen=add` opens the "What do you see?" sheet over the app.
+      ...(asked.get("seen") === "add" ? { seenSheet: true } : {}) },
     insets: inset.length === 4 && inset.every((value) => value >= 0 && value < 400) ? { top: inset[0], right: inset[1], bottom: inset[2], left: inset[3] } : null,
   };
 }
 
 /**
- * @param {{ sample: boolean, extensions?: unknown, kept: { saved?: unknown, defaultSite?: unknown, intro?: unknown } } | null} [host]
+ * @param {{ sample: boolean, extensions?: unknown, seen?: unknown, kept: { saved?: unknown, defaultSite?: unknown, intro?: unknown } } | null} [host]
  *   What the app said when asked, or nothing in a browser.
  */
 function solo(host = null) {
@@ -227,6 +230,10 @@ function solo(host = null) {
     intro: host?.kept.intro !== false,
   };
   /** @type {ReturnType<typeof followDirectories> | null} */ let directories = null;
+  // What the person saw themselves is kept by the app. An action can add to it while the page is not
+  // looking, so the page asks again each time it comes back into view.
+  const mine = real ? ports?.mine : null;
+  let seen = readSeenList(host?.seen);
   /** @returns {Record<string, any>} */
   const realOptions = () => !real ? {} : {
     saved: new Set(kept.saved), defaultSite: kept.defaultSite, intro: kept.intro,
@@ -235,6 +242,9 @@ function solo(host = null) {
     built: Array.isArray(host?.extensions) ? host.extensions.filter((id) => typeof id === "string") : [],
     onOpen: (/** @type {string} */ place) => system?.postMessage({ open: place }) ?? Promise.resolve("none"),
     onIcons: askIcons,
+    // With the real directories the list is the person's own, even when it is empty: never the examples.
+    seen,
+    ...(mine ? { onSeen: (/** @type {object} */ change) => mine.postMessage(change).then(readMine).then((/** @type {any[]} */ list) => (seen = list)) } : {}),
   };
   const dark = matchMedia("(prefers-color-scheme: dark)");
   const view = { surface: "app", appId: PETIT, scenario: "fresh", theme: dark.matches ? "dark" : "light", text: "default", ...asked.view };
@@ -281,7 +291,17 @@ function solo(host = null) {
   // Without a scene that names one, the appearance follows the system's.
   const follow = () => { if (!asked.view.theme) { view.theme = dark.matches ? "dark" : "light"; live.set({ theme: view.theme }); paint(); } };
   dark.addEventListener("change", follow);
-  leave = () => { watch.disconnect(); dark.removeEventListener("change", follow); document.body.style.background = ""; };
+  const back = () => {
+    if (!mine || document.visibilityState !== "visible") return;
+    mine.postMessage({ list: true }).then(readMine).then((/** @type {any[]} */ list) => { seen = list; live.set({ seen }); }, () => {});
+  };
+  document.addEventListener("visibilitychange", back);
+  leave = () => { watch.disconnect(); dark.removeEventListener("change", follow); document.removeEventListener("visibilitychange", back); document.body.style.background = ""; };
+}
+
+/** The app's answer about the person's own observations: the whole list, as text. @param {any} reply */
+function readMine(reply) {
+  try { return readSeenList(JSON.parse(reply?.text ?? "[]")); } catch { return []; }
 }
 
 /** Undoes what the current view did to the page before the other one takes over. */
@@ -299,7 +319,11 @@ function start() {
   keeper.postMessage({ load: true }).then((/** @type {any} */ reply) => {
     let saved = {};
     try { saved = JSON.parse(reply?.kept ?? "{}") ?? {}; } catch { /* nothing usable was kept */ }
-    solo({ sample: reply?.sample === true, extensions: reply?.extensions, kept: typeof saved === "object" ? saved : {} });
+    const host = { sample: reply?.sample === true, extensions: reply?.extensions, kept: typeof saved === "object" ? saved : {} };
+    const mine = /** @type {any} */ (globalThis).webkit?.messageHandlers?.mine;
+    if (!mine || host.sample) return solo(host);
+    // And what they saw themselves, which the app keeps apart from everything else.
+    mine.postMessage({ list: true }).then(readMine, () => []).then((/** @type {any[]} */ seen) => solo({ ...host, seen }));
   }, () => solo());
 }
 start();

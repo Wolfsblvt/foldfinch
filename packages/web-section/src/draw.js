@@ -45,6 +45,8 @@ const ICONS = {
   compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
   sliders: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
   mark: '<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M12 6v12"/>',
+  voice: '<path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/>',
+  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
 };
 
 /** @param {keyof typeof ICONS} name @param {string} [cls] */
