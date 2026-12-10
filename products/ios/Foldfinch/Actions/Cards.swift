@@ -74,11 +74,11 @@ struct ActionPreview: View {
                 if let shown {
                     if !shown.later {
                         part("Heard") { Text("“\(shown.said)”").font(.title3) }
-                        part(shown.apps.count > 1 ? "Found \(shown.apps.count), and asks which" : "Found") {
+                        part(shown.apps.count > 1 ? "Found \(shown.apps.count), and asks which: by number or by tap" : "Found") {
                             if shown.apps.isEmpty { Text("No app by that name.") }
                             ForEach(shown.apps, id: \.id) { app in
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text(app.name).font(.body.weight(.semibold))
+                                    Text(app.listed).font(.body.weight(.semibold))
                                     Text([app.developer, "App Store ID \(String(app.id))"].compactMap { $0 }.joined(separator: " · "))
                                         .font(.caption).foregroundStyle(.secondary)
                                 }

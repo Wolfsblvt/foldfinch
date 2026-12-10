@@ -312,13 +312,21 @@ actor IconStore {
     }
 
     /// What a picture is, by how its bytes begin. What the server calls it is not taken on trust.
-    private static func kind(of data: Data) -> String? {
+    static func kind(of data: Data) -> String? {
         if data.starts(with: [0xFF, 0xD8, 0xFF]) { return "image/jpeg" }
         if data.starts(with: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) { return "image/png" }
         return nil
     }
 
     // MARK: The copies on the device
+
+    /// The icon the app already holds for an app, for the actions' list of apps to choose from. Asks nobody.
+    static func kept(of id: Int) -> Data? {
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        let copy = caches.appendingPathComponent("Icons", isDirectory: true).appendingPathComponent("\(id)-\(field(for: .row).name)")
+        guard let data = try? Data(contentsOf: copy), kind(of: data) != nil else { return nil }
+        return data
+    }
 
     private func file(of id: Int, size: Size) -> URL {
         folder.appendingPathComponent("\(id)-\(Self.field(for: size).name)")

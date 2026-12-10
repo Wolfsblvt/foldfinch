@@ -38,6 +38,8 @@ SCENES = [
     ("action-report", "@app=petit&saw=bars&note=Only_when_turned_sideways", "light"),
     ("action-report-kept", "@app=petit&saw=bars&note=Only_when_turned_sideways&then=1", "light"),
     ("action-unlisted", "@app=1441312370", "light"),
+    ("action-choose", "@app=do", "light"),
+    ("settings-version", "tab=settings&end=1", "light"),
     ("first-use", "scenario=first", "light"),
     ("safari", f"surface=safari&open=1&app={NOTION}", "light"),
     ("share", f"surface=share&app={NETFLIX}", "light"),

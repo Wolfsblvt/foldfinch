@@ -206,12 +206,13 @@ function scene() {
       ...(["safari", "share", "siri"].includes(asked.get("guide") ?? "") ? { selected: { type: "guide", id: asked.get("guide") } } : {}),
       // `seen=add` opens the "What do you see?" sheet over the app.
       ...(asked.get("seen") === "add" ? { seenSheet: true } : {}) },
+    end: asked.get("end") === "1",
     insets: inset.length === 4 && inset.every((value) => value >= 0 && value < 400) ? { top: inset[0], right: inset[1], bottom: inset[2], left: inset[3] } : null,
   };
 }
 
 /**
- * @param {{ sample: boolean, extensions?: unknown, seen?: unknown, kept: { saved?: unknown, defaultSite?: unknown, intro?: unknown } } | null} [host]
+ * @param {{ sample: boolean, extensions?: unknown, seen?: unknown, version?: unknown, build?: unknown, kept: { saved?: unknown, defaultSite?: unknown, intro?: unknown } } | null} [host]
  *   What the app said when asked, or nothing in a browser.
  */
 function solo(host = null) {
@@ -233,6 +234,9 @@ function solo(host = null) {
   // What the person saw themselves is kept by the app. An action can add to it while the page is not
   // looking, so the page asks again each time it comes back into view.
   const mine = real ? ports?.mine : null;
+  // Which build of the app this is, as the app says it. A browser has none.
+  const about = typeof host?.version === "string" && host.version.length < 40
+    ? { version: host.version, build: typeof host.build === "string" && host.build.length < 40 ? host.build : null } : null;
   let seen = readSeenList(host?.seen);
   /** @returns {Record<string, any>} */
   const realOptions = () => !real ? {} : {
@@ -264,7 +268,7 @@ function solo(host = null) {
   const remount = (extra = {}) => {
     live?.destroy();
     live = mount(holder, { ...view, ...(real && view.surface === "app" ? { appId: 0 } : {}), auto: true, insets: insets(), status: Boolean(asked.insets),
-      onPrototype: () => { panel.hidden = false; }, ...realOptions(), ...extra });
+      onPrototype: () => { panel.hidden = false; }, about, ...realOptions(), ...extra });
     button.hidden = view.surface === "app";
     paint();
   };
@@ -284,6 +288,8 @@ function solo(host = null) {
     useDirectories(directories.held);
   }
   remount(asked.first);
+  // `end=1` shows the end of the screen instead of its start, for a photograph of what sits last.
+  if (asked.end) setTimeout(() => holder.querySelector(".pane-inner")?.lastElementChild?.scrollIntoView({ block: "end" }), 300);
   // The safe areas can arrive after the page has started, and change when the device turns, with no resize.
   const watch = new ResizeObserver(() => live.set({ insets: insets() }));
   watch.observe(lead);
@@ -319,7 +325,7 @@ function start() {
   keeper.postMessage({ load: true }).then((/** @type {any} */ reply) => {
     let saved = {};
     try { saved = JSON.parse(reply?.kept ?? "{}") ?? {}; } catch { /* nothing usable was kept */ }
-    const host = { sample: reply?.sample === true, extensions: reply?.extensions, kept: typeof saved === "object" ? saved : {} };
+    const host = { sample: reply?.sample === true, extensions: reply?.extensions, kept: typeof saved === "object" ? saved : {}, version: reply?.version, build: reply?.build };
     const mine = /** @type {any} */ (globalThis).webkit?.messageHandlers?.mine;
     if (!mine || host.sample) return solo(host);
     // And what they saw themselves, which the app keeps apart from everything else.

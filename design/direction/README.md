@@ -165,7 +165,7 @@ A person can keep what they see an app do on their own Duo. It is theirs, and th
 
 ### Asking from anywhere
 
-**Settings → From anywhere → Siri and Shortcuts** is one screen: what to say, how to put the report on the Action button and in Control Center, and what the two actions give back to a person's own shortcut. It says plainly that the app cannot see which app is open, so Siri asks for its name. The first-use cards gain one for it. The steps for the Action button and Control Center are written from Apple's general pattern and have not been checked on a device.
+**Settings → From anywhere → Siri and Shortcuts** is one screen: what to say, how to put the report on the Action button and in Control Center, and what the two actions give back to a person's own shortcut. It says plainly that the app cannot see which app is open, so Siri asks for its name. The first-use cards gain one for it. **Settings → About** ends with the app's version and build number, which a tap copies; a browser has none and shows no row. The scene key `end=1` shows the end of a screen instead of its start, which is how that row is photographed. The steps for the Action button and Control Center are written from Apple's general pattern and have not been checked on a device.
 
 ## What is real and what is a stand-in
 

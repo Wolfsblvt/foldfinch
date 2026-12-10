@@ -16,6 +16,7 @@ actor AppSearch {
             let trackId: Int?
             let trackName: String?
             let artistName: String?
+            let artworkUrl100: String?
         }
         let results: [App]
     }
@@ -41,6 +42,12 @@ actor AppSearch {
     private var answers: [String: [StoreApp]] = [:]
     private var asked = 0
     private var names: [Named]?
+    /// Where Apple keeps the icon of each app it answered about, and the icons fetched from there.
+    /// Both last as long as the app runs.
+    private var art: [Int: URL] = [:]
+    private var pictures: [Int: Data] = [:]
+    /// An icon is a small picture. Anything larger is not one.
+    private static let largestIcon = 512 * 1024
 
     /// - Parameter sample: Ask Apple nothing and remember nothing. Used when a launch is a photograph.
     init(sample: Bool) {
@@ -107,10 +114,37 @@ actor AppSearch {
             (response as? HTTPURLResponse)?.statusCode == 200, data.count <= Self.largest,
             let reply = try? JSONDecoder().decode(Reply.self, from: data)
         else { return nil }
-        return reply.results.compactMap { app in
-            guard let id = app.trackId, id > 0, let name = app.trackName, !name.isEmpty else { return nil }
-            return StoreApp(id: id, name: String(name.prefix(120)), developer: app.artistName.map { String($0.prefix(120)) })
+        var apps: [StoreApp] = []
+        for app in reply.results {
+            guard let id = app.trackId, id > 0, let name = app.trackName, !name.isEmpty else { continue }
+            apps.append(StoreApp(id: id, name: String(name.prefix(120)), developer: app.artistName.map { String($0.prefix(120)) }))
+            // Only a picture address on Apple's own image host, as for the icons in the app.
+            if let text = app.artworkUrl100, let address = URL(string: text), address.scheme == "https",
+                let host = address.host(), host.hasSuffix(".mzstatic.com")
+            {
+                art[id] = address
+            }
         }
+        return apps
+    }
+
+    /// An app's icon, for the list a person chooses from: the copy the app already holds, or the
+    /// picture Apple's answer pointed to. Nothing is asked about an app Apple did not just answer about.
+    func picture(of id: Int) async -> Data? {
+        if let held = pictures[id] { return held }
+        var found = IconStore.kept(of: id)
+        if found == nil, !sample, let address = art[id] {
+            if let (data, response) = try? await session.data(from: address),
+                (response as? HTTPURLResponse)?.statusCode == 200, data.count <= Self.largestIcon,
+                IconStore.kind(of: data) != nil
+            {
+                found = data
+            }
+        }
+        guard let found else { return nil }
+        if pictures.count > 60 { pictures.removeAll() }
+        pictures[id] = found
+        return found
     }
 
     /// The device's region as a storefront, so the names are the ones the person sees in their App Store.

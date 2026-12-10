@@ -168,6 +168,8 @@ export function mount(container, options = {}) {
     lastApp: /** @type {number | null} */ (null),
     // Asks the app for icons by App Store ID. Without it every app keeps its lettered tile.
     onIcons: /** @type {import("./icons.js").AskIcons | null} */ (null),
+    // Which build of the app this is, when a host says: its version, and its build number or null.
+    about: /** @type {{ version: string, build: string | null } | null} */ (null),
     // What the person saw themselves, newest first. Theirs, and never part of what a source says.
     seen: EXAMPLE_SEEN,
     // Set by a host that keeps them: adds or removes one, and resolves to the whole list as it is then.
@@ -903,6 +905,14 @@ export function mount(container, options = {}) {
       h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, title), h("span", { class: "row-sub" }, sub)),
       action ? h("span", { class: "chev" }, icon("chevron")) : null);
     const later = "Not in this build yet. See how it will work.";
+    // The version can be read and copied, for saying which build something happened in.
+    /** @param {{ version: string, build: string | null }} about */
+    const versionRow = (about) => {
+      const words = about.build ? `${about.version} (${about.build})` : about.version;
+      return h("button", { class: "row", "aria-label": `Version ${words}. Copy`, onclick: () => { navigator.clipboard?.writeText(`${APP} ${words}`).catch(() => {}); say("Version copied"); } },
+        h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, "Version"), h("span", { class: "row-sub", style: "user-select:text;-webkit-user-select:text" }, words)),
+        h("span", { class: "row-act" }, "Copy"));
+    };
     const inner = h("div", { class: "pane-inner" }, h("h1", { class: "large-title" }, "Settings"),
       h("h3", { class: "section-title" }, "From anywhere"),
       h("div", { class: "card" },
@@ -922,7 +932,8 @@ export function mount(container, options = {}) {
           `Lookups stay on your device. ${APP} only downloads the public directories.`),
         row("Open source", "AGPL-3.0-or-later. Community data keeps its own licence and credit."),
         row("Independent", "Not affiliated with Apple or the communities. App names belong to their owners."),
-        row("Support this project", "Optional. Everything stays free.")));
+        row("Support this project", "Optional. Everything stays free."),
+        st.about ? versionRow(st.about) : null));
     // The prototype's own switches sit here, out of the way, instead of floating over every screen.
     if (st.onPrototype) {
       inner.append(h("h3", { class: "section-title" }, "This prototype"),

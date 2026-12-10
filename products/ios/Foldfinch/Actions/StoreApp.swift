@@ -11,6 +11,10 @@ struct StoreApp: AppEntity {
     let id: Int
     let name: String
     let developer: String?
+    /// Its place in a list a person chooses from, counted from one, and its icon. Only an app offered
+    /// as one of several has them; they are for choosing and are no part of what the app is.
+    var place: Int?
+    var icon: Data?
 
     init(id: Int, name: String, developer: String?) {
         self.id = id
@@ -18,9 +22,27 @@ struct StoreApp: AppEntity {
         self.developer = developer
     }
 
+    /// The name as a list shows and reads it: with its number in front, so the number is heard too.
+    var listed: String {
+        place.map { "\($0). \(name)" } ?? name
+    }
+
     var displayRepresentation: DisplayRepresentation {
-        let under = developer ?? "App Store ID \(id)"
-        return DisplayRepresentation(title: "\(name)", subtitle: "\(under)")
+        let maker = developer ?? "App Store ID \(id)"
+        return DisplayRepresentation(
+            title: "\(listed)", subtitle: "\(maker)",
+            image: icon.map { DisplayRepresentation.Image(data: $0) },
+            synonyms: place.map { said($0) } ?? [])
+    }
+
+    /// What else an app in a list answers to: its plain name, and its number however it is said.
+    private func said(_ place: Int) -> [LocalizedStringResource] {
+        let words = ["one", "two", "three", "four", "five"]
+        let ordinals = ["first", "second", "third", "fourth", "fifth"]
+        guard place >= 1, place <= words.count else { return ["\(name)", "\(place)"] }
+        let word = words[place - 1]
+        let ordinal = ordinals[place - 1]
+        return ["\(name)", "\(place)", "\(word)", "number \(word)", "the \(ordinal)", "the \(ordinal) one"]
     }
 }
 
@@ -43,8 +65,10 @@ struct StoreAppQuery: EntityStringQuery {
 actor AppLookup {
     static let shared = AppLookup()
 
-    /// How many apps a person is offered to choose from.
-    private static let most = 6
+    /// How many apps a person is offered to choose from. The owner asked for three to five.
+    private static let most = 5
+    /// How long the list waits for its icons. An app whose icon is late is offered without one.
+    private static let iconsWithin: Duration = .milliseconds(1500)
     /// The apps found alone under a name that fits them only loosely. The person is asked about those.
     private var unsure: Set<Int> = []
 
@@ -73,7 +97,38 @@ actor AppLookup {
         for app in apps { unsure.remove(app.id) }
         // One app under a name that is not exactly its own was chosen by nobody yet.
         if apps.count == 1, !found.sure { unsure.insert(apps[0].id) }
+        guard apps.count > 1 else { return apps }
+
+        // Several: each gets its number, to be said, and its icon, to be recognized by.
+        let icons = await Self.icons(of: apps.map(\.id))
+        for index in apps.indices {
+            apps[index].place = index + 1
+            apps[index].icon = icons[apps[index].id]
+        }
         return apps
+    }
+
+    /// The icons of the apps offered, as far as they arrive in time.
+    private static func icons(of ids: [Int]) async -> [Int: Data] {
+        await withTaskGroup(of: (Int, Data?).self, returning: [Int: Data].self) { group in
+            for id in ids {
+                group.addTask { (id, await AppSearch.shared.picture(of: id)) }
+            }
+            group.addTask {
+                try? await Task.sleep(for: AppLookup.iconsWithin)
+                return (0, nil)
+            }
+            var all: [Int: Data] = [:]
+            var answered = 0
+            for await (id, picture) in group {
+                if id == 0 { break }
+                if let picture { all[id] = picture }
+                answered += 1
+                if answered == ids.count { break }
+            }
+            group.cancelAll()
+            return all
+        }
     }
 
     /// Apps by their App Store IDs, named from the directories, or from what was found before.

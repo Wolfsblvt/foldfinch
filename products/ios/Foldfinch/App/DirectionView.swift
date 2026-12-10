@@ -108,7 +108,13 @@ struct DirectionView: UIViewRepresentable {
                     return (true, nil)
                 }
                 let kept = sample ? nil : UserDefaults.standard.string(forKey: Self.keptKey)
-                let reply: [String: Any] = ["sample": sample, "kept": Self.orNull(kept), "extensions": Self.extensions]
+                let about = Bundle.main.infoDictionary
+                let reply: [String: Any] = [
+                    "sample": sample, "kept": Self.orNull(kept), "extensions": Self.extensions,
+                    // Which build this is, so a person can read it out or copy it when something is wrong.
+                    "version": Self.orNull(about?["CFBundleShortVersionString"] as? String),
+                    "build": Self.orNull(about?["CFBundleVersion"] as? String),
+                ]
                 return (reply, nil)
             case "system":
                 // The two places the page may ask to be taken. A photograph stays where it is.
