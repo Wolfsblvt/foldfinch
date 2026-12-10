@@ -66,7 +66,7 @@ A person who names an app aloud is offered what Apple's App Store search finds f
 node tools/lookup-check.mjs --country de "Netflix" "net flicks"
 ```
 
-It prints up to five apps per name, numbered in Apple's order, each with its maker and App Store ID. Read it as a person would: is the app they meant first, is it in the list at all, and can the listings be told apart by name and maker. Names differ by store, so use the country of the person whose apps they are.
+It prints up to five apps per name, numbered in Apple's order, each with its maker and App Store ID. Write a name as `"net flicks=363590051"`, with the App Store ID of the app that was meant, and it marks where that app came and ends with a count: how often it was the first suggestion, and how often it was in the list at all. Read the lists as a person would: is the app they meant first, is it in the list at all, and can the listings be told apart by name and maker. Names differ by store, so use the country of the person whose apps they are.
 
 It asks Apple's documented Search API once per name, with a pause between names, and calls nothing else. Do it when you need it, not in a loop or in CI. Which apps a person has is theirs: pass the names on the command line and do not commit a list of them.
 
