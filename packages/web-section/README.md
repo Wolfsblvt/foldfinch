@@ -40,7 +40,6 @@ watchPage({ ask: (question) => /* one provider's records about one app */ });
 - Provider text is set as text. The only markup written as markup is this package's own drawings.
 - It fetches nothing and loads no font, image or script. The page's styles do not reach the section, and the section's do not reach the page.
 - Which app was shared comes from a shared link, by numeric App Store ID. A name is never matched.
-- A place that cannot take a report draws no report action: `answerBlocks` leaves them out when it is given no `report`.
 - An app no directory lists still gets a section. Its name is read out of the page's address and is only shown.
 
 ## Not done
@@ -48,5 +47,6 @@ watchPage({ ask: (question) => /* one provider's records about one app */ });
 - **The icons are the prototype's stand-ins,** hand-drawn in the line style of the shared icon set. The shared set is not adopted here yet.
 - **The words and reading rules are imported from `design/direction/`.** They move to a package when the direction is accepted.
 - **Where the section sits was worked out on Apple's page as a desktop browser is sent it.** It goes after the block that holds the page's first heading, and falls back to the top of the page when there is no heading. No device has shown it.
-- **The lookup has no report action and cannot save to the shortlist.** Why is in [Decisions](../../docs/DECISIONS.md).
+- **The lookup cannot save to the shortlist.** Why is in [Decisions](../../docs/DECISIONS.md).
+- **Reporting from the lookup hands the form's link to whatever holds it,** with the app's link to leave on the clipboard once the form has opened. Whether the Share Sheet opens a form has not been seen on a device.
 - **Reporting opens inside the section** and copies the App Store link before a community's form opens. Whether Safari lets a page script copy there has not been seen on a device.

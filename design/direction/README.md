@@ -24,7 +24,7 @@ A screen can be opened directly by adding a scene to the address, as in `#solo?t
 | `tab` | `lookup`, `shortlist`, `communities`, `settings` |
 | `detail` | `1` opens the answer for the app |
 | `app` | an App Store ID from the specimens |
-| `report` | `tried`, `wrong`, `missing` opens the report sheet |
+| `report` | `tried`, `wrong`, `missing` opens the report sheet, or on the Share Sheet surface the lookup's report routes |
 | `surface` | `app`, `safari`, `share` |
 | `shared` | `other` shows the Share Sheet lookup's answer to a link that is not an app's page |
 | `open` | `1` opens the Safari section |
@@ -140,7 +140,7 @@ The Safari section is one line under the app's name on its App Store page, marke
 
 **The section in the prototype is the section the extension ships.** Both draw it from [`packages/web-section`](../../packages/web-section/README.md), which also holds the answer's rows and their styles for the app's own page, so the two cannot drift apart. Only the App Store page around it is a stand-in here. In the real section, reporting opens in place, because a page has no sheet of its own to raise.
 
-The Share Sheet lookup shows the whole answer and the links to the communities without leaving the App Store. **The lookup in the prototype is the lookup the action ships,** drawn from the same package. It has a line at the top that stays, with the action's name and Done. It has no report action and no "Save to shortlist": the system does not promise an extension in the Share Sheet that it may open a link, and the shortlist is out of an extension's reach for now. A tapped link is copied when it cannot open, and the lookup says so. Anything can be shared to the action, so a share that is not an app's page gets "Nothing to check here". The system decides where the sheet sits; the prototype's placement is a guess.
+The Share Sheet lookup shows the whole answer and the links to the communities without leaving the App Store. **The lookup in the prototype is the lookup the action ships,** drawn from the same package. It has a line at the top that stays, with the action's name and Done. The system does not promise an extension in the Share Sheet that it may open a link, so a tapped link is copied when it cannot open, and the lookup says so. Reporting opens in place with the app's routes, and a community's form gets the same treatment. There is no "Save to shortlist": the shortlist is out of an extension's reach for now. Anything can be shared to the action, so a share that is not an app's page gets "Nothing to check here". The system decides where the sheet sits; the prototype's placement is a guess.
 
 **Turning them on** is its own screen for each, under Settings → In Safari and the App Store, and from the first-use cards.
 

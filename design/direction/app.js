@@ -160,6 +160,8 @@ export function mount(container, options = {}) {
   };
   // A scene can ask for the page section already opened.
   if (options.sectionOpen) st.section = { ...sectionState(), open: true };
+  // On the Share Sheet surface a report is the lookup's own, shown in the sheet.
+  if (options.report && st.surface === "share") st.lookup = { ...lookupState(), report: options.report };
   const shelf = st.onIcons ? shelfFor(st.onIcons) : null;
   /** @type {number[]} */ let timers = [];
   /** @type {IntersectionObserver | null} */ let listWatch = null;
@@ -994,7 +996,7 @@ export function mount(container, options = {}) {
   }
   startScenario();
   render();
-  if (options.report) openReport(getApp(st.appId), options.report);
+  if (options.report && st.surface !== "share") openReport(getApp(st.appId), options.report);
 
   // Swipe back. In the single-column layout a drag to the right on the answer pulls it aside; let go past a
   // third of the way, or flick, and it goes back to the list. The Back button stays first in the toolbar.

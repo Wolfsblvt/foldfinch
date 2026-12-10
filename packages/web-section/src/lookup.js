@@ -11,7 +11,7 @@
  */
 import { findAppStoreListing, parseAppStoreUrl } from "../../compat-core/src/app-store-url.js";
 import { PROVIDERS } from "../../compat-core/src/providers/registry.js";
-import { answerBlocks } from "./answer.js";
+import { answerBlocks, appName, storeUrl } from "./answer.js";
 import { glyph, h } from "./draw.js";
 import { followApp } from "./follow.js";
 
@@ -21,6 +21,7 @@ import { followApp } from "./follow.js";
  * What the person opened in the lookup. Kept by the caller, so it survives a redraw.
  * @typedef {object} LookupState
  * @property {Set<string>} discs  Which lists of sources are opened.
+ * @property {"tried" | "wrong" | "missing" | null} report  The report routes are shown, with this intent first.
  *
  * What the lookup shows now: an app's answer, or that nothing shared names an app.
  * @typedef {object} LookupView
@@ -42,7 +43,7 @@ const LONGEST = 4096;
 
 /** @returns {LookupState} */
 export function lookupState() {
-  return { discs: new Set() };
+  return { discs: new Set(), report: null };
 }
 
 /** @param {unknown} list @returns {string[]} */
@@ -87,8 +88,9 @@ export function readShared(shared) {
  * @param {string} [options.motion]                 `reduced` to draw without movement.
  * @param {LookupState} [options.state]
  * @param {(() => void) | null} [options.done]      Closes the lookup, where it draws its own way out.
- * @param {((url: string) => Promise<Went>) | null} [options.open]
+ * @param {((url: string, carry: string | null) => Promise<Went>) | null} [options.open]
  *   Takes a link out, where the page cannot follow one itself. Without it, links are ordinary links.
+ *   `carry` is a link to leave on the clipboard once the first has opened: the app's, for a community's form.
  * @returns {{ show(view: LookupView): void }}
  */
 export function mountLookup(host, options = {}) {
@@ -121,39 +123,69 @@ export function mountLookup(host, options = {}) {
   dark?.addEventListener("change", applyTheme);
 
   let hide = 0;
-  /** @param {string} message */
-  function say(message) {
+  /** @param {string} message @param {number} [stay] */
+  function say(message, stay = 2600) {
     toast.textContent = message;
     toast.classList.add("is-on");
     clearTimeout(hide);
-    hide = /** @type {any} */ (setTimeout(() => toast.classList.remove("is-on"), 2600));
+    hide = /** @type {any} */ (setTimeout(() => toast.classList.remove("is-on"), stay));
   }
 
   // An extension in the Share Sheet is not promised that it may open a link. Where the host has to be
   // asked, a link that could not leave is copied instead, and the lookup says which happened.
   const open = options.open;
+  /** The app's link, while a tap on a community's form is on its way out. */
+  let carry = /** @type {string | null} */ (null);
   if (open) {
     root.addEventListener("click", (/** @type {any} */ event) => {
       const link = event.target?.closest?.("a[href]");
       if (!link) return;
       event.preventDefault();
-      open(link.href).catch(() => "none").then((went) => {
-        if (went === "copied") say("Links can't open from the Share Sheet. Link copied.");
-        else if (went !== "opened") say("Links can't open from the Share Sheet.");
+      const form = carry;
+      carry = null;
+      open(link.href, form).catch(() => "none").then((went) => {
+        if (went === "opened") return;
+        if (form) say(went === "copied" ? "Their page can't open from the Share Sheet. Its link is copied: paste it in Safari." : "Their page can't open from the Share Sheet.", 6000);
+        else say(went === "copied" ? "Links can't open from the Share Sheet. Link copied." : "Links can't open from the Share Sheet.");
       });
     });
   }
 
-  // A report ends on a community's own site, which a lookup in the Share Sheet cannot reach. No report
-  // action is drawn here.
   const blocks = answerBlocks({
     status: (id) => view?.status?.(id) ?? "pending",
     retry: () => view?.retry?.(),
-    report: null,
+    report: (_app, focus) => {
+      state.report = focus;
+      draw();
+      body.querySelector(".lk-report")?.scrollIntoView({ block: "nearest" });
+    },
     open: state.discs,
     appLabel: label,
   });
   const feeds = PROVIDERS.filter((provider) => provider.feed);
+
+  /**
+   * A community's form wants the app's link pasted into it. Where the host takes links out, the link
+   * rides along with the tap and is copied once the form has opened; otherwise the page copies it.
+   * @param {App} app
+   */
+  function copyLink(app) {
+    if (open) carry = storeUrl(app);
+    else navigator.clipboard?.writeText(storeUrl(app)).catch(() => {});
+  }
+
+  /** Where a report can go, in place of what owners say. @param {App} app */
+  function reportPanel(app) {
+    const close = h("button", { class: "btn btn-plain", onclick: () => { state.report = null; draw(); } }, "Close");
+    const panel = h("section", { class: "lk-report", "aria-label": `Report on ${appName(app)}` },
+      h("div", { class: "lk-report-head" }, h("h3", {}, `Report on ${appName(app)}`), close),
+      h("p", { class: "foot" }, "Reports go to the communities, on their own sites."));
+    panel.append(blocks.reportBody(app, /** @type {any} */ (state.report), {
+      copyLink,
+      note: open ? "When their form opens, the App Store link is copied, so you can paste it in." : undefined,
+    }));
+    return panel;
+  }
 
   function draw() {
     if (!view) return;
@@ -174,10 +206,10 @@ export function mountLookup(host, options = {}) {
       h("header", { class: "app-head" }, h("div", {},
         h("h2", { class: "app-name" }, app.name ?? `App Store ID ${app.id}`),
         app.name ? h("p", { class: "cap" }, `App Store ID ${app.id}`) : null)),
-      blocks.readingBlock(app), blocks.ownersBlock(app),
+      blocks.readingBlock(app), state.report ? reportPanel(app) : blocks.ownersBlock(app),
       h("h3", { class: "section-title" }, "What each source says"), blocks.sources(app),
       h("div", { class: "credit cap" }, ...feeds.map((provider) => h("p", {}, /** @type {any} */ (provider.feed).attribution))),
-      h("p", { class: "cap lk-from" }, `${label} shows community data. It is not from Apple. To report how this app runs, look it up in ${label}.`));
+      h("p", { class: "cap lk-from" }, `${label} shows community data. It is not from Apple.`));
   }
 
   return { show(next) { view = next; draw(); } };
@@ -192,7 +224,7 @@ export function mountLookup(host, options = {}) {
  * @param {(question: { feed: string, want: "saved" | "current" | "fresh", have: string | null, app: number }) => Promise<any>} how.ask
  *   Asks whatever holds the directories' files for one provider's records about one app.
  * @param {(() => void) | null} [how.done]
- * @param {((url: string) => Promise<Went>) | null} [how.open]
+ * @param {((url: string, carry: string | null) => Promise<Went>) | null} [how.open]
  */
 export function lookUpShared({ host, shared, ask, done = null, open = null }) {
   const lookup = mountLookup(host, { done, open });

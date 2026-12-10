@@ -64,6 +64,7 @@ const WALL = [
   { title: "Safari: open", note: "The same rows as the app, inside the page.", pose: "inner", opts: { surface: "safari", appId: NOTION, sectionOpen: true } },
   { title: "Share Sheet", note: "The whole answer without leaving the App Store.", pose: "outer", opts: { surface: "share", appId: NETFLIX } },
   { title: "Share Sheet, unfolded", note: "An app no directory lists. Unknown, not broken.", pose: "inner", opts: { surface: "share", appId: ABSENT } },
+  { title: "Share Sheet: reporting", note: "The same routes as in the app. A form that cannot open is copied, and the sheet says so.", pose: "outer", opts: { surface: "share", appId: NETFLIX, report: "tried" } },
   { title: "Share Sheet: not an app", note: "Any link can be shared to it. It says plainly when there is nothing to check.", pose: "outer", opts: { surface: "share", appId: PETIT, sharedOther: "example.com" } },
   { title: "Dark", note: "Same hierarchy, same marks.", pose: "outer", opts: { appId: NOTION, detail: true, theme: "dark" } },
 ];

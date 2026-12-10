@@ -71,10 +71,9 @@ final class LookupViewController: UIViewController, WKNavigationDelegate, WKScri
             return (records.message, nil)
         case "open":
             // Provider data is untrusted, so only web links are ever taken out.
-            guard let text = body?["url"] as? String, let url = URL(string: text),
-                url.scheme == "https" || url.scheme == "http"
-            else { return (nil, "not understood") }
-            let went = await open(url)
+            guard let url = Self.webLink(body?["url"]) else { return (nil, "not understood") }
+            // A community's form wants the app's link pasted into it, so that link comes along.
+            let went = await open(url, leaving: Self.webLink(body?["carry"]))
             return (went, nil)
         case "done":
             extensionContext?.completeRequest(returningItems: nil, completionHandler: nil)
@@ -117,10 +116,18 @@ final class LookupViewController: UIViewController, WKNavigationDelegate, WKScri
         }
     }
 
+    /// A link of the web's own kinds, of a length a link has, and nothing else.
+    private static func webLink(_ value: Any?) -> URL? {
+        guard let text = value as? String, text.count <= longest, let url = URL(string: text),
+            url.scheme == "https" || url.scheme == "http"
+        else { return nil }
+        return url
+    }
+
     /// Asks the system to open a link. An extension in the Share Sheet is not promised that. When the
-    /// system refuses, the link is put on the pasteboard instead. Answers which happened: "opened" or
-    /// "copied".
-    private func open(_ url: URL) async -> String {
+    /// system refuses, the link is put on the pasteboard instead. When it opens, the pasteboard gets
+    /// whatever was to be pasted where the link leads. Answers which happened: "opened" or "copied".
+    private func open(_ url: URL, leaving carried: URL?) async -> String {
         guard let context = extensionContext else {
             UIPasteboard.general.url = url
             return "copied"
@@ -128,7 +135,7 @@ final class LookupViewController: UIViewController, WKNavigationDelegate, WKScri
         let opened = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
             context.open(url) { @Sendable went in continuation.resume(returning: went) }
         }
-        if !opened { UIPasteboard.general.url = url }
+        if !opened { UIPasteboard.general.url = url } else if let carried { UIPasteboard.general.url = carried }
         return opened ? "opened" : "copied"
     }
 

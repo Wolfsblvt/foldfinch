@@ -58,7 +58,7 @@ what was shared ── the action's page ──▶ its view controller ──▶
 - The action is offered when a link or text is shared, and not for files. The system cannot be told to offer it for App Store links only.
 - Its screen is one bundled page. The page is handed what was shared as plain strings, finds the listing with `parseAppStoreUrl` and `findAppStoreListing`, and draws the lookup from [`packages/web-section`](../packages/web-section/README.md). A share with no App Store ID in it gets a plain answer saying so.
 - The page does no fetching and its own policy forbids it. It asks the view controller for each provider's records about that app, and gets the same cut the Safari extension's page gets, from the same code.
-- An extension in the Share Sheet is not promised that it may open a link. A tapped link asks the system; when the system refuses, the link is copied and the lookup says so. For the same reason the lookup has no report action.
+- An extension in the Share Sheet is not promised that it may open a link. A tapped link asks the system; when the system refuses, the link is copied and the lookup says so. Reporting works the same way: a community's form that will not open is copied, and when it opens, the app's App Store link is left on the clipboard for pasting into it.
 - It keeps its own copies of the provider files until a signed build has the App Group, like the Safari extension.
 
 ## Planned system
