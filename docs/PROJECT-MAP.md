@@ -21,6 +21,7 @@ What lives where in this repository and why it is arranged that way, so a newcom
 | `packages/web-section/` | The answer as a web page draws it: the drawing shared by the prototype and the section on App Store pages, the section itself and what keeps it on a page, and the Share Sheet lookup | Shared by the app's page and every browser target, so it sits beside the core |
 | `design/direction/` | A proposed, not yet ratified, design direction: a clickable prototype of the app, the Safari section and the Share Sheet lookup, with the proposed words and reading rules | Judged as a whole before native code exists; it reads the fixtures through the core, so it sits beside both rather than inside a product |
 | `products/ios/` | The iOS app. Today a thin shell that shows the design direction full screen over the directories' real data, which it fetches and keeps, a Safari Web Extension that puts the section on App Store pages, and a Share Sheet action that looks up a shared app; no product interface yet | Where the SwiftUI app, the Safari Web Extension and the Share Sheet extension live |
+| `tools/` | Checks a person runs by hand against a live service, such as the lookup check for app names | They make requests, so they sit outside the packages and outside `npm test` |
 | `.github/workflows/ios-build.yml` | The unsigned iOS build | Where GitHub looks for it |
 | `artifacts/` | Untracked generated output and research downloads | Ignored by Git |
 
