@@ -27,6 +27,10 @@ final class LookupViewController: UIViewController, WKNavigationDelegate, WKScri
     private var webView: WKWebView?
     private var finished = false
     private var pullBeganAtTop = false
+    /// What the pull uncovers above the page: a line saying what letting go will do.
+    private let hint = UILabel()
+    private var armed = false
+    private static let pullWords = (more: "Pull down to close", ready: "Let go to close")
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -45,13 +49,28 @@ final class LookupViewController: UIViewController, WKNavigationDelegate, WKScri
         webView.scrollView.backgroundColor = .clear
         // The page keeps clear of the display's edges itself, as the app's page does.
         webView.scrollView.contentInsetAdjustmentBehavior = .never
+        // The page does not stretch at its ends. A pull down from its top moves the whole page instead,
+        // the way a sheet moves under a finger; see `pulled`.
+        webView.scrollView.bounces = false
+
+        hint.text = Self.pullWords.more
+        hint.font = .preferredFont(forTextStyle: .footnote)
+        hint.adjustsFontForContentSizeCategory = true
+        hint.textColor = .secondaryLabel
+        hint.textAlignment = .center
+        hint.alpha = 0
+        hint.isAccessibilityElement = false
+        hint.frame = CGRect(x: 0, y: 0, width: view.bounds.width, height: 44)
+        hint.autoresizingMask = [.flexibleWidth]
+        view.addSubview(hint)
+
         view.addSubview(webView)
         self.webView = webView
 
-        // The whole sheet is one page that scrolls. A pull down from its top is the page's own: it
-        // stretches, shows the sheet behind it, and springs back, and the system's swipe to close gets
-        // nothing to act on. So the same pull is watched here, beside the page's scrolling and not
-        // instead of it, and letting go far enough down closes the lookup.
+        // The whole sheet is one page that scrolls, so the system's swipe to close gets nothing to act
+        // on. The pull is watched here, beside the page's scrolling and not instead of it. While it
+        // lasts the page follows the finger and a line above it says what letting go will do; letting
+        // go far enough down closes the lookup.
         let pull = UIPanGestureRecognizer(target: self, action: #selector(pulled(_:)))
         pull.delegate = self
         pull.cancelsTouchesInView = false
@@ -92,15 +111,61 @@ final class LookupViewController: UIViewController, WKNavigationDelegate, WKScri
             pullBeganAtTop = false
             guard let scroller = webView?.scrollView else { return }
             pullBeganAtTop = scroller.contentOffset.y <= 1 - scroller.adjustedContentInset.top
+        case .changed:
+            guard pullBeganAtTop, let scroller = webView?.scrollView else { return }
+            let moved = pull.translation(in: view)
+            // Only while the page is still at its top. Once it has scrolled, the finger is scrolling.
+            let atTop = scroller.contentOffset.y <= 1 - scroller.adjustedContentInset.top
+            follow(atTop && moved.y > abs(moved.x) ? moved.y : 0)
         case .ended:
             guard pullBeganAtTop else { return }
             let moved = pull.translation(in: view)
             let speed = pull.velocity(in: view).y
-            guard moved.y > abs(moved.x) * 2 else { return }
-            if moved.y >= Self.farEnough || (moved.y >= Self.flick.far && speed >= Self.flick.fast) { finish() }
+            guard moved.y > abs(moved.x) * 2 else { return settle() }
+            if moved.y >= Self.farEnough || (moved.y >= Self.flick.far && speed >= Self.flick.fast) {
+                leave()
+            } else {
+                settle()
+            }
+        case .cancelled, .failed:
+            settle()
         default:
             break
         }
+    }
+
+    /// Moves the page down with the finger and shows the line above it. Past the point where letting
+    /// go closes the lookup, the line says so and the device taps once.
+    private func follow(_ distance: CGFloat) {
+        guard let webView else { return }
+        let down = max(0, distance)
+        webView.transform = CGAffineTransform(translationX: 0, y: down)
+        hint.alpha = min(1, down / 48)
+        hint.center.y = max(26, down / 2)
+        let ready = down >= Self.farEnough
+        guard ready != armed else { return }
+        armed = ready
+        hint.text = ready ? Self.pullWords.ready : Self.pullWords.more
+        if ready { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+    }
+
+    /// The pull was let go too early: the page goes back to where it rests.
+    private func settle() {
+        UIView.animate(
+            withDuration: 0.3, delay: 0, usingSpringWithDamping: 0.86, initialSpringVelocity: 0, options: [],
+            animations: { self.follow(0) }, completion: nil)
+    }
+
+    /// The pull was let go far enough down: the page leaves downward, and the lookup closes.
+    private func leave() {
+        guard let webView else { return finish() }
+        UIView.animate(
+            withDuration: 0.18, delay: 0, options: [.curveEaseIn],
+            animations: {
+                webView.transform = CGAffineTransform(translationX: 0, y: self.view.bounds.height)
+                self.hint.alpha = 0
+            },
+            completion: { _ in self.finish() })
     }
 
     func gestureRecognizer(

@@ -8,6 +8,23 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 
 ## Decided
 
+### An app can be checked and reported from anywhere, and what a person sees is kept as theirs
+
+- **Date:** 2026-12-10 · **By:** Wolf chose the outcome; the Lead placed it; Mira built it and chose the shape below
+- **Wolf's reason:** inside an app that shows black bars, he wants to say so to Siri, be told first whether an answer already exists, and if not report what he has, "as easy as possible".
+- **Decision:** two actions in the app, "Check Duo Compatibility" and "Report How an App Runs". Both find the app, say what the sources hold, and show it. The report action then asks one question, "What do you see?", and keeps the answer on the device as the person's own observation. Siri, the Shortcuts app, the Action button and Shortcuts' Control Center control all run these two.
+- **A person's observation is not a source.** It is stored apart from the providers' files, is never joined into a reading and never changes what a source is shown to say. In the app it sits under its own title after every source, marked as theirs. The reason is the rule the whole product stands on: a provider's statement stays a provider's statement.
+- **Nothing is sent.** Reports still go to the existing communities, by the person, on the communities' own sites: the app copies the report's text and opens their form. Sending for the person needs a route a community documents, and there is none yet. Wolf's sequence: with this built, there is something to show the communities when asking for one.
+- **The fixed list** is five things a person can see without knowing a term: black bars, fills the display, stretched or blurry, cut off or covered, crashes or freezes. "Fills the display" is there instead of "works fine" because it says what was seen, not a verdict. The list is not mapped onto any provider's vocabulary; that mapping belongs with a provider's documented route when one exists.
+- **The app is found by name, and matched by ID.** iOS does not tell an action which app is in front, so the person says or types its name. The directories on the device are searched first. Apple's documented search is asked only when they do not hold exactly one app called that, which is the one case where something a person typed leaves the device; [providers](providers.md#apples-search-for-finding-an-app-by-name) says what is sent. What is kept is always the App Store ID. A lone match that is not called exactly what was said is confirmed before going on.
+- **Choosing between several, by Wolf, 2026-12-10,** after a trial of ten of his own apps found the intended one first for nine: "We don't need 100% success. What we need is showing the top 3 or 5 apps with name **and** icon", and "Siri should be able to be confirmed by saying the number or tapping one result. So hands free is possible." So a name that fits several apps offers up to five, each with name, maker, icon and a number, and each answers to its number. The list itself is the system's; how well Siri takes a spoken number is not known until a Duo shows it.
+- **Why the actions are in the app and not an extension:** an action in the app runs in the app's process, so it reads the same copies of the directories and writes to the app's own storage. No new target, no entitlement, and no App Group. An extension would have needed the App Group to share anything.
+- **Why observations are in the app's own storage:** they are the person's and worth keeping, so they sit in Application Support, which a device backup includes, not in the cache. The Share Sheet action and the Safari section cannot read them until a signed build has the App Group; nothing works around that with a second copy.
+- **Why the core runs in JavaScriptCore here:** the earlier decision below already chose it for native callers. This is its first use. The alternative, re-reading provider files in Swift, would be a second implementation of the part most likely to change.
+- **Usable in a person's own shortcut:** the check action returns an answer with parts a shortcut can branch on (tested on a Duo, sources disagree, listed, the App Store link), and the report action returns the report as text. Both take a name, an App Store link or an ID, so a shortcut can hand over an exact app.
+- **Not built, and why:** a Control Center control of the app's own. It needs a widget extension, which is a new target; Shortcuts' control runs the same action without one. Whether to add it is Wolf's choice.
+- **Not seen on any device when this was written:** whether Siri hears "Foldfinch" (the app also answers to "Fold Finch"), how Siri reads the answer aloud, the Action button and Control Center, how long JavaScriptCore takes over a 3 MB file on a Duo, and whether a shortcut can find out which app is in front and pass it in.
+
 ### On an iPhone the Share Sheet action is the way into the store, and the app leads with it
 
 - **Date:** 2026-12-10 · **By:** Wolf, after his first look at a signed build on his iPhone Duo; the Lead placed the change
@@ -123,6 +140,7 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 - **Date:** 2026-12-09 · **By:** Wolf
 - **Decision:** The product never collects, stores or moderates reports. It leads to the right community's own reporting route. A correction to one source's record goes to that source, not to the user's default site.
 - **Reason:** the communities own their evidence and their process. A second report store would split the evidence it depends on.
+- **Amended 2026-12-10, by Wolf:** what a person sees themselves may be kept on their own device, as theirs, so they can report it later; see [the decision above](#an-app-can-be-checked-and-reported-from-anywhere-and-what-a-person-sees-is-kept-as-theirs). The product still collects nothing: it has no server, the observation leaves the device only when the person takes it to a community, and it is never shown as a source.
 
 ### The product is free, and support buys nothing
 

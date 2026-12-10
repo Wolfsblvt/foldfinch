@@ -8,28 +8,19 @@ import WebKit
 /// This is a carrier for judging the direction on a real device, not the product's interface. The page is
 /// bundled with the app and cannot reach the network itself. It asks the app, by provider id, for a
 /// directory's file; `FeedStore` fetches and keeps those files. It asks, by App Store ID, for the icons of
-/// the apps on screen; `IconStore` fetches and keeps those, and Apple's badge with them. A link that leaves
-/// the page opens in the browser.
+/// the apps on screen; `IconStore` fetches and keeps those, and Apple's badge with them. It asks for what
+/// the person saw themselves; `SeenStore` keeps that. A link that leaves the page opens in the browser.
 struct DirectionView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator {
         // A launch that names a scene is a photograph: it reads the bundled sample and asks no provider.
-        Coordinator(sample: !Self.scene.isEmpty)
-    }
-
-    /// The screen a launch asked for, as in `-scene "tab=settings&theme=dark"`, or nothing.
-    ///
-    /// This is how one build is photographed on many screens. Only the characters a scene is made of are
-    /// kept, so whatever starts the app cannot put script into the page.
-    private static var scene: String {
-        let arguments = ProcessInfo.processInfo.arguments
-        guard let flag = arguments.firstIndex(of: "-scene"), arguments.indices.contains(flag + 1) else { return "" }
-        return arguments[flag + 1].filter { $0.isASCII && ($0.isLetter || $0.isNumber || "=&,-_".contains($0)) }
+        Coordinator(sample: Launch.sample)
     }
 
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         // On a wide display the page would open as a board of screens; here it is always the prototype alone.
-        let scene = Self.scene
+        // A launch can name the screen to open. This is how one build is photographed on many screens.
+        let scene = Launch.scene
         configuration.userContentController.addUserScript(WKUserScript(
             source: "location.hash = 'solo\(scene.isEmpty ? "" : "?" + scene)';",
             injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -69,9 +60,10 @@ struct DirectionView: UIViewRepresentable {
 
     @MainActor
     final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandlerWithReply {
-        /// The four things the page may ask the app for: a directory's file, what the person kept, to be
-        /// taken to a place in the system's Settings, and the icons of the apps it is showing.
-        static let ports = ["feeds", "settings", "system", "icons"]
+        /// The five things the page may ask the app for: a directory's file, what the person kept, to be
+        /// taken to a place in the system, the icons of the apps it is showing, and what the person saw
+        /// themselves.
+        static let ports = ["feeds", "settings", "system", "icons", "mine"]
         private static let keptKey = "kept"
         /// The Safari Web Extension's identifier, as fixed in docs/DECISIONS.md.
         private static let safariExtension = "com.wolfsblvt.foldfinch.SafariExtension"
@@ -82,7 +74,7 @@ struct DirectionView: UIViewRepresentable {
 
         init(sample: Bool) {
             self.sample = sample
-            store = FeedStore(sample: sample)
+            store = Launch.feeds
             icons = IconStore(sample: sample)
         }
 
@@ -116,12 +108,20 @@ struct DirectionView: UIViewRepresentable {
                     return (true, nil)
                 }
                 let kept = sample ? nil : UserDefaults.standard.string(forKey: Self.keptKey)
-                let reply: [String: Any] = ["sample": sample, "kept": Self.orNull(kept), "extensions": Self.extensions]
+                let about = Bundle.main.infoDictionary
+                let reply: [String: Any] = [
+                    "sample": sample, "kept": Self.orNull(kept), "extensions": Self.extensions,
+                    // Which build this is, so a person can read it out or copy it when something is wrong.
+                    "version": Self.orNull(about?["CFBundleShortVersionString"] as? String),
+                    "build": Self.orNull(about?["CFBundleVersion"] as? String),
+                ]
                 return (reply, nil)
             case "system":
-                // The one place the page may ask to be taken. A photograph stays where it is.
-                guard body["open"] as? String == "safari-extensions" else { return (nil, "not understood") }
+                // The two places the page may ask to be taken. A photograph stays where it is.
+                let place = body["open"] as? String
+                guard place == "safari-extensions" || place == "shortcuts" else { return (nil, "not understood") }
                 if sample { return ("none", nil) }
+                if place == "shortcuts" { return (await Self.openShortcuts(), nil) }
                 return (await Self.openSafariExtensions(), nil)
             case "icons":
                 // The page names apps only by App Store ID. Which address that means is decided here.
@@ -137,9 +137,31 @@ struct DirectionView: UIViewRepresentable {
                 if let again = answer.again { reply["again"] = again }
                 if let badge = answer.badge { reply["badge"] = badge }
                 return (reply, nil)
+            case "mine":
+                // What the person saw themselves. It is kept apart from every directory's file, and the
+                // page gets the whole list back after each change.
+                if let add = body["add"] as? [String: Any] {
+                    guard let app = (add["appId"] as? NSNumber)?.intValue, app > 0,
+                        let saw = (add["saw"] as? String).flatMap(Sighting.init(rawValue:))
+                    else { return (nil, "not understood") }
+                    let name = add["name"] as? String, developer = add["developer"] as? String, note = add["note"] as? String
+                    _ = await SeenStore.shared.add(appId: app, name: name, developer: developer, saw: saw.rawValue, note: note)
+                } else if let remove = body["remove"] as? String {
+                    await SeenStore.shared.remove(remove)
+                } else if body["list"] == nil {
+                    return (nil, "not understood")
+                }
+                let reply: [String: Any] = ["text": await SeenStore.shared.text()]
+                return (reply, nil)
             default:
                 return (nil, "not understood")
             }
+        }
+
+        /// Opens the Shortcuts app, where the actions are. Answers "shortcuts" or "none".
+        private static func openShortcuts() async -> String {
+            guard let shortcuts = URL(string: "shortcuts://") else { return "none" }
+            return await UIApplication.shared.open(shortcuts) ? "shortcuts" : "none"
         }
 
         /// The extensions this build carries, by bundle identifier, so the page never explains how to

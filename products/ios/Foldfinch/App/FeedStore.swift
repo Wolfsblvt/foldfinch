@@ -3,7 +3,8 @@ import Foundation
 /// The community directories' data files: fetched over HTTPS, and the last good copy of each kept on the device.
 ///
 /// It asks each provider for its documented file, sends nothing about the person or what they look up, and
-/// keeps no cookies. The only other traffic is `IconStore` asking Apple for app icons. Which files exist is not written here: the list is
+/// keeps no cookies. The only other traffic is to Apple: `IconStore` asking for app icons, and `AppSearch` asking
+/// for an app no directory lists. Which files exist is not written here: the list is
 /// generated from the provider registry in `compat-core` and bundled as `feeds.json`.
 ///
 /// The app and its two extensions all compile this file, and each bundles the same list.
@@ -90,6 +91,11 @@ actor FeedStore {
         configuration.timeoutIntervalForRequest = 30
         configuration.timeoutIntervalForResource = 120
         session = URLSession(configuration: configuration)
+    }
+
+    /// The providers whose file this build may fetch, by id.
+    func ids() -> [String] {
+        feeds.keys.sorted()
     }
 
     /// One provider's file.

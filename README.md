@@ -13,7 +13,7 @@ It is free and open source, runs entirely on your device, and has no account, no
 
 ## Where it stands
 
-**There is no app to install yet.** The project started on 9 December 2026. What exists today is the portable core that recognizes App Store listings and reads two community feeds, with tests. An iOS shell app carries a proposed design over the communities' real data. A first Safari extension and a first "Check Duo compatibility" action for the Share Sheet are built with it. The Share Sheet action has run on an iPhone Duo. The Safari extension has not been seen working: on the Duo, App Store links open the App Store app, so Safari has no page to show it on. The product's own interface is not built.
+**There is no app to install yet.** The project started on 9 December 2026. What exists today is the portable core that recognizes App Store listings and reads two community feeds, with tests. An iOS shell app carries a proposed design over the communities' real data. A first Safari extension and a first "Check Duo compatibility" action for the Share Sheet are built with it, and two actions for Siri and Shortcuts that check an app and keep what you see on your own Duo. The Share Sheet action has run on an iPhone Duo; the actions for Siri and Shortcuts have not run on a device yet. The Safari extension has not been seen working: on the Duo, App Store links open the App Store app, so Safari has no page to show it on. The product's own interface is not built.
 
 If you want to follow along or help, [the vision](docs/VISION.md) says where this is going and [the decisions](docs/DECISIONS.md) say what is settled.
 
@@ -23,7 +23,8 @@ If you want to follow along or help, [the vision](docs/VISION.md) says where thi
 | --- | --- |
 | App Store app | "Check Duo compatibility" in the Share Sheet. On an iPhone Duo this is the way in |
 | Safari on iPhone and iPad | A compatibility section on App Store pages, with the evidence behind it, wherever Safari shows the page. An iPhone Duo was seen to open the App Store app instead |
-| The app | Look up any app, keep a shortlist, and find the communities behind the data |
+| Siri, Shortcuts, the Action button | Say an app's name to hear what the sources know. Say what you see, and it is kept on your device as your own, ready to report |
+| The app | Look up any app, keep a shortlist and what you have seen yourself, and find the communities behind the data |
 | Later: Chrome and macOS Safari | The same section on desktop |
 
 ## Reading an answer
@@ -70,7 +71,7 @@ parseAppStoreUrl("https://apps.apple.com/de/app/netflix/id363590051");
 
 ## Privacy
 
-Everything is looked up and stored on your device. The app makes two kinds of request: to the community sources above, to download their public data, and to Apple, for the icons of the apps on screen and for Apple's App Store badge shown beside them. The icon requests go to `itunes.apple.com` and to Apple's image host, `mzstatic.com`, and name apps by their App Store IDs, so Apple sees which apps' icons your device asked for. The badge request goes to `toolbox.marketingtools.apple.com` and names no app. None of them carries an account, cookie or device identifier. The project collects nothing and has nowhere to send it. A full privacy statement will ship with the first release.
+Everything is looked up and stored on your device. The app makes two kinds of request: to the community sources above, to download their public data, and to Apple, for the icons of the apps on screen and for Apple's App Store badge shown beside them. The icon requests go to `itunes.apple.com` and to Apple's image host, `mzstatic.com`, and name apps by their App Store IDs, so Apple sees which apps' icons your device asked for. The badge request goes to `toolbox.marketingtools.apple.com` and names no app. When you ask Siri or Shortcuts about an app by name and the directories on your device do not have exactly one app called that, the name goes to Apple's App Store search at `itunes.apple.com`, with your device's region. None of them carries an account, cookie or device identifier. What you say you saw stays on your device until you copy it or take it to a community yourself. The project collects nothing and has nowhere to send it. A full privacy statement will ship with the first release.
 
 ## Contributing
 

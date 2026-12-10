@@ -1,0 +1,26 @@
+# plain-answer
+
+## Meaning
+
+The answer about an app without a page to draw it on: as one sentence that can be said aloud, and as plain data. It also finds an app from a name, a link or an ID, and defines what a person can say they saw and how that is kept. It exists because the actions for Siri and Shortcuts have no web page, and the app's page and those actions must use the same words and the same list.
+
+Plain JavaScript, no dependencies, and no networking or storage. Like `compat-core`, whoever calls it fetches and keeps.
+
+## What is in it
+
+| File | What it does |
+| --- | --- |
+| `src/index.js` | `openLibrary` reads the providers' files into one library. `findApps` finds apps from a name, an App Store link or an ID, and says whether exactly one is called that. `plainAnswer` gives one app's answer: a word, a sentence, and one line per source |
+| `src/sightings.js` | `SIGHTINGS`, the fixed list of what a person can say they see. `readSeen` and `readSeenList` validate a kept observation. `reportText` writes the report a person can copy |
+
+## Rules it keeps
+
+- **The App Store ID is the match.** A name only finds candidates; `findApps` returns IDs, and says `sure` only when one listed app is called exactly that, in full or as the part before its subtitle.
+- **One line per source.** `plainAnswer` never folds sources into a score. When they differ, the sentence says so and names each.
+- **A person's observation is not a source.** `sightings.js` knows nothing of providers, and nothing here joins an observation into an answer.
+- **The list is fixed and shared.** The page and the native actions offer the same five, word for word; `products/ios/Foldfinch/core/core.test.js` holds the Swift list to this one.
+- **Kept data is untrusted when read back.** `readSeen` drops anything that is not a whole observation with a known choice, and bounds the note.
+
+## Where the words come from
+
+The reading rules and the words for each kind of answer are imported from [`design/direction/`](../../design/direction/README.md), which is still a proposal, the same way `packages/web-section` does. The wording of the five choices and of the spoken sentence is proposed with it.

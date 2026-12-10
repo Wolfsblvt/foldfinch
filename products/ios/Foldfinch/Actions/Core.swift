@@ -1,0 +1,147 @@
+import Foundation
+import JavaScriptCore
+
+/// The core, run natively.
+///
+/// An action started by Siri or Shortcuts has no page to draw. It asks the same code the pages run,
+/// bundled as `core.js` and run here in JavaScriptCore: which app a person meant, and what the sources
+/// say about it in plain words. Swift fetches and keeps the files; the core reads them.
+///
+/// Everything crosses as text. Whatever the core cannot answer is nothing here.
+actor Core {
+    static let shared = Core()
+
+    /// An app as a directory names it.
+    struct Match: Decodable, Sendable {
+        let id: Int
+        let name: String?
+        let developer: String?
+    }
+
+    /// The apps a person may have meant.
+    struct Found: Decodable, Sendable {
+        /// `id` when an App Store link or ID named the app, `name` when a name was looked for.
+        let by: String
+        /// True for an ID, and for a name when exactly one listed app is called that.
+        let sure: Bool
+        let apps: [Match]
+    }
+
+    /// What the sources say about one app, in plain words.
+    struct Answer: Decodable, Sendable {
+        struct Source: Decodable, Sendable {
+            let provider: String
+            let name: String
+            let says: String
+            let meta: String?
+            let tested: Bool
+            let url: String?
+        }
+
+        let id: Int
+        let name: String
+        let developer: String?
+        let kind: String
+        let word: String
+        let spoken: String
+        let sources: [Source]
+        let listed: Int
+        let tested: Bool
+        let disagree: Bool
+        let storeUrl: String
+    }
+
+    /// A copy checked within this long is answered from at once.
+    private static let usableFor: TimeInterval = 3 * 24 * 60 * 60
+    /// Past this it is still answered from, and checked again afterwards for the next time.
+    private static let checkAfter: TimeInterval = 12 * 60 * 60
+
+    private var context: JSContext?
+    /// When each provider's file, as the core holds it, was downloaded.
+    private var held: [String: Date] = [:]
+    private var loaded: Set<String> = []
+
+    /// Hands the core each provider's file as the store holds it now.
+    ///
+    /// An action answers from the copy on the device when that was checked in the last few days, so it
+    /// does not wait on a download. Only an older copy, or none, is fetched first.
+    ///
+    /// - Returns: The providers whose file could not be had or read.
+    func open(_ store: FeedStore) async -> [String] {
+        var unread: [String] = []
+        for id in await store.ids() {
+            var copy = await store.copy(of: id, want: .saved, have: held[id])
+            if !copy.sample {
+                let age = copy.checkedAt.map { Date().timeIntervalSince($0) }
+                if age.map({ $0 > Self.usableFor }) ?? true {
+                    copy = await store.copy(of: id, want: .current, have: held[id])
+                } else if age.map({ $0 > Self.checkAfter }) ?? false {
+                    Task { _ = await store.copy(of: id, want: .current, have: nil) }
+                }
+            }
+            if let text = copy.text, call("load", [id, text]) != nil {
+                held[id] = copy.savedAt
+                loaded.insert(id)
+            }
+            if !loaded.contains(id) { unread.append(id) }
+        }
+        return unread
+    }
+
+    /// The apps a person may have meant by what they said, typed or handed over.
+    func find(_ said: String, limit: Int) -> Found? {
+        decoded(Found.self, call("find", [said, limit]))
+    }
+
+    /// One listed app by its App Store ID.
+    func match(_ id: Int) -> Match? {
+        decoded(Match.self, call("app", [id]))
+    }
+
+    /// What the sources say about one app.
+    ///
+    /// - Parameters:
+    ///   - name: A name for an app no directory lists. Display only.
+    ///   - unread: The providers whose file could not be had just now.
+    func answer(for id: Int, name: String?, developer: String?, unread: [String]) -> Answer? {
+        var known: [String: Any] = ["unread": unread]
+        if let name { known["name"] = name }
+        if let developer { known["developer"] = developer }
+        guard let data = try? JSONSerialization.data(withJSONObject: known), let text = String(data: data, encoding: .utf8) else { return nil }
+        return decoded(Answer.self, call("answer", [id, text]))
+    }
+
+    /// A kept observation as a report to paste into a community's form.
+    func report(_ seen: Seen) -> String? {
+        guard let data = try? JSONEncoder().encode(seen), let text = String(data: data, encoding: .utf8) else { return nil }
+        return decoded(String.self, call("report", [text]))
+    }
+
+    // MARK: The engine
+
+    private func engine() -> JSContext? {
+        if let context { return context }
+        guard let file = Bundle.main.url(forResource: "core", withExtension: "js"),
+            let script = try? String(contentsOf: file, encoding: .utf8),
+            let made = JSContext()
+        else { return nil }
+        made.evaluateScript(script)
+        guard let core = made.objectForKeyedSubscript("core"), core.isObject else { return nil }
+        context = made
+        return made
+    }
+
+    /// Calls one of the core's functions. Each answers with JSON, and with `null` for nothing.
+    private func call(_ name: String, _ arguments: [Any]) -> Data? {
+        guard let core = engine()?.objectForKeyedSubscript("core"),
+            let reply = core.invokeMethod(name, withArguments: arguments), reply.isString,
+            let text = reply.toString(), text != "null"
+        else { return nil }
+        return Data(text.utf8)
+    }
+
+    private func decoded<Value: Decodable>(_ type: Value.Type, _ data: Data?) -> Value? {
+        guard let data else { return nil }
+        return try? JSONDecoder().decode(type, from: data)
+    }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "plain-answer",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The answer in plain words, for places that speak or show text and cannot draw a page, and a person's own observations.",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

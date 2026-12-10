@@ -217,6 +217,7 @@ export function answerBlocks(context) {
    * @param {string | null} [how.defaultSite]         The provider the person reports to by default, where that is kept.
    * @param {((providerId: string) => void) | null} [how.onDefault]  Makes a provider the default, where that is kept.
    * @param {string} [how.note]                       The line under the routes, where copying works differently.
+   * @param {string} [how.copyLabel]                  What the button says, where something other than the link is copied.
    */
   function reportBody(app, focus, how) {
     const routes = reportRoutes(app.observations, PROVIDERS);
@@ -233,7 +234,7 @@ export function answerBlocks(context) {
           h("p", { class: "strong" }, provider.name, isDefault ? h("span", { class: "badge" }, "Your default") : null),
           h("p", { class: "foot" }, intent === "wrong" ? `Fixes to this listing go to ${provider.name}.` : `Opens their form at ${hostOf(route.url)}.`),
           h("div", { class: "route-actions" },
-            h("a", { class: "btn btn-soft", href: route.url, target: "_blank", rel: "noopener noreferrer", onclick: () => how.copyLink(app) }, icon("paste"), "Copy link and open"),
+            h("a", { class: "btn btn-soft", href: route.url, target: "_blank", rel: "noopener noreferrer", onclick: () => how.copyLink(app) }, icon("paste"), how.copyLabel ?? "Copy link and open"),
             route.recordUrl ? ext(route.recordUrl, "Their listing", "btn btn-plain") : null,
             intent === "tried" && !isDefault && how.onDefault ? h("button", { class: "btn btn-plain", onclick: () => how.onDefault?.(provider.id) }, "Make my default") : null)));
       }

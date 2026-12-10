@@ -19,6 +19,7 @@ What lives where in this repository and why it is arranged that way, so a newcom
 | `fixtures/` | Conformance corpus and real provider specimens | Shared by every implementation, in any language, so it sits above any one package |
 | `packages/compat-core/` | Portable core: listing recognition and provider adapters | Reused by every surface |
 | `packages/web-section/` | The answer as a web page draws it: the drawing shared by the prototype and the section on App Store pages, the section itself and what keeps it on a page, and the Share Sheet lookup | Shared by the app's page and every browser target, so it sits beside the core |
+| `packages/plain-answer/` | The answer as a sentence and as plain data, finding an app by a name or a link, and a person's own observation with its fixed list and report text | Shared by the actions for Siri and Shortcuts, which have no page, and by the page that shows a person's observations |
 | `design/direction/` | A proposed, not yet ratified, design direction: a clickable prototype of the app, the Safari section and the Share Sheet lookup, with the proposed words and reading rules | Judged as a whole before native code exists; it reads the fixtures through the core, so it sits beside both rather than inside a product |
 | `products/ios/` | The iOS app. Today a thin shell that shows the design direction full screen over the directories' real data, which it fetches and keeps, a Safari Web Extension that puts the section on App Store pages, and a Share Sheet action that looks up a shared app; no product interface yet | Where the SwiftUI app, the Safari Web Extension and the Share Sheet extension live |
 | `tools/` | Checks a person runs by hand against a live service, such as the lookup check for app names | They make requests, so they sit outside the packages and outside `npm test` |
@@ -31,11 +32,13 @@ What lives where in this repository and why it is arranged that way, so a newcom
 - **The observation shape:** [`packages/compat-core/src/observation.js`](../packages/compat-core/src/observation.js)
 - **The provider registry:** [`packages/compat-core/src/providers/registry.js`](../packages/compat-core/src/providers/registry.js)
 - **One adapter per provider with a feed:** `packages/compat-core/src/providers/<provider>.js`
-- **Tests:** `packages/compat-core/test/`, `packages/web-section/test/`, and `*.test.js` beside the files they test elsewhere
+- **Tests:** `packages/compat-core/test/`, `packages/web-section/test/`, `packages/plain-answer/test/`, and `*.test.js` beside the files they test elsewhere
 - **The section on App Store pages:** [`packages/web-section/README.md`](../packages/web-section/README.md)
 - **The design direction:** [`design/direction/README.md`](../design/direction/README.md), built with `npm run design:build`
 - **The iOS app:** [`products/ios/README.md`](../products/ios/README.md)
 - **The Safari extension:** `products/ios/SafariExtension/`: its manifest and two scripts in `web/`, and the Swift that answers them
+- **The actions for Siri and Shortcuts:** `products/ios/Foldfinch/Actions/`, and the script they run, built from `products/ios/Foldfinch/core/core.js`
+- **A person's own observation:** [`packages/plain-answer/src/sightings.js`](../packages/plain-answer/src/sightings.js)
 
 ## Where planned parts will go
 

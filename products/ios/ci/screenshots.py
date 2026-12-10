@@ -5,7 +5,8 @@ Usage: screenshots.py <Foldfinch.app> <output directory> [duo] [phone] [tablet]
 With no kind named, only the Duo is photographed: booting a simulator for the first time takes minutes.
 
 The pictures are how a build is checked without a device in hand: they show how each screen sits on each
-display. The app opens a named screen when it is launched with `-scene`; see products/ios/README.md.
+display. The app opens a named screen when it is launched with `-scene`, and shows what an action says
+and shows when it is launched with `-action`; see products/ios/README.md.
 Nothing here reaches a network.
 """
 
@@ -30,6 +31,15 @@ SCENES = [
     ("settings", "tab=settings", "light"),
     ("setup", "tab=settings&guide=share", "light"),
     ("setup-safari", "tab=settings&guide=safari", "light"),
+    ("setup-siri", "tab=settings&guide=siri", "light"),
+    ("seen-add", "detail=1&seen=add", "light"),
+    # A scene that starts with "@" is an action: the app shows what Siri or Shortcuts would be answered.
+    ("action-check", "@app=netflix", "light"),
+    ("action-report", "@app=petit&saw=bars&note=Only_when_turned_sideways", "light"),
+    ("action-report-kept", "@app=petit&saw=bars&note=Only_when_turned_sideways&then=1", "light"),
+    ("action-unlisted", "@app=1441312370", "light"),
+    ("action-choose", "@app=do", "light"),
+    ("settings-version", "tab=settings&end=1", "light"),
     ("first-use", "scenario=first", "light"),
     ("safari", f"surface=safari&open=1&app={NOTION}", "light"),
     ("share", f"surface=share&app={NETFLIX}", "light"),
@@ -145,8 +155,8 @@ def photograph_scenes(udid: str, destination: Path, prefix: str, names: tuple | 
             time.sleep(12)
             appearance = wanted
         simctl("terminate", udid, BUNDLE, check=False)
-        # Every launch names a scene. A launch without one would fetch the communities' real files.
-        simctl("launch", udid, BUNDLE, "-scene", scene)
+        # Every launch names a scene or an action. A launch without one would fetch the communities' real files.
+        simctl("launch", udid, BUNDLE, *(("-action", scene[1:]) if scene.startswith("@") else ("-scene", scene)))
         # A photograph taken before the page has drawn shows only the launch colour.
         time.sleep(7)
         target = destination / f"{prefix}-{name}.png"

@@ -15,6 +15,7 @@ on:
     paths:
       - products/ios/**
       - design/direction/**
+      - packages/plain-answer/**
       - packages/compat-core/**
       - packages/web-section/**
       - fixtures/**
@@ -25,6 +26,7 @@ on:
     paths:
       - products/ios/**
       - design/direction/**
+      - packages/plain-answer/**
       - packages/compat-core/**
       - packages/web-section/**
       - fixtures/**
@@ -62,6 +64,7 @@ jobs:
           node products/ios/resources.mjs
           test -s products/ios/Foldfinch/Resources/direction.html
           test -s products/ios/Foldfinch/Resources/feeds.json
+          test -s products/ios/Foldfinch/Resources/core.js
           test -s products/ios/SafariExtension/Resources/manifest.json
           test -s products/ios/SafariExtension/Resources/content.js
           test -s products/ios/ShareExtension/Resources/lookup.html
@@ -81,6 +84,12 @@ jobs:
           xcodebuild build -quiet -project Foldfinch.xcodeproj -scheme Foldfinch -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath build/device \
             CODE_SIGNING_ALLOWED=NO "CURRENT_PROJECT_VERSION=$BUILD_NUMBER" 2>&1 | tee build/device.log
+          # The actions are in the app itself: the core they run, and what the system reads to offer them
+          # to Siri and Shortcuts.
+          app=build/device/Build/Products/Release-iphoneos/Foldfinch.app
+          test -s "$app/core.js"
+          test -d "$app/Metadata.appintents"
+          for action in ReportApp CheckApp; do grep -rq "$action" "$app/Metadata.appintents"; done
           # The Safari extension is in the app, whole, under the identifier it is fixed to.
           extension=build/device/Build/Products/Release-iphoneos/Foldfinch.app/PlugIns/SafariExtension.appex
           for file in manifest.json content.js background.js feeds.json; do test -s "$extension/$file"; done
@@ -132,6 +141,7 @@ jobs:
             echo "| Artifact \`foldfinch-unsigned\` | id \`$ARTIFACT_ID\`, digest \`$ARTIFACT_DIGEST\` |"
             echo "| Embedded | \`PlugIns/SafariExtension.appex\`, \`com.wolfsblvt.foldfinch.SafariExtension\` |"
             echo "| Embedded | \`PlugIns/ShareExtension.appex\`, \`com.wolfsblvt.foldfinch.ShareExtension\`, \`com.apple.ui-services\` |"
+            echo "| Actions for Siri and Shortcuts | \`ReportApp\` and \`CheckApp\`, in the app itself |"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Build for the simulator
         working-directory: products/ios
