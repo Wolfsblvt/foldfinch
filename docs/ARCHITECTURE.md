@@ -33,7 +33,7 @@ It does no networking and no storage. Whoever calls it fetches the feed and keep
 
 The refresh rules it uses are provisional and listed under [Decisions → Open](DECISIONS.md#open).
 
-**The Safari Web Extension is the second caller.** It is built and embedded in the app, and has not been seen working on a device. Seen on an iPhone Duo on 10 December 2026: App Store links open the App Store app, so on an iPhone Safari has no page for it to run on. It serves Safari where the page is shown:
+**The Safari Web Extension is the second caller.** It is built and embedded in the app, and has not been seen working on a device. Seen on an iPhone Duo on 10 December 2026: App Store links open the App Store app, so on an iPhone it does nothing by default: Safari has no page for it to run on. It stays in the build and serves Safari where the page is shown:
 
 ```text
 App Store page ── page script ──▶ background script ──▶ native handler ──▶ FeedStore ──▶ provider feeds
@@ -47,7 +47,7 @@ App Store page ── page script ──▶ background script ──▶ native h
 - The extension asks for `apps.apple.com` and for talking to its own app. It carries no remote code.
 - Where a signed build has the App Group, the app and the extension keep one copy of each provider's file between them. Where it has not, each keeps its own.
 
-**The Share Sheet action is the third caller,** and on an iPhone the one that reaches the store. "Check Duo compatibility" is built and embedded in the app. Seen on an iPhone Duo on 10 December 2026: it is offered, opens, finds the app and draws its answer:
+**The Share Sheet action is the third caller,** and on an iPhone the one that reaches the store. "Check Duo compatibility" is built and embedded in the app. Seen on an iPhone Duo on 10 December 2026: the App Store app's Share Sheet offers it, and it opens, finds the app and draws its answer:
 
 ```text
 what was shared ── the action's page ──▶ its view controller ──▶ FeedStore ──▶ provider feeds

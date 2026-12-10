@@ -507,7 +507,7 @@ export function mount(container, options = {}) {
       h("p", { class: "foot", style: "margin:6px 0 14px" }, "The Duo answer on an app's App Store page, where Safari shows that page."), soon,
       // Seen on a Duo on 10 December 2026: App Store links open the App Store app. Safari has no page there.
       h("div", { class: "note note-soon", role: "note" }, icon("alert"),
-        h("span", {}, "On an iPhone, the Duo included, App Store links open the App Store app, so Safari has no page to put the answer on. Check from the App Store instead.",
+        h("span", {}, "On an iPhone, the Duo included, this does nothing by default. App Store links open the App Store app, so Safari has no page to put the answer on. Check from the App Store instead.",
           h("button", { class: "btn btn-plain", onclick: () => select({ type: "guide", id: "share" }) }, "Show me how"))),
       h("h3", { class: "section-title" }, "On an iPad"),
       h("div", { class: "card" }, h("ol", { class: "steps" },
@@ -583,7 +583,7 @@ export function mount(container, options = {}) {
       inner.append(h("div", { class: "ways" },
         h("div", { class: "way" }, icon("paste"), h("div", {}, h("p", { class: "strong" }, "Paste an App Store link"), h("p", { class: "row-sub" }, "Works for any app, listed here or not."))),
         h("button", { class: "way", onclick: () => select({ type: "guide", id: "share" }) }, icon("share"), h("div", { class: "row-main" }, h("p", { class: "strong" }, "Check from the App Store"), h("p", { class: "row-sub" }, "Share, then Check Duo compatibility."))),
-        h("button", { class: "way", onclick: () => select({ type: "guide", id: "safari" }) }, icon("compass"), h("div", { class: "row-main" }, h("p", { class: "strong" }, "See it on App Store pages"), h("p", { class: "row-sub" }, "In Safari, on an iPad.")))));
+        h("button", { class: "way", onclick: () => select({ type: "guide", id: "safari" }) }, icon("compass"), h("div", { class: "row-main" }, h("p", { class: "strong" }, "See it on App Store pages"), h("p", { class: "row-sub" }, "In Safari, on an iPad. Does nothing on the Duo by default.")))));
     }
     const total = library.listed.length;
     const reading = feeds.filter((provider) => status(provider.id) === "pending");
@@ -743,7 +743,7 @@ export function mount(container, options = {}) {
       h("h3", { class: "section-title" }, "In the App Store and Safari"),
       h("div", { class: "card" },
         row("Share Sheet", built("share") ? "Check an app without leaving the App Store." : later, () => select({ type: "guide", id: "share" }), "guide:share"),
-        row("Safari", built("safari") ? "The Duo answer on App Store pages, on an iPad." : later, () => select({ type: "guide", id: "safari" }), "guide:safari")),
+        row("Safari", built("safari") ? "For App Store pages in Safari, on an iPad. Does nothing on the Duo by default." : later, () => select({ type: "guide", id: "safari" }), "guide:safari")),
       h("h3", { class: "section-title" }, "My default report site"), defaultSiteCard(),
       h("h3", { class: "section-title" }, "Directory data"),
       h("div", { class: "card" }, ...feeds.map((provider) => row(provider.name, currentLine(provider)))),
