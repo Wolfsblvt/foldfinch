@@ -13,7 +13,7 @@ It is free and open source, runs entirely on your device, and has no account, no
 
 ## Where it stands
 
-**There is no app to install yet.** The project started on 9 December 2026. What exists today is the portable core that recognizes App Store listings and reads two community feeds, with tests. The iOS app, the Safari extension and the Share Sheet extension are planned and not built.
+**There is no app to install yet.** The project started on 9 December 2026. What exists today is the portable core that recognizes App Store listings and reads two community feeds, with tests. An iOS shell app carries a proposed design over the communities' real data, and a first Safari extension is built with it and not yet seen on a device. The product's own interface and the Share Sheet extension are not built.
 
 If you want to follow along or help, [the vision](docs/VISION.md) says where this is going and [the decisions](docs/DECISIONS.md) say what is settled.
 

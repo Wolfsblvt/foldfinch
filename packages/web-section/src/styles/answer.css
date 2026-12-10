@@ -1,0 +1,70 @@
+/* ───────────────────────── The answer ───────────────────────── */
+
+.app-head { display: flex; gap: 14px; align-items: center; }
+/* With Apple's badge under the name, the icon keeps to the top of the head, as on a store page. */
+.app-head:has(.store-badge:not([hidden])) { align-items: flex-start; }
+.app-name { font-size: calc(22px * var(--ts)); font-weight: 720; letter-spacing: -0.015em; line-height: 1.12; }
+
+.reading { position: relative; margin-top: 16px; padding: 18px 18px 16px; border-radius: 26px; background: var(--surface); overflow: hidden; }
+.reading::before { content: ""; position: absolute; inset: -40% -20% auto -20%; height: 150%; background: radial-gradient(60% 60% at 30% 30%, currentColor, transparent 70%); opacity: 0.13; pointer-events: none; }
+.reading > * { position: relative; }
+.reading-top { display: flex; gap: 16px; align-items: center; margin-top: 10px; }
+.reading .hero { width: 112px; height: 80px; flex: none; }
+.reading .hero .g-fill, .reading .hero .g-line { transform-box: fill-box; transform-origin: center; animation: grow var(--t-big) var(--ease) both; animation-delay: 80ms; }
+.reading-word { font-size: calc(27px * var(--ts)); font-weight: 760; letter-spacing: -0.02em; line-height: 1.05; }
+.reading-gloss { margin-top: 5px; font-size: calc(14.5px * var(--ts)); color: var(--label); opacity: 0.86; }
+.versus { display: grid; gap: 6px; margin-top: 12px; }
+.versus .side { display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 8px; border-radius: 14px; background: var(--surface-2); font-weight: 640; font-size: calc(14px * var(--ts)); }
+.versus .side .glyph { width: 40px; height: 28px; }
+.standing { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; padding-top: 12px; border-top: 0.5px solid var(--sep); color: var(--label); font-size: calc(14px * var(--ts)); }
+.standing .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--label-2); margin-top: 2px; flex: none; }
+.standing .dot.is-tested { background: var(--label); border-color: var(--label); }
+.standing .foot { display: block; margin-top: 2px; }
+.reading-enter { animation: rise var(--t-mid) var(--ease) both; }
+
+.owners { margin-top: 12px; padding: 16px; border-radius: 26px; background: var(--surface); }
+.owners h3 { font-size: calc(18px * var(--ts)); font-weight: 700; letter-spacing: -0.01em; }
+.owners p { margin-top: 4px; }
+/* Plain blocks in a flex row. As a grid of flex columns, WebKit kept each card at its one-line height after
+   the pane narrowed, and the wrapped line ran out under the button below. */
+.quick { display: flex; align-items: stretch; gap: 8px; margin: 12px 0; }
+.quick a { display: block; flex: 1 1 0; min-width: 0; padding: 10px 12px; border-radius: 16px; background: var(--surface-2); text-decoration: none; min-height: 58px; transition: background var(--t-fast) ease; }
+.quick .cap { display: block; margin-top: 2px; }
+.quick a:active { background: var(--tint-soft); }
+.quick .q-name { font-weight: 650; font-size: calc(14.5px * var(--ts)); color: var(--tint); display: flex; align-items: center; gap: 4px; }
+.quick .q-name svg { width: 13px; height: 13px; }
+
+.src { position: relative; padding: 13px 14px; }
+.src-head { display: flex; align-items: center; gap: 10px; }
+.src-name { font-weight: 650; font-size: calc(15px * var(--ts)); flex: 1; min-width: 0; }
+.src-kind { font-size: calc(11px * var(--ts)); font-weight: 650; letter-spacing: 0.03em; text-transform: uppercase; color: var(--label-3); }
+.src-say { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.src-say .glyph { width: 40px; height: 28px; flex: none; }
+.src-word { font-weight: 680; font-size: calc(16px * var(--ts)); }
+.src-quiet { color: var(--label-2); font-size: calc(14px * var(--ts)); margin-top: 6px; }
+.src-meta { margin-top: 6px; }
+.src-summary { margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--sep); font-size: calc(13.5px * var(--ts)); color: var(--label-2); }
+.src-actions { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; }
+.src .btn-plain { padding-left: 0; }
+.src-enter { animation: rise var(--t-mid) var(--ease) both; }
+
+.disc-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--t-mid) var(--ease); }
+.disc-body > div { overflow: hidden; min-height: 0; }
+.disc[data-open="true"] > .disc-body { grid-template-rows: 1fr; }
+.disc-toggle svg:not(.glyph) { transition: transform var(--t-mid) var(--ease); }
+.disc[data-open="true"] > .disc-toggle svg:not(.glyph) { transform: rotate(90deg); }
+.ev { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; font-size: calc(13.5px * var(--ts)); }
+.ev-kind { font-weight: 620; flex: none; min-width: 108px; }
+.ev a { color: var(--tint); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.ev-date { color: var(--label-3); margin-left: auto; flex: none; }
+
+.shared { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 11px 14px; border-radius: 16px; background: var(--surface); font-size: calc(13.5px * var(--ts)); }
+.shared svg { width: 18px; height: 18px; flex: none; color: var(--label-2); margin-top: 1px; }
+
+.credit { margin: 22px 4px 0; }
+.credit p + p { margin-top: 4px; }
+
+.route { padding: 13px 14px; position: relative; }
+.route + .route::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; height: 0.5px; background: var(--sep); }
+.route-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.badge { display: inline-block; font-size: 11px; font-weight: 680; letter-spacing: 0.03em; text-transform: uppercase; padding: 2px 8px; border-radius: 8px; background: var(--tint-soft); color: var(--tint); margin-left: 6px; vertical-align: 2px; }

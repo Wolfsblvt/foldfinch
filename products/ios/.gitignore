@@ -2,3 +2,5 @@
 build/
 Foldfinch/Info.plist
 Foldfinch/Resources/
+SafariExtension/Info.plist
+SafariExtension/Resources/

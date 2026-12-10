@@ -1,20 +1,28 @@
 // @ts-check
 /**
- * Writes everything the app bundles that is generated, into `Foldfinch/Resources/`:
+ * Writes everything the app and its Safari extension bundle that is generated:
  *
  *   node products/ios/resources.mjs
  *
+ * Into `Foldfinch/Resources/`:
  * - `direction.html`      the interface, built from `design/direction/`
  * - `feeds.json`          which files the app may fetch: every provider in the registry that has a feed
  * - `sample-<id>.json`    one small real file per provider, from `fixtures/`, for launches that name a scene
  *
- * The app keeps no provider list of its own. Adding a feed to the registry in `compat-core` is what adds it here.
+ * Into `SafariExtension/Resources/`:
+ * - `manifest.json`       from `SafariExtension/web/`, with the app's version
+ * - `content.js`          the page script and everything it imports, as one file that loads nothing
+ * - `background.js`       as written
+ * - `feeds.json`          the same list the app gets
+ *
+ * Neither keeps a provider list of its own. Adding a feed to the registry in `compat-core` is what adds it here.
  */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PROVIDERS } from "../../packages/compat-core/src/index.js";
+import { bundleScript, sectionStyles } from "../../design/direction/bundle.mjs";
 import { sampleFiles } from "../../design/direction/specimens.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -32,3 +40,21 @@ for (const { id } of feeds) {
   writeFileSync(resolve(out, `sample-${id}.json`), JSON.stringify(samples[id]) + "\n");
 }
 console.log(`${out}\n${feeds.length} feeds: ${feeds.map((feed) => feed.id).join(", ")}`);
+
+// ── The Safari extension ──
+const web = resolve(here, "SafariExtension/web");
+const extension = resolve(here, "SafariExtension/Resources");
+mkdirSync(extension, { recursive: true });
+
+// Safari wants an extension to carry its app's version. The project file is where that is written.
+const version = /^\s*MARKETING_VERSION:\s*"([\d.]+)"/m.exec(readFileSync(resolve(here, "project.yml"), "utf8"))?.[1];
+if (!version) throw new Error("No MARKETING_VERSION in project.yml.");
+const manifest = { ...JSON.parse(readFileSync(resolve(web, "manifest.json"), "utf8")), version };
+writeFileSync(resolve(extension, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+
+// One function around the whole script, so nothing it declares is left where the page could meet it.
+const page = bundleScript(resolve(web, "content.js"), { SECTION_CSS: sectionStyles() });
+writeFileSync(resolve(extension, "content.js"), `(() => {\n${page}\n})();\n`);
+copyFileSync(resolve(web, "background.js"), resolve(extension, "background.js"));
+writeFileSync(resolve(extension, "feeds.json"), JSON.stringify(feeds, null, 2) + "\n");
+console.log(`${extension}\ncontent.js ${(page.length / 1024).toFixed(0)} KB · version ${version}`);

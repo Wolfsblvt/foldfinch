@@ -6,6 +6,8 @@ import Foundation
 /// keeps no cookies. The only other traffic is `IconStore` asking Apple for app icons. Which files exist is not written here: the list is
 /// generated from the provider registry in `compat-core` and bundled as `feeds.json`.
 ///
+/// The app and the Safari extension both compile this file, and each bundles the same list.
+///
 /// The store does not interpret a file. Reading it into observations is the core's job; here a file only has
 /// to be a JSON object with an `apps` list before it may replace the copy already held.
 actor FeedStore {
@@ -52,6 +54,9 @@ actor FeedStore {
     /// The largest file seen is about 3 MB. Anything far beyond that is not a directory.
     private static let largestFile = 24 * 1024 * 1024
 
+    /// The App Group, as fixed in docs/DECISIONS.md.
+    private static let group = "group.com.wolfsblvt.foldfinch"
+
     private let sample: Bool
     private let feeds: [String: Feed]
     private let folder: URL
@@ -70,7 +75,11 @@ actor FeedStore {
         // A provider's file is only ever fetched over HTTPS.
         feeds = Dictionary(listed.filter { $0.url.scheme == "https" }.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        // With the App Group, the app and its extensions keep one copy of each file between them. A build
+        // signed without it has no shared container; each part then keeps its own copies, which costs a
+        // second download and nothing else.
+        let shared = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Self.group)
+        let support = shared ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         folder = support.appendingPathComponent("Directories", isDirectory: true)
 
         let configuration = URLSessionConfiguration.ephemeral

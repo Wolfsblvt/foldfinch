@@ -1,8 +1,6 @@
 /* Rendered design direction. Sizes are CSS px standing in for points; see README.md. */
 
-*,
-*::before,
-*::after { box-sizing: border-box; }
+/* @use "../../packages/web-section/src/styles/reset.css" */
 
 html, body { margin: 0; height: 100%; }
 
@@ -14,94 +12,7 @@ body {
   color: #f4f4f6;
 }
 
-button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
-a { color: inherit; }
-h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
-ul, ol { list-style: none; }
-
-/* ───────────────────────── Tokens ───────────────────────── */
-
-.app {
-  --ts: 1;
-  --bg: #f2f2f7;
-  --surface: #ffffff;
-  --surface-2: #f6f6fa;
-  --label: #0b0b10;
-  --label-2: rgba(40, 40, 50, 0.74);
-  --label-3: rgba(40, 40, 50, 0.52);
-  --sep: rgba(60, 60, 67, 0.15);
-  --tint: #0a5fd8;
-  --tint-soft: rgba(10, 95, 216, 0.1);
-  --warn: #9a5200;
-  --warn-soft: rgba(184, 110, 0, 0.12);
-  --glass: rgba(255, 255, 255, 0.58);
-  --glass-edge: rgba(255, 255, 255, 0.85);
-  --glass-shadow: 0 8px 28px rgba(20, 20, 40, 0.16), 0 1px 2px rgba(20, 20, 40, 0.1);
-  --k-duo-specific: #5d43dd;
-  --k-fills-display: #087f7a;
-  --k-letterboxed: #a45f00;
-  --k-partial: #97408f;
-  --k-mentioned: #4b5f80;
-  --k-quiet: #6c6c78;
-  --ease: cubic-bezier(0.22, 0.9, 0.24, 1);
-  --t-fast: 150ms;
-  --t-mid: 260ms;
-  --t-big: 380ms;
-  /* The safe areas, set by whatever hosts the app. The app always fills the display; these only say where
-     the system draws over it. */
-  --st: 0px;
-  --sr: 0px;
-  --sb: 0px;
-  --sl: 0px;
-  /* Where the system keeps a column for vertical bars, its width; and how far down its clock reaches. */
-  --rail: 0px;
-  --rail-top: 164px;
-  /* The width the system's clock takes at the trailing end of a tall top band. */
-  --cluster: 132px;
-  --edge-l: calc(18px + var(--sl));
-  --edge-r: calc(18px + var(--sr));
-  color: var(--label);
-  background: var(--bg);
-  font-size: calc(16px * var(--ts));
-  line-height: 1.32;
-  color-scheme: light;
-}
-
-.app[data-theme="dark"] {
-  --bg: #000000;
-  --surface: #1a1a1e;
-  --surface-2: #242429;
-  --label: #f7f7fa;
-  --label-2: rgba(235, 235, 245, 0.72);
-  --label-3: rgba(235, 235, 245, 0.5);
-  --sep: rgba(120, 120, 130, 0.32);
-  --tint: #5ea2ff;
-  --tint-soft: rgba(94, 162, 255, 0.16);
-  --warn: #ffb24d;
-  --warn-soft: rgba(255, 178, 77, 0.16);
-  --glass: rgba(52, 52, 60, 0.56);
-  --glass-edge: rgba(255, 255, 255, 0.2);
-  --glass-shadow: 0 8px 28px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.4);
-  --k-duo-specific: #a596ff;
-  --k-fills-display: #45d0c8;
-  --k-letterboxed: #ffb340;
-  --k-partial: #e58ddc;
-  --k-mentioned: #9db4dc;
-  --k-quiet: #9c9ca8;
-  color-scheme: dark;
-}
-
-.app[data-text="large"] { --ts: 1.3; }
-.app[data-motion="reduced"] { --t-fast: 1ms; --t-mid: 1ms; --t-big: 1ms; }
-@media (prefers-reduced-motion: reduce) { .app { --t-fast: 1ms; --t-mid: 1ms; --t-big: 1ms; } }
-
-.k-duo-specific { color: var(--k-duo-specific); }
-.k-fills-display { color: var(--k-fills-display); }
-.k-letterboxed { color: var(--k-letterboxed); }
-.k-partial { color: var(--k-partial); }
-.k-mentioned { color: var(--k-mentioned); }
-.k-listed, .k-nothing, .k-unrecognized { color: var(--k-quiet); }
-.k-disagree { color: var(--label); }
+/* @use "../../packages/web-section/src/styles/tokens.css" */
 
 /* ───────────────────────── App frame ───────────────────────── */
 
@@ -112,9 +23,6 @@ ul, ol { list-style: none; }
   overflow: hidden;
   isolation: isolate;
 }
-
-.app a { text-decoration: none; }
-.app :focus-visible { outline: 2.5px solid var(--tint); outline-offset: 2px; border-radius: 10px; }
 
 .panes { position: absolute; inset: 0; }
 
@@ -235,162 +143,9 @@ ul, ol { list-style: none; }
 .app[data-bars="horizontal"][data-layout="regular"] .tabbar { right: 50%; }
 .app[data-bars="horizontal"] .tab { width: 78px; height: 50px; }
 
-/* ───────────────────────── Type and common pieces ───────────────────────── */
+/* @use "../../packages/web-section/src/styles/pieces.css" */
 
-.large-title { font-size: calc(31px * var(--ts)); font-weight: 760; letter-spacing: -0.02em; line-height: 1.08; }
-.eyebrow { font-size: calc(12px * var(--ts)); font-weight: 680; letter-spacing: 0.06em; text-transform: uppercase; color: var(--label-3); }
-.section-title { font-size: calc(13px * var(--ts)); font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; color: var(--label-3); margin: 26px 4px 8px; }
-.foot { font-size: calc(13px * var(--ts)); color: var(--label-2); }
-.cap { font-size: calc(12px * var(--ts)); color: var(--label-3); }
-.strong { font-weight: 640; }
-
-.card { background: var(--surface); border-radius: 20px; overflow: hidden; }
-.card + .card { margin-top: 12px; }
-.row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 52px; position: relative; width: 100%; }
-.row + .row::before, .src + .src::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; height: 0.5px; background: var(--sep); }
-.row-main { flex: 1; min-width: 0; }
-.row-title { font-size: calc(16px * var(--ts)); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row-sub { font-size: calc(13px * var(--ts)); color: var(--label-2); }
-button.row { transition: background var(--t-fast) ease; }
-/* A row is marked as chosen only where what it opened is on show beside it. */
-button.row:active, .app[data-layout="regular"] .row.is-selected { background: var(--tint-soft); }
-.chev { color: var(--label-3); flex: none; }
-.chev svg { width: 16px; height: 16px; display: block; }
-
-.mono { flex: none; width: 44px; height: 44px; border-radius: 11px; display: grid; place-items: center; font-weight: 720; font-size: 18px; color: #fff; letter-spacing: -0.01em; }
-.mono.lg { width: 60px; height: 60px; border-radius: 15px; font-size: 24px; }
-/* An app's own icon lies over its letter. The hairline keeps a pale icon apart from a pale page. */
-.mono[data-icon] { position: relative; overflow: hidden; }
-.mono img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; background: var(--surface); }
-.mono.has-icon::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 0.5px var(--sep); pointer-events: none; }
-.mono.is-arriving img { animation: fade var(--t-mid) ease-out; }
-/* Apple's badge, at the size and with the clear space its guidelines ask for. */
-.store-badge { display: block; width: max-content; margin: 10px 0 0; padding: 0; border-radius: 7px; line-height: 0; }
-.store-badge[hidden] { display: none; }
-.store-badge img { display: block; height: 40px; width: auto; }
-.store-badge.is-arriving { animation: fade var(--t-mid) ease-out; }
-
-.chip { display: flex; align-items: center; gap: 6px; font-size: calc(13px * var(--ts)); font-weight: 620; }
-.chip .glyph { width: 30px; height: 22px; flex: none; }
-.chip-text { min-width: 0; }
-.chip-skel { width: 30px; height: 22px; flex: none; border-radius: 6px; }
-.chip-sub { font-weight: 450; color: var(--label-2); margin-left: 6px; }
-
-.glyph { display: block; overflow: visible; }
-.glyph .g-frame { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: 0.55; }
-.glyph .g-hinge { stroke: currentColor; stroke-width: 1; opacity: 0.28; stroke-dasharray: 1.5 2.5; }
-.glyph .g-fill { fill: currentColor; fill-opacity: 0.16; stroke: currentColor; stroke-width: 1.5; }
-.glyph.is-tested .g-fill { fill-opacity: 1; }
-.glyph .g-fill.g-open { fill-opacity: 0; }
-.glyph .g-line { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.glyph .g-faint { opacity: 0.4; }
-.glyph .g-dash { stroke-dasharray: 3 3; }
-.glyph text { fill: currentColor; font-weight: 700; font-size: 15px; text-anchor: middle; }
-
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 18px; border-radius: 23px; font-weight: 640; font-size: calc(16px * var(--ts)); transition: transform var(--t-fast) ease, background var(--t-fast) ease; }
-.btn:active { transform: scale(0.97); }
-.btn svg { width: 18px; height: 18px; flex: none; }
-.btn-primary { background: var(--tint); color: #fff; }
-.app[data-theme="dark"] .btn-primary { color: #04142e; }
-.btn-soft { background: var(--tint-soft); color: var(--tint); }
-.btn-plain { color: var(--tint); min-height: 36px; padding: 6px 4px; font-weight: 600; font-size: calc(14px * var(--ts)); }
-.btn-wide { width: 100%; }
-.link { color: var(--tint); font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
-.link svg { width: 14px; height: 14px; }
-
-.note { display: flex; gap: 10px; align-items: flex-start; padding: 11px 14px; border-radius: 16px; background: var(--warn-soft); color: var(--warn); font-size: calc(13.5px * var(--ts)); font-weight: 560; margin-bottom: 12px; }
-.note svg { width: 18px; height: 18px; flex: none; margin-top: 1px; }
-.note .btn-plain { color: inherit; text-decoration: underline; min-height: 0; padding: 0; margin-left: 6px; }
-
-.field { display: flex; align-items: center; gap: 8px; height: 46px; border-radius: 23px; padding: 0 14px; background: var(--surface); color: var(--label-3); margin: 14px 0 6px; }
-.field svg { width: 18px; height: 18px; flex: none; }
-.field input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; color: var(--label); -webkit-appearance: none; appearance: none; }
-.field input::-webkit-search-cancel-button, .field input::-webkit-search-decoration { -webkit-appearance: none; display: none; }
-/* The field shows the focus, once. Without this the input inside it would draw a second ring of its own. */
-.app .field input:focus-visible { outline: 0; }
-.field:focus-within { box-shadow: 0 0 0 2px var(--tint); }
-.field-clear { position: relative; flex: none; width: 22px; height: 22px; margin-right: -3px; border-radius: 50%; background: var(--label-3); color: var(--surface); display: grid; place-items: center; }
-.field-clear[hidden] { display: none; }
-.field-clear svg { width: 11px; height: 11px; stroke-width: 3.2; }
-/* A finger needs more than 22 points to hit. */
-.field-clear::after { content: ""; position: absolute; inset: -12px; }
-
-.skel { border-radius: 8px; background: linear-gradient(90deg, var(--sep), transparent 50%, var(--sep)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; color: transparent !important; user-select: none; }
-.app[data-motion="reduced"] .skel { animation: none; }
-.spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--sep); border-top-color: var(--label-2); animation: spin 0.8s linear infinite; flex: none; }
-
-@keyframes shimmer { to { background-position: -200% 0; } }
-@keyframes spin { to { transform: rotate(360deg); } }
-@keyframes pop { 0% { transform: scale(0.7); } 60% { transform: scale(1.16); } 100% { transform: scale(1); } }
-@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@keyframes grow { from { opacity: 0; transform: scaleX(0.3); } to { opacity: 1; transform: none; } }
-@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
-
-/* ───────────────────────── The answer ───────────────────────── */
-
-.app-head { display: flex; gap: 14px; align-items: center; }
-/* With Apple's badge under the name, the icon keeps to the top of the head, as on a store page. */
-.app-head:has(.store-badge:not([hidden])) { align-items: flex-start; }
-.app-name { font-size: calc(22px * var(--ts)); font-weight: 720; letter-spacing: -0.015em; line-height: 1.12; }
-
-.reading { position: relative; margin-top: 16px; padding: 18px 18px 16px; border-radius: 26px; background: var(--surface); overflow: hidden; }
-.reading::before { content: ""; position: absolute; inset: -40% -20% auto -20%; height: 150%; background: radial-gradient(60% 60% at 30% 30%, currentColor, transparent 70%); opacity: 0.13; pointer-events: none; }
-.reading > * { position: relative; }
-.reading-top { display: flex; gap: 16px; align-items: center; margin-top: 10px; }
-.reading .hero { width: 112px; height: 80px; flex: none; }
-.reading .hero .g-fill, .reading .hero .g-line { transform-box: fill-box; transform-origin: center; animation: grow var(--t-big) var(--ease) both; animation-delay: 80ms; }
-.reading-word { font-size: calc(27px * var(--ts)); font-weight: 760; letter-spacing: -0.02em; line-height: 1.05; }
-.reading-gloss { margin-top: 5px; font-size: calc(14.5px * var(--ts)); color: var(--label); opacity: 0.86; }
-.versus { display: grid; gap: 6px; margin-top: 12px; }
-.versus .side { display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 8px; border-radius: 14px; background: var(--surface-2); font-weight: 640; font-size: calc(14px * var(--ts)); }
-.versus .side .glyph { width: 40px; height: 28px; }
-.standing { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; padding-top: 12px; border-top: 0.5px solid var(--sep); color: var(--label); font-size: calc(14px * var(--ts)); }
-.standing .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--label-2); margin-top: 2px; flex: none; }
-.standing .dot.is-tested { background: var(--label); border-color: var(--label); }
-.standing .foot { display: block; margin-top: 2px; }
-.reading-enter { animation: rise var(--t-mid) var(--ease) both; }
-
-.owners { margin-top: 12px; padding: 16px; border-radius: 26px; background: var(--surface); }
-.owners h3 { font-size: calc(18px * var(--ts)); font-weight: 700; letter-spacing: -0.01em; }
-.owners p { margin-top: 4px; }
-/* Plain blocks in a flex row. As a grid of flex columns, WebKit kept each card at its one-line height after
-   the pane narrowed, and the wrapped line ran out under the button below. */
-.quick { display: flex; align-items: stretch; gap: 8px; margin: 12px 0; }
-.quick a { display: block; flex: 1 1 0; min-width: 0; padding: 10px 12px; border-radius: 16px; background: var(--surface-2); text-decoration: none; min-height: 58px; transition: background var(--t-fast) ease; }
-.quick .cap { display: block; margin-top: 2px; }
-.quick a:active { background: var(--tint-soft); }
-.quick .q-name { font-weight: 650; font-size: calc(14.5px * var(--ts)); color: var(--tint); display: flex; align-items: center; gap: 4px; }
-.quick .q-name svg { width: 13px; height: 13px; }
-
-.src { position: relative; padding: 13px 14px; }
-.src-head { display: flex; align-items: center; gap: 10px; }
-.src-name { font-weight: 650; font-size: calc(15px * var(--ts)); flex: 1; min-width: 0; }
-.src-kind { font-size: calc(11px * var(--ts)); font-weight: 650; letter-spacing: 0.03em; text-transform: uppercase; color: var(--label-3); }
-.src-say { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
-.src-say .glyph { width: 40px; height: 28px; flex: none; }
-.src-word { font-weight: 680; font-size: calc(16px * var(--ts)); }
-.src-quiet { color: var(--label-2); font-size: calc(14px * var(--ts)); margin-top: 6px; }
-.src-meta { margin-top: 6px; }
-.src-summary { margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--sep); font-size: calc(13.5px * var(--ts)); color: var(--label-2); }
-.src-actions { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; }
-.src .btn-plain { padding-left: 0; }
-.src-enter { animation: rise var(--t-mid) var(--ease) both; }
-
-.disc-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--t-mid) var(--ease); }
-.disc-body > div { overflow: hidden; min-height: 0; }
-.disc[data-open="true"] > .disc-body { grid-template-rows: 1fr; }
-.disc-toggle svg:not(.glyph) { transition: transform var(--t-mid) var(--ease); }
-.disc[data-open="true"] > .disc-toggle svg:not(.glyph) { transform: rotate(90deg); }
-.ev { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; font-size: calc(13.5px * var(--ts)); }
-.ev-kind { font-weight: 620; flex: none; min-width: 108px; }
-.ev a { color: var(--tint); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.ev-date { color: var(--label-3); margin-left: auto; flex: none; }
-
-.shared { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 11px 14px; border-radius: 16px; background: var(--surface); font-size: calc(13.5px * var(--ts)); }
-.shared svg { width: 18px; height: 18px; flex: none; color: var(--label-2); margin-top: 1px; }
-
-.credit { margin: 22px 4px 0; }
-.credit p + p { margin-top: 4px; }
+/* @use "../../packages/web-section/src/styles/answer.css" */
 
 .legend .row { align-items: flex-start; }
 .legend .glyph { width: 46px; height: 33px; flex: none; margin-top: 2px; }
@@ -451,10 +206,6 @@ button.row:active, .app[data-layout="regular"] .row.is-selected { background: va
 .sheet-head { display: flex; align-items: flex-start; gap: 10px; }
 .sheet-title { font-size: calc(20px * var(--ts)); font-weight: 720; letter-spacing: -0.01em; flex: 1; }
 .sheet .card { background: var(--surface); }
-.route { padding: 13px 14px; position: relative; }
-.route + .route::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; height: 0.5px; background: var(--sep); }
-.route-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-.badge { display: inline-block; font-size: 11px; font-weight: 680; letter-spacing: 0.03em; text-transform: uppercase; padding: 2px 8px; border-radius: 8px; background: var(--tint-soft); color: var(--tint); margin-left: 6px; vertical-align: 2px; }
 
 .toast { position: absolute; left: 50%; bottom: calc(var(--sb) + 84px); z-index: 20; transform: translate(-50%, 20px); opacity: 0; padding: 10px 18px; border-radius: 22px; font-weight: 620; font-size: 14px; transition: transform var(--t-mid) var(--ease), opacity var(--t-mid) ease; pointer-events: none; white-space: nowrap; }
 .toast.is-on { transform: translate(-50%, 0); opacity: 1; }
@@ -478,18 +229,7 @@ button.row:active, .app[data-layout="regular"] .row.is-selected { background: va
 .app[data-rail="left"] .host-rail { left: calc((var(--rail) - 42px) / 2); }
 .host-rail .tool { opacity: 0.75; }
 
-.sec { margin: 18px 0; border-radius: 22px; background: var(--bg); border: 0.5px solid var(--sep); overflow: hidden; }
-.sec-bar { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 12px 12px 14px; }
-.sec-bar .glyph { width: 46px; height: 33px; flex: none; }
-.sec-main { flex: 1; min-width: 0; }
-.sec-word { font-weight: 720; font-size: calc(17px * var(--ts)); letter-spacing: -0.01em; }
-.sec-body { padding: 0 14px 14px; }
-.sec-foot { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 0.5px solid var(--sep); }
-.sec-foot .cap { flex: 1; }
-.sec .owners, .sec .card { background: var(--surface); }
-.sec-hidden { display: flex; align-items: center; gap: 10px; margin: 18px 0; padding: 8px 14px; border-radius: 16px; border: 0.5px dashed var(--sep); }
-.sec-hidden .cap { flex: 1; }
-.mark { width: 18px; height: 18px; flex: none; color: var(--label-2); }
+/* The section itself draws in its own shadow root, from packages/web-section. */
 
 .share-sheet { z-index: 7; position: absolute; left: calc(8px + var(--sl)); right: calc(8px + var(--sr)); bottom: max(8px, var(--sb)); top: calc(var(--st) + 34px); border-radius: 30px; overflow: hidden; animation: rise var(--t-big) var(--ease) both; }
 .app[data-layout="regular"] .share-sheet { left: 22%; right: 22%; top: 28px; bottom: 28px; }

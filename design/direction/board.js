@@ -3,7 +3,8 @@
  * What surrounds the prototype: on a wide screen, a board with a device that folds and a wall of
  * states; on a phone or a Duo, the prototype alone, filling the window and following its real shape.
  */
-import { EXAMPLES, glyph, mount, useDirectories } from "./app.js";
+import { glyph } from "../../packages/web-section/src/draw.js";
+import { EXAMPLES, mount, useDirectories } from "./app.js";
 import { followDirectories, hostPort } from "./live.js";
 import { PRESENTATION_WORDS } from "./reading.js";
 

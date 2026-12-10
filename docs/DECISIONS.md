@@ -8,6 +8,17 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 
 ## Decided
 
+### The Safari section asks the app's own code, one app at a time
+
+- **Date:** 2026-12-10 · **By:** Mira, building the extension the Lead placed
+- **Decision:** on an App Store page the extension's page script does no fetching. It reads the numeric App Store ID from the page's address and asks the extension's background script, which asks the extension's native code, for each provider's records about that one app. The native code is the same `FeedStore` the app uses.
+- **Why one app at a time:** a provider's file is about 3 MB. Handing the whole file to every App Store page would be slow and would spend a phone's memory on a page that shows one app. The native code keeps the file as the provider sent it and leaves out the records that name other apps; the core's adapters in the page script still do the matching and the reading.
+- **Why not fetch from the page:** a page script's requests run under the page's own rules, Apple's in this case, and would need permission for the providers' sites. The extension asks for `apps.apple.com` and nothing else.
+- **What the page gives away:** nothing. The question that leaves the page is a provider's id and an App Store ID, and it goes no further than the device. The providers see the same request for their whole file that the app makes.
+- **The section draws in a closed shadow root,** so Apple's styles do not reach it and its own do not leak. Provider text is set as text. It loads no font, image or script.
+- **No entitlements file is committed.** The build is unsigned, and what a signed build may do is settled where it is signed. The code asks for the App Group's container and, where a build has none, each part keeps its own copies: a second download, and nothing else is lost.
+- **Not seen on any device when this was written:** the section inside Apple's real page, the message path from page to native code, and whether Apple's page keeps a block it did not draw.
+
 ### App icons come from Apple's documented lookup, shown as decoration
 
 - **Date:** 2026-12-09 · **By:** Wolf
@@ -114,6 +125,8 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 
 ## Open
 
+- **Whether Safari on an iPhone Duo is ever shown an App Store page.** Measured on 2026-12-10 from a desktop: asked as an iPhone or as an iPad's mobile Safari, `apps.apple.com` answers an app's address with a redirect into the App Store app, and no page. Asked as a Mac, which is what an iPad's Safari says by default and what "Request Desktop Website" says, it answers with the page. What the Duo's Safari says, folded and unfolded, is not known. If the Duo is redirected, the Safari section is reachable only through the desktop site, and the Share Sheet is the route that works from the App Store app.
+- **Where the reading rules and the words live.** `packages/web-section` imports them from `design/direction/`, which is still a proposal. Once the direction is accepted they belong in a package; until then a shared package leans on a proposal folder.
 - **Store presentation.** Recommended and not yet ratified: app name "Foldfinch", subtitle "Compatibility for iPhone Duo". Wolf wants "compatibility" and "for iPhone Duo" prominent in the title and presentation.
 - **Identity.** A stylized folded finch in yellow-gold is the direction Wolf likes. No mark is designed or approved.
 - **Domain.** Not acquired. Buying one is Wolf's decision.

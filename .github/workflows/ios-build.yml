@@ -16,6 +16,7 @@ on:
       - products/ios/**
       - design/direction/**
       - packages/compat-core/**
+      - packages/web-section/**
       - fixtures/**
       - package.json
       - .github/workflows/ios-build.yml
@@ -25,6 +26,7 @@ on:
       - products/ios/**
       - design/direction/**
       - packages/compat-core/**
+      - packages/web-section/**
       - fixtures/**
       - package.json
       - .github/workflows/ios-build.yml
@@ -55,11 +57,13 @@ jobs:
           node-version: 22
       - name: Run the tests
         run: npm test
-      - name: Build what the app bundles
+      - name: Build what the app and its Safari extension bundle
         run: |
           node products/ios/resources.mjs
           test -s products/ios/Foldfinch/Resources/direction.html
           test -s products/ios/Foldfinch/Resources/feeds.json
+          test -s products/ios/SafariExtension/Resources/manifest.json
+          test -s products/ios/SafariExtension/Resources/content.js
       - name: Install digest-pinned XcodeGen
         run: bash products/ios/ci/tools.sh
       - name: Generate the Xcode project
@@ -76,6 +80,12 @@ jobs:
           xcodebuild build -quiet -project Foldfinch.xcodeproj -scheme Foldfinch -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath build/device \
             CODE_SIGNING_ALLOWED=NO "CURRENT_PROJECT_VERSION=$BUILD_NUMBER" 2>&1 | tee build/device.log
+          # The Safari extension is in the app, whole, under the identifier it is fixed to.
+          extension=build/device/Build/Products/Release-iphoneos/Foldfinch.app/PlugIns/SafariExtension.appex
+          for file in manifest.json content.js background.js feeds.json; do test -s "$extension/$file"; done
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$extension/Info.plist")" = com.wolfsblvt.foldfinch.SafariExtension
+          test "$(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$extension/Info.plist")" = com.apple.Safari.web-extension
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$extension/Info.plist")" = "$BUILD_NUMBER"
           mkdir -p build/ipa/Payload
           cp -R build/device/Build/Products/Release-iphoneos/Foldfinch.app build/ipa/Payload/
           (cd build/ipa && zip --quiet --recurse-paths -X ../Foldfinch-unsigned.ipa Payload)
@@ -107,6 +117,7 @@ jobs:
             echo "| Commit | \`$COMMIT\` |"
             echo "| \`Foldfinch-unsigned.ipa\` SHA-256 | \`$IPA_SHA256\` |"
             echo "| Artifact \`foldfinch-unsigned\` | id \`$ARTIFACT_ID\`, digest \`$ARTIFACT_DIGEST\` |"
+            echo "| Embedded | \`PlugIns/SafariExtension.appex\`, \`com.wolfsblvt.foldfinch.SafariExtension\` |"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Build for the simulator
         working-directory: products/ios
