@@ -36,6 +36,7 @@ SCENES = [
     # A scene that starts with "@" is an action: the app shows what Siri or Shortcuts would be answered.
     ("action-check", "@app=netflix", "light"),
     ("action-report", "@app=petit&saw=bars&note=Only_when_turned_sideways", "light"),
+    ("action-report-kept", "@app=petit&saw=bars&note=Only_when_turned_sideways&then=1", "light"),
     ("action-unlisted", "@app=1441312370", "light"),
     ("first-use", "scenario=first", "light"),
     ("safari", f"surface=safari&open=1&app={NOTION}", "light"),

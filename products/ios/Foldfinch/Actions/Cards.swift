@@ -64,29 +64,35 @@ struct ActionPreview: View {
         var kept: Seen?
         var saw: Sighting?
         var report: String?
+        /// Only what follows the question: one screen does not hold a whole report.
+        var later = false
     }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 if let shown {
-                    part("Heard") { Text("“\(shown.said)”").font(.title3) }
-                    part(shown.apps.count > 1 ? "Found \(shown.apps.count), and asks which" : "Found") {
-                        if shown.apps.isEmpty { Text("No app by that name.") }
-                        ForEach(shown.apps, id: \.id) { app in
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(app.name).font(.body.weight(.semibold))
-                                Text("\(app.developer ?? "No developer on record") · App Store ID \(String(app.id))")
-                                    .font(.caption).foregroundStyle(.secondary)
+                    if !shown.later {
+                        part("Heard") { Text("“\(shown.said)”").font(.title3) }
+                        part(shown.apps.count > 1 ? "Found \(shown.apps.count), and asks which" : "Found") {
+                            if shown.apps.isEmpty { Text("No app by that name.") }
+                            ForEach(shown.apps, id: \.id) { app in
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(app.name).font(.body.weight(.semibold))
+                                    Text([app.developer, "App Store ID \(String(app.id))"].compactMap { $0 }.joined(separator: " · "))
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
                             }
                         }
+                        if let confirm = shown.confirm { part("Asks first") { Text(confirm) } }
                     }
-                    if let confirm = shown.confirm { part("Asks first") { Text(confirm) } }
                     if let answer = shown.answer {
-                        part("Says") { Text(shown.saw == nil && shown.kept == nil ? answer.spoken : Said.question(answer)) }
-                        part("Shows") { AnswerCard(answer: answer).background(.quaternary, in: .rect(cornerRadius: 14)) }
+                        if !shown.later {
+                            part("Says") { Text(shown.saw == nil && shown.kept == nil ? answer.spoken : Said.question(answer)) }
+                            part("Shows") { AnswerCard(answer: answer).background(.quaternary, in: .rect(cornerRadius: 14)) }
+                        }
                         if shown.saw != nil {
-                            part("Then offers") {
+                            part(shown.later ? "After the question, offers" : "Then offers") {
                                 ForEach(Sighting.allCases, id: \.rawValue) { sighting in
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(sighting.word).font(.body.weight(shown.saw == sighting ? .bold : .regular))
@@ -123,6 +129,7 @@ struct ActionPreview: View {
     }
 
     /// Runs what the action runs. `asked` is `app=<name or App Store ID>` and, for a report, `&saw=<id>`.
+    /// `&then=1` shows only what follows the question.
     private static func run(_ asked: String) async -> Shown {
         var parts: [String: String] = [:]
         for pair in asked.split(separator: "&") {
@@ -130,6 +137,7 @@ struct ActionPreview: View {
             if sides.count == 2 { parts[String(sides[0])] = String(sides[1]) }
         }
         var shown = Shown(said: (parts["app"] ?? "").replacingOccurrences(of: "_", with: " "))
+        shown.later = parts["then"] == "1"
         shown.apps = await AppLookup.shared.apps(saidAs: shown.said)
         guard shown.apps.count == 1, let app = shown.apps.first else { return shown }
         if await AppLookup.shared.takeUnsure(app.id) { shown.confirm = Said.confirm(app) }
