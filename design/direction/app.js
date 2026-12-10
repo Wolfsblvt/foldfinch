@@ -191,6 +191,7 @@ export function mount(container, options = {}) {
   /** @type {IntersectionObserver | null} */ let listWatch = null;
   /** Redraws Look Up below its search field, when Look Up is what the list shows. */
   /** @type {(() => void) | null} */ let redrawLookup = null;
+  /** Fills the open "Which app?" sheet again: the directories can arrive after it was opened. @type {(() => void) | null} */ let refillPick = null;
 
   const root = h("div", { class: "app" });
   const listPane = h("div", { class: "pane pane-list" });
@@ -562,6 +563,7 @@ export function mount(container, options = {}) {
         h("button", { class: "tool", style: "background:var(--surface-2)", "aria-label": "Close", onclick: closeSheet }, icon("close"))),
       h("label", { class: "field", style: "margin-top:12px" }, icon("search"), input), results);
     showSheet(sheet, { seenPick: true });
+    refillPick = fill;
     fill();
     if (!typed && !st.hold) setTimeout(() => input.focus(), 350);
   }
@@ -1141,6 +1143,7 @@ export function mount(container, options = {}) {
   function closeSheet() {
     sheetLayer.classList.remove("is-open");
     st.sheet = null;
+    refillPick = null;
   }
   /**
    * A sheet follows a finger dragging it down, and closes when let go far enough or flicked. Dragging
@@ -1287,6 +1290,7 @@ export function mount(container, options = {}) {
   }
   /** A directory arrived or changed. Look Up keeps its search field and its place; everything else is cheap to redraw. */
   function onData() {
+    if (st.sheet?.seenPick) refillPick?.();
     if (st.surface !== "app" || st.tab !== "lookup" || !redrawLookup) return render();
     redrawLookup();
     renderDetail();
