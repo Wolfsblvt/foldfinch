@@ -2,7 +2,7 @@
 
 ## Meaning
 
-The Foldfinch app for iPhone and iPad, its Safari Web Extension, and the place its Share Sheet extension will live. **Today the app is a thin shell, not the product:** it shows the proposed [design direction](../../design/direction/README.md) full screen, so that direction can be judged on a real iPhone Duo with real safe areas and a real fold, and so the build and delivery path is proven before the interface is written natively. Carrying the direction does not make it accepted.
+The Foldfinch app for iPhone and iPad, its Safari Web Extension and its Share Sheet action. **Today the app is a thin shell, not the product:** it shows the proposed [design direction](../../design/direction/README.md) full screen, so that direction can be judged on a real iPhone Duo with real safe areas and a real fold, and so the build and delivery path is proven before the interface is written natively. Carrying the direction does not make it accepted.
 
 ## What the shell does
 
@@ -11,7 +11,7 @@ The Foldfinch app for iPhone and iPad, its Safari Web Extension, and the place i
 - **Shows app icons.** Icons come from [Apple's lookup](../../docs/providers.md#apples-lookup-for-app-icons) by App Store ID, up to twenty apps per request and no faster than Apple's stated pace, so a screen of rows fills from one request and then stays: each icon is kept on the device for 30 days. Several apps in one request is [not a form Apple documents](../../docs/providers.md#the-list-form-used-and-not-documented-for-id); it is used by the owner's decision. Apple sees which App Store IDs were asked for, and nothing else. An icon appears in a row, and in an answer beside Apple's "Download on the App Store" badge, which opens the app's store page. An app without an icon keeps its lettered tile. **The badge is not in this repository.** The app fetches it from [the address Apple's own embed uses](../../docs/providers.md#apples-badge) and keeps it as long as Apple's answer allows; while it holds no badge it shows no icons and asks for none.
 - The page itself cannot reach the network. It asks the app for a directory's file by provider id, and for icons by App Store ID; the addresses come from the registry in `compat-core`, written into the bundle at build time, and from `IconStore`.
 - Keeps the shortlist and the default report site on the device.
-- Tells the page which extensions this build carries, and opens Safari's extension settings when the setup screen asks. The Share Sheet extension does not exist yet, so its setup screen says so.
+- Tells the page which extensions this build carries, and opens Safari's extension settings when the setup screen asks. A build without one of them says so on that extension's setup screen.
 - Opens a web link in the browser. Nothing else can leave the page.
 - **Settings → Prototype controls** opens the prototype's own controls: surface, app, situation, appearance, text size. On the stand-in Safari and Share Sheet pages, which have no Settings, a round button in the lower corner opens them.
 - Launched with `-scene`, it opens one screen directly, for example `-scene "tab=settings&theme=dark"`. The keys are listed in the [design direction](../../design/direction/README.md). This is how one build is photographed on many screens. **A launch that names a scene reads the bundled sample and contacts no one**, so photographs are repeatable and cost the communities nothing.
@@ -27,12 +27,23 @@ Embedded in the app as `PlugIns/SafariExtension.appex`. Once it is turned on in 
 - **Apple sends most iPhones past the page.** Asked as an iPhone, `apps.apple.com` redirects an app's address into the App Store app, and Safari shows no page for the section to sit on. Asked as a Mac, which is what "Request Desktop Website" does, it shows the page. What the Duo's Safari is sent has not been seen. The app's setup screen says this plainly.
 - **Not seen on a device:** all of it. The section has been looked at in a desktop browser on Apple's real page markup with a stand-in for the native side; the message path, the real page and the real fold have not.
 
+## The Share Sheet action
+
+Embedded in the app as `PlugIns/ShareExtension.appex`. In the App Store app, Share and then **Check Duo compatibility** opens the lookup for that app over the store: the answer, what each source says, and links to the communities. There is nothing to turn on.
+
+- **It is an action, offered for a link or for text,** and not for files. The system cannot be told to offer it for App Store links only, so it also appears when something else is shared; then the lookup says there is nothing to check and names the site the link goes to.
+- **It reads which app from what was shared,** by the numeric App Store ID in a link. A name is never matched. An app no directory lists still gets an answer; its name is read out of the shared link and is only shown.
+- **Its screen is one bundled page** drawn from [`packages/web-section`](../../packages/web-section/README.md), the same lookup the design direction shows. The page's own policy allows it no network and no code or image from anywhere. It asks `LookupViewController` for each directory's records about that one app, which come from the same `FeedStore` and the same cut as the Safari extension's.
+- **A link may not open.** An extension in the Share Sheet is not promised that. A tapped link asks the system to open it; when the system refuses, the link is copied and the lookup says so.
+- **No reporting and no saving from the sheet.** A report ends on a community's own site, which the sheet may not be able to open. The shortlist is kept by the app where an extension cannot reach until a signed build has the App Group. The lookup says to look the app up in Foldfinch to report.
+- **It works when the app is not running,** and without the App Group, keeping its own copy of each directory.
+- **Not seen on a device:** all of it. The lookup has been looked at in a desktop browser with a stand-in for the native side. Whether the App Store app offers the action, what it hands over, where the system puts the sheet folded and unfolded, and whether a link opens are unseen.
+
 ## What it is not
 
 - No native interface. Everything on screen is the web prototype, so it shows layout, wording, motion and folding, and says nothing about native performance or real Liquid Glass.
-- No Share Sheet extension.
-- No entitlements file. The build is unsigned; whether a signed build has the App Group is settled where it is signed. Until it has, the app and the extension each keep their own copies of the directories.
-- No extension icon. No mark is designed or approved, so Safari's settings show the extension with the system's placeholder.
+- No entitlements file. The build is unsigned; whether a signed build has the App Group is settled where it is signed. Until it has, the app and each extension keep their own copies of the directories.
+- No extension icons. No mark is designed or approved, so Safari's settings and the Share Sheet show the system's placeholder.
 - No decided refresh policy. The intervals are provisional and listed under [Decisions → Open](../../docs/DECISIONS.md#open).
 - No app icon. No mark is designed or approved, so the Home Screen shows the system placeholder.
 - It does not follow the system's text size. Use the prototype's own text-size control.
@@ -49,8 +60,14 @@ SafariExtension/
   web/               the manifest, the page script's entry, the background script, and their tests
   Resources/         generated, not committed: the manifest with the app's version, the page script
                      built into one file, the background script, feeds.json
+ShareExtension/
+  LookupViewController.swift   shows the lookup page and answers it: what was shared, one app's
+                     records, taking a link out, closing
+  web/               the page's entry and template, and their tests
+  Resources/         generated, not committed: the lookup as one page, feeds.json
+Shared/              what both extensions compile: AppRecords, one provider's records about one app
 ci/                  runner tools, the simulator photographs and the helper that moves the simulator's hinge
-resources.mjs        writes both Resources/ folders
+resources.mjs        writes the three Resources/ folders
 project.yml          XcodeGen project; no Xcode project is committed
 ```
 
@@ -65,7 +82,7 @@ node products/ios/resources.mjs
 cd products/ios && xcodegen generate
 ```
 
-The build is unsigned. The bundle identifiers of the app and the extension are fixed in [Decisions](../../docs/DECISIONS.md); signing and delivery to test devices happen outside this repository. A run fails if the built app does not hold the extension, whole, under its fixed identifier.
+The build is unsigned. The bundle identifiers of the app and its extensions are fixed in [Decisions](../../docs/DECISIONS.md); signing and delivery to test devices happen outside this repository. A run fails if the built app does not hold both extensions, whole, under their fixed identifiers.
 
 ## Photographs
 
@@ -78,5 +95,6 @@ Each run photographs the simulator build with [`ci/screenshots.py`](ci/screensho
 - **Minimum iOS version.** The shell asks for iOS 26, the first release with Liquid Glass. The product's floor is not decided.
 - **Swift language mode.** The shell uses Swift 6.
 - **The Safari extension has not run anywhere.** It compiles and is embedded. Whether Safari on the Duo is shown an App Store page at all, where the section sits on the real page folded and unfolded, whether Apple's page keeps a block it did not draw, and the path from the page to the native code are all unseen. The photographs cannot show it: the simulator run photographs the app, not Safari.
+- **The Share Sheet action has not run anywhere.** It compiles and is embedded. What the App Store app shares, and so whether the action is offered there and finds the app, is the first thing a Duo has to show. The photographs show the lookup as the prototype draws it inside the app, not the action itself.
 - **App icons were seen on a device with one app per request; several per request has not been.** On the first test build with icons the app reached Apple, the badge and the icons arrived, and the pace was too slow. A request now names up to twenty apps, and rows are asked about from the top of the screen down. Neither has been seen on a device. `IconStore`'s network code is compiled and not exercised by any test: a photograph contacts no one. Also open: the person's own store, and a sharper icon for the answer, neither of which Apple's documentation shows.
 - **The network path is unproven on a device.** It compiles, and the bridge between the page and the app is photographed with the sample. Fetching the real files, the conditional requests and the offline copy have only been reasoned about until the app runs on a phone.

@@ -78,6 +78,15 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 - **Rejected:** the plan's Swift core with a later browser reimplementation kept honest by fixtures. That is two implementations of the part most likely to change as providers change.
 - **Cost accepted:** a JavaScriptCore bridge in the native targets, and Swift seeing results as decoded JSON.
 
+### The Share Sheet lookup is an action that shows the web answer
+
+- **Date:** 2026-12-10 · **By:** Lead (the frame: draw from `packages/web-section` or its native equal, one home for the answer's words and rules), experience worker (the choices inside it)
+- **Decision:** "Check Duo compatibility" is a UI Action extension (`com.apple.ui-services`), embedded as `PlugIns/ShareExtension.appex`. It is offered when a link or text is shared and never for files. Its screen is one bundled page that draws the lookup from `packages/web-section`, the module the prototype's Share Sheet scene mounts; the core runs in that page.
+- **Reason:** an action has its own screen and its own name in the sheet, which is what a lookup is. A share extension is a place to post something. Drawing from `web-section` keeps one home for the answer while the interface is still a proposal; a native copy now would be a second one.
+- **What follows from the platform:** the system cannot be told to offer an action for App Store links only, so the lookup says plainly when what it was handed is not an app's page. Apple documents opening a link from an extension for other kinds of extension, not this one. So the lookup has no report action, which ends on a community's own site, and a tapped link is copied when the system will not open it, with a line saying which happened.
+- **Does not settle:** the native interface. Running the core through JavaScriptCore stands for that interface; this lookup, like the shell app, runs it in a web view until then.
+- **Not seen on a device:** all of it. What the App Store app shares, and whether a link opens, can each reopen this.
+
 ### Contributors grant the right to distribute through app stores
 
 - **Date:** 2026-12-09 · **By:** Wolf, on the Lead's proposal
@@ -131,5 +140,7 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 - **Identity.** A stylized folded finch in yellow-gold is the direction Wolf likes. No mark is designed or approved.
 - **Domain.** Not acquired. Buying one is Wolf's decision.
 - **Merge policy and the compact vocabulary shown to users.** Belongs to the Lead and the experience worker together, after the first rendered design direction. A proposal now exists in [`design/direction/`](../design/direction/README.md); it is not accepted until the owner has reacted to the rendered direction.
-- **Share Sheet extension type.** A UI Action extension is the leading candidate; it needs a test against the real App Store app.
+- **What the App Store app hands to the Share Sheet, and whether it offers the action at all.** The action asks to be offered for a link or text, and reads the App Store ID from whichever it gets. Nothing found says what the App Store app shares. Only a Duo can show it.
+- **Reporting from the Share Sheet.** The lookup cannot open a community's site, so it has no report action; a tapped link is copied when the system will not open it. Showing a community's site inside the sheet, in the system's own browser view, might work and has not been tried or chosen.
+- **Saving to the shortlist from the Share Sheet.** Needs the App Group in a signed build, and the app reading what it keeps from there.
 - **How often the directories are fetched, and how they are kept.** The shell app uses provisional values, chosen to be gentle on the communities' servers and not yet measured on a device: a copy checked within 12 hours counts as current; "Check for newer data" asks again at most once a minute; every request is conditional when a copy is held; a failed refresh keeps the last good copy and says so. Each provider's file is kept whole, one file per provider, outside device backups. When a provider lists one App Store ID more than once, the first record stands. None of this is decided for the product.

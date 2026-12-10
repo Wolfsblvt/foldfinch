@@ -1,0 +1,140 @@
+import UIKit
+import UniformTypeIdentifiers
+import WebKit
+
+/// The screen behind "Check Duo compatibility" in the Share Sheet.
+///
+/// It shows one bundled page, the same lookup the design direction draws, and answers the four things
+/// that page may ask: what was shared, one provider's records about one app, to take a link out, and to
+/// close. The page cannot reach the network itself, and it names a provider only by its id.
+///
+/// What was shared is handed to the page as plain strings. Whether any of it names an App Store app is
+/// decided there, by the core, from the numeric App Store ID in a link and from nothing else.
+final class LookupViewController: UIViewController, WKNavigationDelegate, WKScriptMessageHandlerWithReply {
+    private static let ports = ["shared", "feeds", "open", "done"]
+    private static let store = FeedStore(sample: false)
+    /// A share is one app, not a document. More than this is not looked at.
+    private static let most = 8
+    private static let longest = 4096
+
+    private var webView: WKWebView?
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemGroupedBackground
+
+        let configuration = WKWebViewConfiguration()
+        for name in Self.ports {
+            configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: name)
+        }
+        let webView = WKWebView(frame: view.bounds, configuration: configuration)
+        webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        webView.navigationDelegate = self
+        webView.allowsLinkPreview = false
+        webView.isOpaque = false
+        webView.backgroundColor = .clear
+        webView.scrollView.backgroundColor = .clear
+        view.addSubview(webView)
+        self.webView = webView
+
+        if let page = Bundle.main.url(forResource: "lookup", withExtension: "html") {
+            webView.loadFileURL(page, allowingReadAccessTo: page)
+        } else {
+            webView.loadHTMLString(
+                "<meta name=viewport content='width=device-width'><p style='font: 17px system-ui; padding: 40px 24px'>"
+                    + "This build was made without the lookup page. Build it first; see products/ios/README.md.</p>",
+                baseURL: nil)
+        }
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        // The page's ports hold on to this screen. Once it is gone, nothing should.
+        webView?.configuration.userContentController.removeAllScriptMessageHandlers()
+    }
+
+    /// Answers the page. Only the bundled page's main frame is heard.
+    func userContentController(
+        _ userContentController: WKUserContentController, didReceive message: WKScriptMessage
+    ) async -> (Any?, String?) {
+        guard message.frameInfo.isMainFrame else { return (nil, "not understood") }
+        let body = message.body as? [String: Any]
+        switch message.name {
+        case "shared":
+            let handed = await shared()
+            return (handed, nil)
+        case "feeds":
+            guard let question = AppRecords.Question(body) else { return (nil, "not understood") }
+            let records = await AppRecords.answer(question, from: Self.store)
+            return (records.message, nil)
+        case "open":
+            // Provider data is untrusted, so only web links are ever taken out.
+            guard let text = body?["url"] as? String, let url = URL(string: text),
+                url.scheme == "https" || url.scheme == "http"
+            else { return (nil, "not understood") }
+            let went = await open(url)
+            return (went, nil)
+        case "done":
+            extensionContext?.completeRequest(returningItems: nil, completionHandler: nil)
+            return (true, nil)
+        default:
+            return (nil, "not understood")
+        }
+    }
+
+    /// What the Share Sheet handed over: every link and every piece of text, as plain strings.
+    private func shared() async -> [String: Any] {
+        var urls: [String] = []
+        var texts: [String] = []
+        for case let item as NSExtensionItem in extensionContext?.inputItems ?? [] {
+            // Some apps put what they share in the item's own text instead of an attachment.
+            if let text = item.attributedContentText?.string, !text.isEmpty { texts.append(text) }
+            for provider in item.attachments ?? [] {
+                if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
+                    if let url = await Self.link(in: provider) { urls.append(url.absoluteString) }
+                } else if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
+                    if let text = await Self.text(in: provider) { texts.append(text) }
+                }
+            }
+        }
+        return [
+            "urls": urls.prefix(Self.most).map { String($0.prefix(Self.longest)) },
+            "texts": texts.prefix(Self.most).map { String($0.prefix(Self.longest)) },
+        ]
+    }
+
+    private static func link(in provider: NSItemProvider) async -> URL? {
+        await withCheckedContinuation { (continuation: CheckedContinuation<URL?, Never>) in
+            _ = provider.loadObject(ofClass: URL.self) { @Sendable url, _ in continuation.resume(returning: url) }
+        }
+    }
+
+    private static func text(in provider: NSItemProvider) async -> String? {
+        await withCheckedContinuation { (continuation: CheckedContinuation<String?, Never>) in
+            _ = provider.loadObject(ofClass: String.self) { @Sendable text, _ in continuation.resume(returning: text) }
+        }
+    }
+
+    /// Asks the system to open a link. An extension in the Share Sheet is not promised that. When the
+    /// system refuses, the link is put on the pasteboard instead. Answers which happened: "opened" or
+    /// "copied".
+    private func open(_ url: URL) async -> String {
+        guard let context = extensionContext else {
+            UIPasteboard.general.url = url
+            return "copied"
+        }
+        let opened = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+            context.open(url) { @Sendable went in continuation.resume(returning: went) }
+        }
+        if !opened { UIPasteboard.general.url = url }
+        return opened ? "opened" : "copied"
+    }
+
+    func webView(
+        _ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction
+    ) async -> WKNavigationActionPolicy {
+        // The page is one bundled file and stays that. A link is handed over through the `open` port.
+        guard let url = navigationAction.request.url else { return .cancel }
+        return url.isFileURL || url.scheme == "about" ? .allow : .cancel
+    }
+}

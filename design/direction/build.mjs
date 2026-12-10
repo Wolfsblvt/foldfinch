@@ -11,7 +11,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { bundleScript, sectionStyles, stylesheet } from "./bundle.mjs";
+import { bundleScript, lookupStyles, sectionStyles, stylesheet } from "./bundle.mjs";
 import { loadSpecimens, root } from "./specimens.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -31,8 +31,8 @@ const data = {
 };
 
 // The page runs the same modules the tests do, bundled into one script.
-// The Safari scene mounts the section the extension draws, so it needs the section's own stylesheet.
-const script = bundleScript(resolve(here, "board.js"), { DATA: data, SECTION_CSS: sectionStyles() }).replaceAll("</script", "<\/script");
+// The Safari and Share Sheet scenes mount what the extensions draw, so they need those stylesheets too.
+const script = bundleScript(resolve(here, "board.js"), { DATA: data, SECTION_CSS: sectionStyles(), LOOKUP_CSS: lookupStyles() }).replaceAll("</script", "<\/script");
 
 const html = readFileSync(resolve(here, "template.html"), "utf8")
   .replace("/*STYLES*/", () => stylesheet(resolve(here, "styles.css")))

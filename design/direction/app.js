@@ -10,6 +10,7 @@ import { findAppStoreListing } from "../../packages/compat-core/src/app-store-ur
 import { PROVIDERS, providerById } from "../../packages/compat-core/src/providers/registry.js";
 import { answerBlocks, appName, storeUrl } from "../../packages/web-section/src/answer.js";
 import { ext, fmtDate, glyph, h, hostOf, icon } from "../../packages/web-section/src/draw.js";
+import { lookupState, mountLookup } from "../../packages/web-section/src/lookup.js";
 import { mountSection, sectionState } from "../../packages/web-section/src/section.js";
 import { shelfFor } from "./icons.js";
 import { FILTERS, blankApp, buildLibrary, nameFromLink, searchApps } from "./library.js";
@@ -138,9 +139,11 @@ export function mount(container, options = {}) {
     surface: "app", layout: "compact", short: false, insets: NO_INSETS, status: false, theme: "light", text: "default", motion: "full",
     glass: "glass", tab: "lookup", view: "list", selected: /** @type {any} */ (null), picked: false,
     saved: new Set([6776621908, 363590051]), defaultSite: /** @type {string | null} */ (null), scenario: "fresh",
-    arrived: new Set(PROVIDERS.map((provider) => provider.id)), open: new Set(), section: sectionState(),
+    arrived: new Set(PROVIDERS.map((provider) => provider.id)), open: new Set(), section: sectionState(), lookup: lookupState(),
     query: "", filter: /** @type {string | null} */ (null), shown: PAGE, intro: false,
     auto: false, hold: false, sheet: /** @type {any} */ (null), appId: 6776621908,
+    // On the Share Sheet surface: the site of a shared link that is not an app's page, to show that answer.
+    sharedOther: /** @type {string | null} */ (null),
     onPrototype: /** @type {(() => void) | null} */ (null),
     // Set by a host that reads the real directories: check them again, and keep what the person chose.
     onRefresh: /** @type {(() => void) | null} */ (null),
@@ -496,7 +499,7 @@ export function mount(container, options = {}) {
           step("Open an app in the App Store", app ? ext(storeUrl(app), `Open ${appName(app)}`, "btn btn-soft") : null),
           step("Tap Share"),
           step("Tap Check Duo compatibility", hint("Not in the list? Scroll to the end, tap Edit Actions and add it.")))),
-        h("p", { class: "cap", style: "margin:10px 4px 0" }, "There's nothing to switch on in Settings for this one."));
+        h("p", { class: "cap", style: "margin:10px 4px 0" }, "There's nothing to switch on in Settings for this one. The answer opens over the App Store, and Done takes you back."));
     }
     return h("div", { class: "pane-inner" }, h("h2", { class: "large-title" }, "Safari"),
       h("p", { class: "foot", style: "margin:6px 0 14px" }, "The Duo answer, right on an app's App Store page."), soon,
@@ -909,16 +912,15 @@ export function mount(container, options = {}) {
       host.scrollTop = top;
       return;
     }
-    const saved = st.saved.has(app.id);
+    // The lookup as the Share Sheet extension draws it, from the same module, fed by what the app has loaded.
+    const lookup = h("div", { class: "share-lookup" });
+    mountLookup(lookup, { label: APP, theme: /** @type {any} */ (st.theme), text: st.text, motion: st.motion, state: st.lookup, done: () => {} })
+      .show(st.sharedOther ? { app: null, sharedHost: st.sharedOther } : { app, status, retry });
+    const scroll = h("div", { class: "share-scroll" }, lookup);
+    const top = hostLayer.querySelector(".share-scroll")?.scrollTop ?? 0;
     hostLayer.replaceChildren(hostPage(app, null), h("div", { class: "share-dim" }),
-      h("div", { class: "share-sheet glass", role: "dialog", "aria-label": "Check Duo compatibility" },
-        h("button", { class: "tool share-close", "aria-label": "Done" }, icon("close")),
-        h("div", { class: "share-scroll" }, h("p", { class: "eyebrow", style: "margin-bottom:12px" }, "Check Duo compatibility"), notes(),
-          h("header", { class: "app-head" }, monogram(app.name, app.id), h("div", {}, h("h2", { class: "app-name" }, appName(app)), h("p", { class: "cap" }, `App Store ID ${app.id}`))),
-          readingBlock(app), ownersBlock(app), h("h3", { class: "section-title" }, "What each source says"), sources(app),
-          h("div", { class: "route-actions", style: "margin-top:14px" },
-            h("button", { class: "btn btn-soft", onclick: () => toggleSaved(app) }, icon("bookmark"), saved ? "Saved" : "Save to shortlist"),
-            h("button", { class: "btn btn-soft", onclick: () => copyLink(app) }, icon("link"), "Copy link")))));
+      h("div", { class: "share-sheet", role: "dialog", "aria-label": "Check Duo compatibility" }, scroll));
+    scroll.scrollTop = top;
   }
 
   // ───────────── Wiring ─────────────

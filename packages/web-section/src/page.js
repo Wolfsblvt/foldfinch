@@ -10,8 +10,7 @@
  * App Store ID, and it goes to the extension's own background script.
  */
 import { parseAppStoreUrl } from "../../compat-core/src/app-store-url.js";
-import { blankApp, buildLibrary, nameFromLink } from "../../../design/direction/library.js";
-import { followDirectories } from "../../../design/direction/live.js";
+import { followApp } from "./follow.js";
 import { mountSection, sectionState } from "./section.js";
 
 /** How long to look for the app's name before settling for the top of the page. */
@@ -52,18 +51,8 @@ export function watchPage({ ask, doc = document, at = location }) {
     const host = doc.createElement("div");
     host.setAttribute("data-foldfinch", "duo-compatibility");
     const section = mountSection(host, { state: sectionState() });
-    const link = at.href;
-    const following = followDirectories({ postMessage: (message) => ask({ ...message, app: id }) }, draw);
-
-    /** @param {Record<string, import("../../../design/direction/live.js").Held>} held */
-    function draw(held) {
-      // Each provider's answer holds only its records for this app. Matching is still done here, by ID.
-      const library = buildLibrary(Object.fromEntries(Object.entries(held).map(([provider, entry]) => [provider, entry.snapshot])));
-      // An app no directory lists has no name on record. The page's own address has one; it is only shown.
-      const app = library.apps.get(id) ?? { ...blankApp(id, nameFromLink(link)), storefront };
-      section.show({ app, status: (provider) => held[provider]?.state ?? "ok", retry: () => { void following.refresh(); } });
-    }
-    draw(following.held);
+    // An app no directory lists has no name on record. The page's own address has one; it is only shown.
+    followApp({ id, storefront, link: at.href, ask }, (view) => section.show(view));
     shown = { id, host, section, since: Date.now(), placed: false };
   }
 

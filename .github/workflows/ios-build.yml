@@ -57,13 +57,14 @@ jobs:
           node-version: 22
       - name: Run the tests
         run: npm test
-      - name: Build what the app and its Safari extension bundle
+      - name: Build what the app and its two extensions bundle
         run: |
           node products/ios/resources.mjs
           test -s products/ios/Foldfinch/Resources/direction.html
           test -s products/ios/Foldfinch/Resources/feeds.json
           test -s products/ios/SafariExtension/Resources/manifest.json
           test -s products/ios/SafariExtension/Resources/content.js
+          test -s products/ios/ShareExtension/Resources/lookup.html
       - name: Install digest-pinned XcodeGen
         run: bash products/ios/ci/tools.sh
       - name: Generate the Xcode project
@@ -86,6 +87,18 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$extension/Info.plist")" = com.wolfsblvt.foldfinch.SafariExtension
           test "$(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$extension/Info.plist")" = com.apple.Safari.web-extension
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$extension/Info.plist")" = "$BUILD_NUMBER"
+          # So is the Share Sheet action, offered for links and text and for nothing wider.
+          action=build/device/Build/Products/Release-iphoneos/Foldfinch.app/PlugIns/ShareExtension.appex
+          for file in lookup.html feeds.json; do test -s "$action/$file"; done
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$action/Info.plist")" = com.wolfsblvt.foldfinch.ShareExtension
+          test "$(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$action/Info.plist")" = com.apple.ui-services
+          test "$(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPrincipalClass' "$action/Info.plist")" = ShareExtension.LookupViewController
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$action/Info.plist")" = "$BUILD_NUMBER"
+          rule=$(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionAttributes:NSExtensionActivationRule' "$action/Info.plist")
+          echo "Share Sheet action offered when: $rule"
+          case "$rule" in *'"public.url"'*'"public.plain-text"'*'"public.file-url"'*) ;; *) exit 1 ;; esac
+          case "$rule" in *TRUEPREDICATE*) exit 1 ;; esac
+          test "$(find build/device/Build/Products/Release-iphoneos/Foldfinch.app/PlugIns -maxdepth 1 -name '*.appex' | wc -l | tr -d ' ')" = 2
           mkdir -p build/ipa/Payload
           cp -R build/device/Build/Products/Release-iphoneos/Foldfinch.app build/ipa/Payload/
           (cd build/ipa && zip --quiet --recurse-paths -X ../Foldfinch-unsigned.ipa Payload)
@@ -118,6 +131,7 @@ jobs:
             echo "| \`Foldfinch-unsigned.ipa\` SHA-256 | \`$IPA_SHA256\` |"
             echo "| Artifact \`foldfinch-unsigned\` | id \`$ARTIFACT_ID\`, digest \`$ARTIFACT_DIGEST\` |"
             echo "| Embedded | \`PlugIns/SafariExtension.appex\`, \`com.wolfsblvt.foldfinch.SafariExtension\` |"
+            echo "| Embedded | \`PlugIns/ShareExtension.appex\`, \`com.wolfsblvt.foldfinch.ShareExtension\`, \`com.apple.ui-services\` |"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Build for the simulator
         working-directory: products/ios

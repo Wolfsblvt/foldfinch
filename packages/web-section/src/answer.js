@@ -19,7 +19,8 @@ import { ext, fmtDate, glyph, h, hostOf, icon } from "./draw.js";
  * @typedef {object} AnswerContext
  * @property {(providerId: string) => "pending" | "ok" | "failed"} status  How far one provider's file has come.
  * @property {() => void} retry                     Ask the providers again.
- * @property {(app: App, focus: Intent) => void} report  Show the routes for reporting, with one intent first.
+ * @property {((app: App, focus: Intent) => void) | null} [report]  Show the routes for reporting, with one intent first.
+ *   A place that cannot take a report leaves this out, and no report action is drawn there.
  * @property {Set<string>} open                     Which disclosures are open. Kept by the caller, so it survives a redraw.
  * @property {string} appLabel                      What the product calls itself in its own sentences.
  */
@@ -121,7 +122,7 @@ export function answerBlocks(context) {
       h("h3", {}, "What owners say"),
       h("p", { class: "foot" }, `Duo owners post how apps run on these sites. ${appLabel} can't show their reports yet, so have a look there.`),
       quick,
-      h("button", { class: "btn btn-primary btn-wide", onclick: () => report(app, "tried") }, icon("flag"), "Report how it runs"));
+      report ? h("button", { class: "btn btn-primary btn-wide", onclick: () => report(app, "tried") }, icon("flag"), "Report how it runs") : null);
   }
 
   /** @param {string} key @param {string} label @param {Node} body */
@@ -154,15 +155,15 @@ export function answerBlocks(context) {
       row.append(h("p", { class: "src-quiet" }, "Owners post reports here. Have a look on their site."),
         h("div", { class: "src-actions" },
           link ? ext(link.url, link.kind === "search" ? `Search for “${app.name}”` : `Open ${provider.name}`) : null,
-          h("button", { class: "btn btn-plain", onclick: () => report(app, "tried") }, "Report there")));
+          report ? h("button", { class: "btn btn-plain", onclick: () => report(app, "tried") }, "Report there") : null));
     } else if (status(provider.id) === "pending") {
       row.append(h("p", { class: "src-quiet", style: "display:flex;gap:8px;align-items:center" }, h("span", { class: "spin", "aria-hidden": "true" }), "Loading…"));
     } else if (status(provider.id) === "failed") {
       row.append(h("p", { class: "src-quiet" }, `Couldn't reach ${provider.name}.`),
         h("div", { class: "src-actions" }, h("button", { class: "btn btn-plain", onclick: retry }, "Try again")));
     } else if (!observation) {
-      row.append(h("p", { class: "src-quiet" }, "Not listed here."),
-        h("div", { class: "src-actions" }, h("button", { class: "btn btn-plain", onclick: () => report(app, "missing") }, `Suggest it to ${provider.name}`)));
+      row.append(h("p", { class: "src-quiet" }, "Not listed here."));
+      if (report) row.append(h("div", { class: "src-actions" }, h("button", { class: "btn btn-plain", onclick: () => report(app, "missing") }, `Suggest it to ${provider.name}`)));
     } else {
       const kind = statementKind(observation);
       const basis = BASIS_WORDS[observation.basis];
@@ -185,9 +186,11 @@ export function answerBlocks(context) {
         }
         row.append(disclosure(`${app.id}:${provider.id}`, `Sources (${observation.evidence.length})`, list));
       }
-      row.append(h("div", { class: "src-actions" },
-        observation.recordUrl ? ext(observation.recordUrl, `Open on ${provider.name}`) : null,
-        h("button", { class: "btn btn-plain", onclick: () => report(app, "wrong") }, "Wrong or out of date?")));
+      if (observation.recordUrl || report) {
+        row.append(h("div", { class: "src-actions" },
+          observation.recordUrl ? ext(observation.recordUrl, `Open on ${provider.name}`) : null,
+          report ? h("button", { class: "btn btn-plain", onclick: () => report(app, "wrong") }, "Wrong or out of date?") : null));
+      }
     }
     return row;
   }

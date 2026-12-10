@@ -12,7 +12,8 @@ packages/compat-core/   portable core, plain JavaScript, no dependencies
 packages/web-section/   the answer as a web page draws it, and the section on App Store pages
 design/direction/       the proposed interface, as one web page built on the core
 products/ios/           a shell app: shows that page, fetches and keeps the provider feeds;
-                        and a Safari Web Extension that puts the section on App Store pages
+                        a Safari Web Extension that puts the section on App Store pages;
+                        and a Share Sheet action that looks up a shared app
 ```
 
 `compat-core` does three things, all as pure functions and plain data:
@@ -46,6 +47,20 @@ App Store page ── page script ──▶ background script ──▶ native h
 - The extension asks for `apps.apple.com` and for talking to its own app. It carries no remote code.
 - Where a signed build has the App Group, the app and the extension keep one copy of each provider's file between them. Where it has not, each keeps its own.
 
+**The Share Sheet action is the third caller.** "Check Duo compatibility" is built and embedded in the app, and has not run on a device:
+
+```text
+what was shared ── the action's page ──▶ its view controller ──▶ FeedStore ──▶ provider feeds
+  links and text     finds the App Store    cuts the file          the same store
+  as plain strings   ID, asks by ID         to that one app        the app uses
+```
+
+- The action is offered when a link or text is shared, and not for files. The system cannot be told to offer it for App Store links only.
+- Its screen is one bundled page. The page is handed what was shared as plain strings, finds the listing with `parseAppStoreUrl` and `findAppStoreListing`, and draws the lookup from [`packages/web-section`](../packages/web-section/README.md). A share with no App Store ID in it gets a plain answer saying so.
+- The page does no fetching and its own policy forbids it. It asks the view controller for each provider's records about that app, and gets the same cut the Safari extension's page gets, from the same code.
+- An extension in the Share Sheet is not promised that it may open a link. A tapped link asks the system; when the system refuses, the link is copied and the lookup says so. For the same reason the lookup has no report action.
+- It keeps its own copies of the provider files until a signed build has the App Group, like the Safari extension.
+
 ## Planned system
 
 Of this section, the Safari path is built as described above; the rest is not.
@@ -69,7 +84,7 @@ Of this section, the Safari path is built as described above; the rest is not.
 - **No backend.** The only network traffic is to the community providers, to Apple for the icons of the apps on screen and for its App Store badge (`itunes.apple.com`, `mzstatic.com`, `toolbox.marketingtools.apple.com`), and to a provider's site when the user chooses to report.
 - **Later surfaces.** Chrome on desktop and Safari on macOS reuse the web section and the portable core, with their own storage and packaging.
 
-**The shared on-device core is `compat-core`.** Adapters, merge rules and link rules stay in that one JavaScript package. Browser extensions import it; the native targets run the same file through JavaScriptCore. Swift owns networking, the cache, settings and all UI. The reason and its condition are in [Decisions](DECISIONS.md).
+**The shared on-device core is `compat-core`.** Adapters, merge rules and link rules stay in that one JavaScript package. Browser extensions import it; the native targets run the same file through JavaScriptCore. Swift owns networking, the cache, settings and all UI. The reason and its condition are in [Decisions](DECISIONS.md). Today nothing native draws an answer: the shell app and both extensions show pages drawn from `packages/web-section`, and the core runs in those pages.
 
 ## Data flow
 
@@ -81,7 +96,7 @@ listing URL ─parse─▶ App Store ID ─────────────�
                                           observations from each provider ─merge─▶ what the user sees
 ```
 
-Built in the core: parse and normalize. Built in the shell app and the Safari extension, as a first cut: fetch, store as one file per provider, and look up by ID. The merge shown to users is the design direction's proposal, not an accepted policy.
+Built in the core: parse and normalize. Built in the shell app and its two extensions, as a first cut: fetch, store as one file per provider, and look up by ID. The merge shown to users is the design direction's proposal, not an accepted policy.
 
 ## Rules that hold everywhere
 
@@ -98,5 +113,4 @@ Built in the core: parse and normalize. Built in the shell app and the Safari ex
 
 - Cache format, refresh intervals and size limits. The shell keeps one atomically written file per provider and uses provisional intervals; the lasting choice, and the cache the extensions will share through an App Group, wait for measurements on a device.
 - The merge policy and the compact vocabulary users see.
-- The Share Sheet extension type.
 - Everything visual. That belongs to the experience worker.

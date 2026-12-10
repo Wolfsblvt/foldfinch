@@ -63,7 +63,8 @@ const WALL = [
   { title: "Safari: collapsed", note: "One line under the app's name. Marked as community data.", pose: "outer", opts: { surface: "safari", appId: PETIT } },
   { title: "Safari: open", note: "The same rows as the app, inside the page.", pose: "inner", opts: { surface: "safari", appId: NOTION, sectionOpen: true } },
   { title: "Share Sheet", note: "The whole answer without leaving the App Store.", pose: "outer", opts: { surface: "share", appId: NETFLIX } },
-  { title: "Share Sheet, unfolded", note: "Nothing known, and where to ask.", pose: "inner", opts: { surface: "share", appId: ABSENT } },
+  { title: "Share Sheet, unfolded", note: "An app no directory lists. Unknown, not broken.", pose: "inner", opts: { surface: "share", appId: ABSENT } },
+  { title: "Share Sheet: not an app", note: "Any link can be shared to it. It says plainly when there is nothing to check.", pose: "outer", opts: { surface: "share", appId: PETIT, sharedOther: "example.com" } },
   { title: "Dark", note: "Same hierarchy, same marks.", pose: "outer", opts: { appId: NOTION, detail: true, theme: "dark" } },
 ];
 
@@ -194,7 +195,9 @@ function scene() {
     view: { ...one("surface", Object.keys(SURFACES)), ...one("scenario", Object.keys(SCENARIOS)), ...one("theme", ["light", "dark"]),
       ...one("text", ["default", "large"]), ...(Number.isSafeInteger(app) && app > 0 ? { appId: app } : {}),
       // `icons=1` draws stand-in icons, for a photograph. Inside the app with real data, the app's own win.
-      ...(asked.get("icons") === "1" ? { onIcons: standInIcons } : {}) },
+      ...(asked.get("icons") === "1" ? { onIcons: standInIcons } : {}),
+      // `shared=other` shows the Share Sheet lookup's answer to a link that is not an app's page.
+      ...(asked.get("shared") === "other" ? { sharedOther: "example.com" } : {}) },
     first: { ...one("tab", TAB_IDS), ...one("report", ["tried", "wrong", "missing"]),
       ...(asked.get("detail") === "1" ? { detail: true } : {}), ...(asked.get("open") === "1" ? { sectionOpen: true } : {}) },
     insets: inset.length === 4 && inset.every((value) => value >= 0 && value < 400) ? { top: inset[0], right: inset[1], bottom: inset[2], left: inset[3] } : null,
