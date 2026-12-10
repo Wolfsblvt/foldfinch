@@ -8,6 +8,15 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 
 ## Decided
 
+### On an iPhone the Share Sheet action is the way into the store, and the app leads with it
+
+- **Date:** 2026-12-10 · **By:** Lead, from Wolf's first look at a signed build on his iPhone Duo
+- **Observed on an iPhone Duo on 10 December 2026:** App Store links open the App Store app. Safari was shown no App Store page, so the Safari section has no page to sit on there. The Share Sheet action was offered in the action list, opened, found the app by its App Store ID and drew its answer.
+- **Decision:** the app's first-use cards, its settings and its setup screens lead with the Share Sheet action. The Safari setup screen says first that an iPhone opens App Store links in the App Store app and points to the Share action; its steps are for an iPad.
+- **Why:** leading with the Safari section sends a Duo owner to turn on something that then shows nothing.
+- **Not decided here:** whether the Safari extension stays in the iPhone build. That is Wolf's to choose. The destination in the [Vision](VISION.md) is unchanged: the section belongs wherever Safari shows an App Store page.
+- **Not known:** which pose the Duo was in, whether the share was made from the App Store app or from somewhere else, and whether "Request Desktop Website" gets it the page. That an iPad's Safari is shown the page rests on a measurement from a desktop, asking as a Mac, which is what an iPad's Safari says by default; nobody has looked on an iPad.
+
 ### The Safari section asks the app's own code, one app at a time
 
 - **Date:** 2026-12-10 · **By:** Mira, building the extension the Lead placed
@@ -85,7 +94,8 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 - **Reason:** an action has its own screen and its own name in the sheet, which is what a lookup is. A share extension is a place to post something. Drawing from `web-section` keeps one home for the answer while the interface is still a proposal; a native copy now would be a second one.
 - **What follows from the platform:** the system cannot be told to offer an action for App Store links only, so the lookup says plainly when what it was handed is not an app's page. Apple documents opening a link from an extension for other kinds of extension, not this one. So every link in the lookup asks the system first, and one the system will not open is copied, with a line saying which happened. The report action stays in the sheet, as the direction has it, and gets the same treatment: a community's form that will not open is copied, and the lookup says to paste it in Safari. When the form does open, the app's App Store link is left on the clipboard for pasting into it. Whether the system opens either is not decided at the desk by leaving the action out.
 - **Does not settle:** the native interface. Running the core through JavaScriptCore stands for that interface; this lookup, like the shell app, runs it in a web view until then.
-- **Not seen on a device:** all of it. What the App Store app shares, and whether a link opens, can each reopen this.
+- **Seen on an iPhone Duo on 10 December 2026:** the action is offered, opens, finds the app by its ID and draws. A pull down from the top of the sheet stretched the page and did not close it: the sheet is one page that scrolls, and the page took the pull. The extension now watches that pull and closes on it, and it ends the request whenever its screen goes away.
+- **Not seen on a device:** that pull closing the sheet, whether a link or a community's form opens, and where the sheet sits folded and unfolded.
 
 ### Contributors grant the right to distribute through app stores
 
@@ -134,7 +144,7 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 
 ## Open
 
-- **Whether Safari on an iPhone Duo is ever shown an App Store page.** Measured on 2026-12-10 from a desktop: asked as an iPhone or as an iPad's mobile Safari, `apps.apple.com` answers an app's address with a redirect into the App Store app, and no page. Asked as a Mac, which is what an iPad's Safari says by default and what "Request Desktop Website" says, it answers with the page. What the Duo's Safari says, folded and unfolded, is not known. If the Duo is redirected, the Safari section is reachable only through the desktop site, and the Share Sheet is the route that works from the App Store app.
+- **Whether the Safari extension stays in the iPhone build, and whether the Duo's Safari can be shown an App Store page at all.** Seen on an iPhone Duo on 10 December 2026: App Store links open the App Store app. Measured the same day from a desktop: asked as an iPhone or as an iPad's mobile Safari, `apps.apple.com` answers an app's address with a redirect into the App Store app, and no page. Asked as a Mac, which is what an iPad's Safari says by default and what "Request Desktop Website" says, it answers with the page. Whether "Request Desktop Website" works on the Duo has not been tried. Keeping or removing the extension on the phone is Wolf's to choose.
 - **Where the reading rules and the words live.** `packages/web-section` imports them from `design/direction/`, which is still a proposal. Once the direction is accepted they belong in a package; until then a shared package leans on a proposal folder.
 - **Store presentation.** Recommended and not yet ratified: app name "Foldfinch", subtitle "Compatibility for iPhone Duo". Wolf wants "compatibility" and "for iPhone Duo" prominent in the title and presentation.
 - **Identity.** A stylized folded finch in yellow-gold is the direction Wolf likes. No mark is designed or approved.

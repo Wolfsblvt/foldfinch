@@ -33,7 +33,7 @@ It does no networking and no storage. Whoever calls it fetches the feed and keep
 
 The refresh rules it uses are provisional and listed under [Decisions → Open](DECISIONS.md#open).
 
-**The Safari Web Extension is the second caller.** It is built and embedded in the app, and has not run on a device:
+**The Safari Web Extension is the second caller.** It is built and embedded in the app, and has not been seen working on a device. Seen on an iPhone Duo on 10 December 2026: App Store links open the App Store app, so on an iPhone Safari has no page for it to run on. It serves Safari where the page is shown:
 
 ```text
 App Store page ── page script ──▶ background script ──▶ native handler ──▶ FeedStore ──▶ provider feeds
@@ -47,7 +47,7 @@ App Store page ── page script ──▶ background script ──▶ native h
 - The extension asks for `apps.apple.com` and for talking to its own app. It carries no remote code.
 - Where a signed build has the App Group, the app and the extension keep one copy of each provider's file between them. Where it has not, each keeps its own.
 
-**The Share Sheet action is the third caller.** "Check Duo compatibility" is built and embedded in the app, and has not run on a device:
+**The Share Sheet action is the third caller,** and on an iPhone the one that reaches the store. "Check Duo compatibility" is built and embedded in the app. Seen on an iPhone Duo on 10 December 2026: it is offered, opens, finds the app and draws its answer:
 
 ```text
 what was shared ── the action's page ──▶ its view controller ──▶ FeedStore ──▶ provider feeds
@@ -59,6 +59,7 @@ what was shared ── the action's page ──▶ its view controller ──▶
 - Its screen is one bundled page. The page is handed what was shared as plain strings, finds the listing with `parseAppStoreUrl` and `findAppStoreListing`, and draws the lookup from [`packages/web-section`](../packages/web-section/README.md). A share with no App Store ID in it gets a plain answer saying so.
 - The page does no fetching and its own policy forbids it. It asks the view controller for each provider's records about that app, and gets the same cut the Safari extension's page gets, from the same code.
 - An extension in the Share Sheet is not promised that it may open a link. A tapped link asks the system; when the system refuses, the link is copied and the lookup says so. Reporting works the same way: a community's form that will not open is copied, and when it opens, the app's App Store link is left on the clipboard for pasting into it.
+- The sheet is one page that scrolls, so a pull down from its top is the page's and the system's swipe to close does not get it. The view controller watches the same pull and closes on it, and it ends the request whenever its screen goes away.
 - It keeps its own copies of the provider files until a signed build has the App Group, like the Safari extension.
 
 ## Planned system
@@ -80,7 +81,7 @@ Of this section, the Safari path is built as described above; the rest is not.
 
 - **One app, two extensions.** The containing SwiftUI app, a Safari Web Extension, and an extension reachable from the Share Sheet.
 - **Shared cache.** The three targets share a versioned cache and settings through an App Group. Both extensions must work when the app is not running.
-- **Safari path.** The content script recognizes the listing and renders the section. It cannot call native code directly; it messages the extension's background script, which uses native messaging to reach the shared core and cache.
+- **Safari path.** For Safari where it shows an App Store page; an iPhone was seen not to, so there the Share Sheet path is the way in. The content script recognizes the listing and renders the section. It cannot call native code directly; it messages the extension's background script, which uses native messaging to reach the shared core and cache.
 - **No backend.** The only network traffic is to the community providers, to Apple for the icons of the apps on screen and for its App Store badge (`itunes.apple.com`, `mzstatic.com`, `toolbox.marketingtools.apple.com`), and to a provider's site when the user chooses to report.
 - **Later surfaces.** Chrome on desktop and Safari on macOS reuse the web section and the portable core, with their own storage and packaging.
 
