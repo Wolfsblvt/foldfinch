@@ -63,7 +63,7 @@ struct DirectionView: UIViewRepresentable {
         /// The five things the page may ask the app for: a directory's file, what the person kept, to be
         /// taken to a place in the system, the icons of the apps it is showing, and what the person saw
         /// themselves.
-        static let ports = ["feeds", "settings", "system", "icons", "mine"]
+        static let ports = ["feeds", "settings", "system", "icons", "mine", "store"]
         private static let keptKey = "kept"
         /// The Safari Web Extension's identifier, as fixed in docs/DECISIONS.md.
         private static let safariExtension = "com.wolfsblvt.foldfinch.SafariExtension"
@@ -146,12 +146,26 @@ struct DirectionView: UIViewRepresentable {
                     else { return (nil, "not understood") }
                     let name = add["name"] as? String, developer = add["developer"] as? String, note = add["note"] as? String
                     _ = await SeenStore.shared.add(appId: app, name: name, developer: developer, saw: saw.rawValue, note: note)
+                } else if let change = body["note"] as? [String: Any], let id = change["id"] as? String {
+                    // The person's own words on something they kept. An empty note clears it.
+                    _ = await SeenStore.shared.note(id, change["note"] as? String)
                 } else if let remove = body["remove"] as? String {
                     await SeenStore.shared.remove(remove)
                 } else if body["list"] == nil {
                     return (nil, "not understood")
                 }
                 let reply: [String: Any] = ["text": await SeenStore.shared.text()]
+                return (reply, nil)
+            case "store":
+                // The person asked for the App Store to be searched for a name, to add what they see of
+                // an app no directory lists. Apple's documented search is asked, as an action asks it,
+                // and the page gets App Store IDs with the names to show. A photograph asks nobody.
+                guard let name = body["name"] as? String, name.count <= 80 else { return (nil, "not understood") }
+                var found: [[String: Any]] = []
+                for app in await AppSearch.shared.apps(named: name) {
+                    found.append(["id": app.id, "name": app.name, "developer": Self.orNull(app.developer)])
+                }
+                let reply: [String: Any] = ["apps": found]
                 return (reply, nil)
             default:
                 return (nil, "not understood")

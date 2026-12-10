@@ -173,11 +173,15 @@ export function mount(container, options = {}) {
     // What the person saw themselves, newest first. Theirs, and never part of what a source says.
     seen: EXAMPLE_SEEN,
     // Set by a host that keeps them: adds or removes one, and resolves to the whole list as it is then.
-    onSeen: /** @type {((change: { add?: object, remove?: string }) => Promise<Seen[]>) | null} */ (null),
+    onSeen: /** @type {((change: { add?: object, remove?: string, note?: { id: string, note: string } }) => Promise<Seen[]>) | null} */ (null),
+    // Set by a host that can ask Apple's App Store search for a name. Asked only when the person says so.
+    onStore: /** @type {((name: string) => Promise<{ id: number, name: string, developer: string | null }[]>) | null} */ (null),
     ...options,
   };
   // A scene can ask for the "What do you see?" sheet already open.
   const openSeenFirst = options.seenSheet === true;
+  // Or for the sheet that chooses the app first, with this already typed.
+  const pickSeenFirst = typeof options.seenPick === "string" ? options.seenPick : null;
   // A scene can ask for the page section already opened.
   if (options.sectionOpen) st.section = { ...sectionState(), open: true };
   // On the Share Sheet surface a report is the lookup's own, shown in the sheet.
@@ -411,7 +415,7 @@ export function mount(container, options = {}) {
 
   // ───────────── The person's own observations ─────────────
 
-  /** Adds or removes one. With a host that keeps them, the host's list is the list. @param {{ add?: any, remove?: string }} change */
+  /** Adds or removes one, or changes one's note. With a host that keeps them, the host's list is the list. @param {{ add?: any, remove?: string, note?: { id: string, note: string } }} change */
   async function changeSeen(change) {
     if (st.onSeen) {
       const list = await st.onSeen(change).catch(() => null);
@@ -420,7 +424,8 @@ export function mount(container, options = {}) {
     }
     // A browser and a photograph keep nothing: the change lasts as long as the page.
     const added = change.add ? readSeenList([{ ...change.add, id: `here-${Date.now()}`, at: new Date().toISOString(), system: null, device: null }]) : [];
-    set({ seen: [...added, ...st.seen.filter((item) => item.id !== change.remove)] });
+    const list = [...added, ...st.seen.filter((item) => item.id !== change.remove)];
+    set({ seen: readSeenList(list.map((item) => item.id === change.note?.id ? { ...item, note: change.note.note } : item)) });
   }
 
   /** @param {Seen} seen */
@@ -448,6 +453,7 @@ export function mount(container, options = {}) {
         h("div", { class: "route-actions" },
           h("button", { class: "btn btn-soft", onclick: () => openReport(app, "tried", seen) }, icon("flag"), "Report it"),
           h("button", { class: "btn btn-plain", onclick: () => copyReport(seen) }, "Copy report"),
+          h("button", { class: "btn btn-plain", onclick: () => openNote(app, seen) }, seen.note ? "Edit note" : "Add a note"),
           h("button", { class: "btn btn-plain", onclick: () => { changeSeen({ remove: seen.id }); say("Removed"); } }, "Remove"))));
     }
     if (!mine.length) {
@@ -457,6 +463,107 @@ export function mount(container, options = {}) {
     }
     return h("div", {}, card,
       h("button", { class: "btn btn-soft", style: "margin-top:10px", onclick: () => openSeen(app) }, mine.length ? "Add another" : "Add what you see"));
+  }
+
+  /**
+   * A note in the person's own words, on an observation they already kept. It is theirs: it is shown
+   * as text beside what they saw and goes into their report, never into what a source says.
+   * @param {App} app @param {Seen} seen
+   */
+  function openNote(app, seen) {
+    const field = h("textarea", { class: "note-field", rows: "4", maxlength: String(NOTE_MAX), placeholder: "What works, and what doesn't", "aria-label": "Note" });
+    field.value = seen.note ?? "";
+    const sheet = h("div", { class: "sheet glass", role: "dialog", "aria-modal": "true", "aria-label": `Your note on ${appName(app)}` },
+      h("div", { class: "sheet-grab", "aria-hidden": "true" }),
+      h("div", { class: "sheet-head" }, h("h2", { class: "sheet-title" }, "Your note"),
+        h("button", { class: "tool", style: "background:var(--surface-2)", "aria-label": "Close", onclick: closeSheet }, icon("close"))),
+      h("p", { class: "foot", style: "margin:4px 0 0" }, `${appName(app)}: ${sightingById(seen.saw)?.word ?? seen.saw}.`),
+      field,
+      h("button", { class: "btn btn-primary btn-wide", onclick: () => {
+        changeSeen({ note: { id: seen.id, note: field.value } });
+        closeSheet();
+        say(field.value.trim() ? "Note kept" : "Note removed");
+      } }, "Keep"),
+      h("p", { class: "cap", style: "margin:10px 4px 0" }, "Your own words. They go into your report when you copy it."));
+    showSheet(sheet, { appId: app.id, note: true });
+  }
+
+  /**
+   * Adding an observation by hand starts with the app. The search is the one Look Up uses: the
+   * directories on this device, or an App Store link. An app no directory lists is found through
+   * Apple's App Store search, and only when the person asks for that: it is the one step here that
+   * sends what was typed anywhere. The rows carry no icons, because Apple's badge is not beside them.
+   * @param {string} [typed]
+   */
+  function openAddSeen(typed = "") {
+    const input = h("input", { type: "search", placeholder: "App name or App Store link", "aria-label": "App name or App Store link", value: typed,
+      enterkeyhint: "search", autocapitalize: "off", autocorrect: "off", spellcheck: "false" });
+    const results = h("div", { class: "pick" });
+    /** What Apple answered, and for which words. @type {{ query: string, apps: { id: number, name: string, developer: string | null }[] | null, busy: boolean, failed: boolean }} */
+    let store = { query: "", apps: null, busy: false, failed: false };
+    /** @param {App} app @param {string} sub */
+    const row = (app, sub) => h("button", { class: "row", onclick: () => openSeen(app) },
+      h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, appName(app)), h("span", { class: "row-sub" }, sub)),
+      h("span", { class: "chev" }, icon("chevron")));
+    const askStore = async () => {
+      const query = input.value.trim();
+      if (!st.onStore || query.length < 3) return;
+      store = { query, apps: null, busy: true, failed: false };
+      fill();
+      const found = await st.onStore(query).catch(() => null);
+      if (store.query !== query) return;
+      store = { query, apps: found ?? [], busy: false, failed: !found };
+      fill();
+    };
+    const fill = () => {
+      const query = input.value.trim();
+      const listing = findAppStoreListing(query);
+      /** @type {(Node | null)[]} */ const nodes = [];
+      const card = h("div", { class: "card" });
+      if (listing) {
+        const name = library.apps.has(listing.appId) ? null : nameFromLink(query);
+        if (name) named.set(listing.appId, name);
+        card.append(row(getApp(listing.appId), `From your link · App Store ID ${listing.appId}`));
+      } else if (query) {
+        for (const app of searchApps(library.listed, query).slice(0, 6)) card.append(row(app, app.developer ?? `App Store ID ${app.id}`));
+      }
+      if (card.childElementCount) nodes.push(h("h3", { class: "section-title" }, listing ? "From your link" : "In the directories"), card);
+      else nodes.push(h("p", { class: "foot", style: "padding:10px 4px 0" }, query ? "Not in the directories." : "Type the app's name, or paste its App Store link."));
+      if (!listing && query.length >= 3) {
+        if (!st.onStore) {
+          nodes.push(h("p", { class: "cap", style: "margin:10px 4px 0" }, "Not listed? Paste its App Store link."));
+        } else if (store.query === query && store.apps) {
+          const others = store.apps.filter((app) => !library.apps.has(app.id));
+          const found = h("div", { class: "card" });
+          for (const app of others) {
+            found.append(h("button", { class: "row", onclick: () => {
+              named.set(app.id, app.name);
+              openSeen({ ...getApp(app.id), developer: app.developer });
+            } },
+              h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, app.name), h("span", { class: "row-sub" }, app.developer ?? `App Store ID ${app.id}`)),
+              h("span", { class: "chev" }, icon("chevron"))));
+          }
+          nodes.push(h("h3", { class: "section-title" }, "From the App Store"),
+            others.length ? found : h("p", { class: "foot", style: "padding:4px" },
+              store.failed ? "Couldn't ask the App Store just now. Try again, or paste the app's link." : "The App Store has no other app by that name here. Try its App Store link."));
+        } else {
+          nodes.push(h("button", { class: "btn btn-soft btn-wide", style: "margin-top:12px", disabled: store.busy && store.query === query, onclick: askStore },
+            icon("search"), store.busy && store.query === query ? "Asking the App Store" : `Look for “${query.slice(0, 40)}” in the App Store`),
+            h("p", { class: "cap", style: "margin:8px 4px 0" }, "For an app no directory lists. This sends the name to Apple, and nothing else."));
+        }
+      }
+      results.replaceChildren(.../** @type {Node[]} */ (nodes.filter(Boolean)));
+    };
+    input.addEventListener("input", fill);
+    input.addEventListener("keydown", (event) => { if (event.key === "Enter") input.blur(); });
+    const sheet = h("div", { class: "sheet glass sheet-tall", role: "dialog", "aria-modal": "true", "aria-label": "Add what you see of an app" },
+      h("div", { class: "sheet-grab", "aria-hidden": "true" }),
+      h("div", { class: "sheet-head" }, h("h2", { class: "sheet-title" }, "Which app?"),
+        h("button", { class: "tool", style: "background:var(--surface-2)", "aria-label": "Close", onclick: closeSheet }, icon("close"))),
+      h("label", { class: "field", style: "margin-top:12px" }, icon("search"), input), results);
+    showSheet(sheet, { seenPick: true });
+    fill();
+    if (!typed && !st.hold) setTimeout(() => input.focus(), 350);
   }
 
   /** The one question, with its short fixed list, and room for a note. @param {App} app */
@@ -639,8 +746,9 @@ export function mount(container, options = {}) {
       h("h3", { class: "section-title", style: "margin-top:0" }, "Say it"),
       h("div", { class: "card" },
         phrase(`Report an app in ${APP}`, "Says what the sources know, asks what you see, and keeps your answer as yours."),
-        phrase(`Check an app with ${APP}`, "Says what the sources know, and stops there.")),
-      h("p", { class: "cap", style: "margin:10px 4px 0" }, `Siri asks which app. Say its name. ${APP} can't see which app you have open; iOS doesn't tell it.`),
+        phrase(`Check an app with ${APP}`, "Says what the sources know, and stops there."),
+        phrase(`Report Netflix in ${APP}`, "One sentence, for an app Siri already knows by name: one you kept or asked about, or one of the best-listed.")),
+      h("p", { class: "cap", style: "margin:10px 4px 0" }, `For any other app, Siri asks which one. Say its name. After that it knows the app, and one sentence works. ${APP} can't see which app you have open; iOS doesn't tell it.`),
       h("h3", { class: "section-title" }, "On the Action button"),
       h("div", { class: "card" }, h("ol", { class: "steps" },
         step("Open Settings, then Action Button"),
@@ -836,7 +944,8 @@ export function mount(container, options = {}) {
     const inner = h("div", { class: "pane-inner" }, h("h1", { class: "large-title" }, "Shortlist"),
       h("p", { class: "foot", style: "margin-top:4px" }, "Kept on this device."), notes());
     if (!apps.length && !st.seen.length) {
-      inner.append(h("div", { class: "placeholder" }, icon("bookmark"), h("p", { class: "strong" }, "Nothing saved yet"), h("p", { class: "foot" }, "Tap the bookmark on an app to keep it here.")));
+      inner.append(h("div", { class: "placeholder placeholder-short" }, icon("bookmark"), h("p", { class: "strong" }, "Nothing saved yet"), h("p", { class: "foot" }, "Tap the bookmark on an app to keep it here.")),
+        seenList());
       return inner;
     }
     if (!apps.length) {
@@ -861,7 +970,13 @@ export function mount(container, options = {}) {
   /** What the person saw, across apps: theirs, under its own title, each leading to its app. */
   function seenList() {
     const frag = document.createDocumentFragment();
-    if (!st.seen.length) return frag;
+    // The plus is always there: an observation can be added by hand, for any app, listed or not.
+    const head = h("div", { class: "section-head" }, h("h3", { class: "section-title" }, "What I've seen"),
+      h("button", { class: "tool section-add", "aria-label": "Add what you see of an app", onclick: () => openAddSeen() }, icon("plus")));
+    if (!st.seen.length) {
+      frag.append(head, h("p", { class: "cap", style: "margin:2px 4px 0" }, "Nothing yet. Tap the plus to keep what you see of an app on your Duo. It stays on this device as yours."));
+      return frag;
+    }
     const card = h("div", { class: "card" });
     for (const seen of st.seen) {
       // An app no directory lists still has the name it was kept under.
@@ -869,10 +984,11 @@ export function mount(container, options = {}) {
       const app = getApp(seen.appId);
       card.append(h("button", { class: "row", "data-item": `app:${app.id}`, onclick: () => select({ type: "app", id: app.id }) }, appIcon(app),
         h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, appName(app)),
-          h("span", { class: "row-sub" }, `${sightingById(seen.saw)?.word ?? seen.saw} · ${seenOn(seen)}`)),
+          h("span", { class: "row-sub" }, `${sightingById(seen.saw)?.word ?? seen.saw} · ${seenOn(seen)}`),
+          seen.note ? h("span", { class: "row-sub row-note" }, seen.note) : null),
         h("span", { class: "chev" }, icon("chevron"))));
     }
-    frag.append(h("h3", { class: "section-title" }, "What I've seen"), card,
+    frag.append(head, card,
       h("p", { class: "cap", style: "margin:10px 4px 0" }, "Your own, not a directory's. Open one to report it or remove it."));
     return frag;
   }
@@ -928,7 +1044,7 @@ export function mount(container, options = {}) {
       h("h3", { class: "section-title" }, "About"),
       h("div", { class: "card" }, row("Free, for good", "No paid features, no ads, no account."),
         row("Private", shelf ?
-          `What you look up is never sent to us; ${APP} has no server. It downloads the public directories, and asks Apple for the icons of the apps on screen and for its App Store badge. When you ask Siri or Shortcuts about an app the directories don't have, the name you said goes to Apple's App Store search. What you saw yourself stays on this device.` :
+          `What you look up is never sent to us; ${APP} has no server. It downloads the public directories, and asks Apple for the icons of the apps on screen and for its App Store badge. When you ask Siri or Shortcuts about an app the directories don't have, or tap “Look in the App Store” when adding what you see, the name you gave goes to Apple's App Store search. What you saw yourself stays on this device, and so do the names of the apps you asked about, which Siri is given so it knows them.` :
           `Lookups stay on your device. ${APP} only downloads the public directories.`),
         row("Open source", "AGPL-3.0-or-later. Community data keeps its own licence and credit."),
         row("Independent", "Not affiliated with Apple or the communities. App names belong to their owners."),
@@ -1189,6 +1305,7 @@ export function mount(container, options = {}) {
   render();
   if (options.report && st.surface !== "share") openReport(getApp(st.appId), options.report);
   if (openSeenFirst && st.surface === "app") openSeen(getApp(st.appId));
+  if (pickSeenFirst !== null && st.surface === "app") openAddSeen(pickSeenFirst);
 
   // Swipe back. In the single-column layout a drag to the right on the answer pulls it aside; let go past a
   // third of the way, or flick, and it goes back to the list. The Back button stays first in the toolbar.

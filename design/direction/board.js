@@ -205,7 +205,9 @@ function scene() {
       // `guide=safari`, `guide=share` or `guide=siri` opens that setup screen.
       ...(["safari", "share", "siri"].includes(asked.get("guide") ?? "") ? { selected: { type: "guide", id: asked.get("guide") } } : {}),
       // `seen=add` opens the "What do you see?" sheet over the app.
-      ...(asked.get("seen") === "add" ? { seenSheet: true } : {}) },
+      ...(asked.get("seen") === "add" ? { seenSheet: true } : {}),
+      // `pick=<words>` opens the sheet that chooses the app first, with the words typed.
+      ...(asked.has("pick") ? { seenPick: (asked.get("pick") ?? "").replace(/_/g, " ").slice(0, 60) } : {}) },
     end: asked.get("end") === "1",
     insets: inset.length === 4 && inset.every((value) => value >= 0 && value < 400) ? { top: inset[0], right: inset[1], bottom: inset[2], left: inset[3] } : null,
   };
@@ -239,7 +241,10 @@ function solo(host = null) {
     ? { version: host.version, build: typeof host.build === "string" && host.build.length < 40 ? host.build : null } : null;
   let seen = readSeenList(host?.seen);
   /** @returns {Record<string, any>} */
-  const realOptions = () => !real ? {} : {
+  // Apple's App Store search, through the app, for an app no directory lists. Its answer is input like any other.
+  const store = ports?.store ? { onStore: (/** @type {string} */ name) => ports.store.postMessage({ name }).then(readStore) } : {};
+  const realOptions = () => !real ? store : {
+    ...store,
     saved: new Set(kept.saved), defaultSite: kept.defaultSite, intro: kept.intro,
     onRefresh: () => directories?.refresh(),
     onKeep: (/** @type {typeof kept} */ next) => { Object.assign(kept, next); keeper?.postMessage({ save: JSON.stringify(next) }).catch(() => {}); },
@@ -308,6 +313,17 @@ function solo(host = null) {
 /** The app's answer about the person's own observations: the whole list, as text. @param {any} reply */
 function readMine(reply) {
   try { return readSeenList(JSON.parse(reply?.text ?? "[]")); } catch { return []; }
+}
+
+/**
+ * The app's answer from Apple's App Store search: apps by App Store ID, with the name and maker to show.
+ * @param {any} reply
+ * @returns {{ id: number, name: string, developer: string | null }[]}
+ */
+function readStore(reply) {
+  const apps = Array.isArray(reply?.apps) ? reply.apps : [];
+  return apps.filter((/** @type {any} */ app) => Number.isSafeInteger(app?.id) && app.id > 0 && typeof app.name === "string" && app.name.trim() !== "")
+    .slice(0, 8).map((/** @type {any} */ app) => ({ id: app.id, name: app.name.slice(0, 120), developer: typeof app.developer === "string" ? app.developer.slice(0, 120) : null }));
 }
 
 /** Undoes what the current view did to the page before the other one takes over. */

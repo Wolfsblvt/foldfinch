@@ -46,6 +46,20 @@ test("it answers as the modules do when a page runs them", () => {
   }
 });
 
+test("the apps named ahead of time are listed apps with a name, the most widely listed first", () => {
+  const core = bare();
+  for (const [id, text] of Object.entries(files)) core("load", id, text);
+  const { library } = openLibrary(files);
+  const all = core("known", 500);
+  assert.equal(all.length, library.listed.filter((app) => app.name).length);
+  const lists = all.map((/** @type {{ id: number }} */ app) => library.apps.get(app.id)?.observations.length ?? 0);
+  assert.deepEqual(lists, [...lists].sort((a, b) => b - a));
+  for (const app of all) assert.ok(Number.isSafeInteger(app.id) && app.id > 0 && typeof app.name === "string" && app.name !== "");
+  assert.equal(core("known", 3).length, 3);
+  assert.deepEqual(core("known", 0), []);
+  assert.deepEqual(core("known", "many"), []);
+});
+
 test("a file that is not the provider's is refused and the copy held stays", () => {
   const core = bare();
   assert.ok(core("load", "worksonduo", files.worksonduo) > 0);

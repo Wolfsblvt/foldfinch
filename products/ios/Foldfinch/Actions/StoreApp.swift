@@ -28,12 +28,30 @@ struct StoreApp: AppEntity {
         place.map { "\($0). \(name)" } ?? name
     }
 
+    /// What the app is called for short, when that is not its whole name. A store name is often a
+    /// name and a tagline, as in "Notion: Notes, Tasks, AI"; a person says "Notion".
+    var short: String? {
+        var cut = name
+        for mark in [":", " - ", " – ", " — ", " | "] {
+            if let range = cut.range(of: mark) { cut = String(cut[..<range.lowerBound]) }
+        }
+        let trimmed = cut.trimmingCharacters(in: .whitespaces)
+        return trimmed.isEmpty || trimmed == name ? nil : trimmed
+    }
+
     var displayRepresentation: DisplayRepresentation {
         let maker = developer ?? "App Store ID \(id)"
+        // In a list an app answers to its number. Anywhere else, to what it is called for short.
+        var names: [LocalizedStringResource] = []
+        if let place {
+            names = said(place)
+        } else if let short {
+            names = ["\(short)"]
+        }
         return DisplayRepresentation(
             title: "\(listed)", subtitle: "\(maker)",
             image: icon.map { DisplayRepresentation.Image(data: $0) },
-            synonyms: place.map { said($0) } ?? [])
+            synonyms: names)
     }
 
     /// What else an app in a list answers to: its plain name, and its number however it is said.
@@ -75,6 +93,16 @@ actor AppLookup {
     static let showsIcons = false
     /// How long the list waits for its icons. An app whose icon is late is offered without one.
     private static let iconsWithin: Duration = .milliseconds(1500)
+    /// How many apps the system is told by name ahead of time, so one sentence can carry the app:
+    /// "Report Netflix in Foldfinch". A phrase cannot take a name nobody announced, and Apple gives an
+    /// app at most 1,000 phrases, counting each phrase once for every value it can carry. Four phrases
+    /// carry an app, so 100 apps are 400 of them. See docs/DECISIONS.md.
+    static let named = 100
+    /// The apps last asked about, newest first: the ones most likely to be named again. Kept with
+    /// their names, so an app no directory lists can still be said after the app was closed.
+    private static let recentKey = "recentApps"
+    private static let mostRecent = 40
+    private var recent: [StoreApp]?
     /// The apps found alone under a name that fits them only loosely. The person is asked about those.
     private var unsure: Set<Int> = []
 
@@ -156,11 +184,53 @@ actor AppLookup {
         return apps
     }
 
-    /// The apps offered before anything is typed: the ones the person has an observation about.
+    /// The apps the system knows by name ahead of time, and offers before anything is typed. First the
+    /// ones the person has an observation about, then the ones they last asked about, then listed apps,
+    /// the most widely listed first. An app nobody has a name for is left out: it cannot be said.
     func suggested() async -> [StoreApp] {
+        _ = await Core.shared.open(Launch.feeds)
         var ids: [Int] = []
         for seen in await SeenStore.shared.all() where !ids.contains(seen.appId) { ids.append(seen.appId) }
-        return await apps(numbered: Array(ids.prefix(8)))
+        var named = await apps(numbered: Array(ids.prefix(Self.named)))
+        for app in recents() where !named.contains(where: { $0.id == app.id }) { named.append(app) }
+        named = Array(named.filter { !$0.name.hasPrefix("App Store ID ") }.prefix(Self.named))
+        for match in await Core.shared.known(Self.named) {
+            if named.count >= Self.named { break }
+            guard let name = match.name, !named.contains(where: { $0.id == match.id }) else { continue }
+            named.append(StoreApp(id: match.id, name: name, developer: match.developer))
+        }
+        return named
+    }
+
+    private func recents() -> [StoreApp] {
+        if let recent { return recent }
+        var read: [StoreApp] = []
+        if !Launch.sample {
+            for entry in (UserDefaults.standard.array(forKey: Self.recentKey) as? [[String: Any]]) ?? [] {
+                guard let id = entry["id"] as? Int, id > 0, let name = entry["name"] as? String else { continue }
+                read.append(StoreApp(id: id, name: name, developer: entry["developer"] as? String))
+            }
+        }
+        recent = read
+        return read
+    }
+
+    /// Notes that an app was asked about. A new one changes which apps the system knows by name.
+    private func asked(about app: StoreApp) {
+        var list = recents()
+        let new = !list.contains { $0.id == app.id && $0.name == app.name }
+        list.removeAll { $0.id == app.id }
+        list.insert(StoreApp(id: app.id, name: app.name, developer: app.developer), at: 0)
+        list = Array(list.prefix(Self.mostRecent))
+        recent = list
+        guard !Launch.sample else { return }
+        let entries: [[String: Any]] = list.map { entry in
+            var kept: [String: Any] = ["id": entry.id, "name": entry.name]
+            if let developer = entry.developer { kept["developer"] = developer }
+            return kept
+        }
+        UserDefaults.standard.set(entries, forKey: Self.recentKey)
+        if new { FoldfinchShortcuts.updateAppShortcutParameters() }
     }
 
     /// Whether this app still has to be confirmed. Asked once: the answer clears it.
@@ -171,6 +241,7 @@ actor AppLookup {
     /// What the sources say about an app, read from the copies on the device.
     func answer(for app: StoreApp) async -> Core.Answer {
         let unread = await Core.shared.open(Launch.feeds)
+        asked(about: app)
         if let answer = await Core.shared.answer(for: app.id, name: app.name, developer: app.developer, unread: unread) {
             return answer
         }

@@ -56,6 +56,18 @@ function answer(work) {
     return app ? { id: app.id, name: app.name, developer: app.developer, storefront: app.storefront } : null;
   }),
   /**
+   * Listed apps with a name, the ones most directories list first, then the ones tested on a Duo,
+   * then by name. For the names an action is told ahead of time, which have a ceiling.
+   * @param {number} limit
+   */
+  known: (limit) => answer(() => {
+    const tested = (/** @type {{ observations: { deviceTested: boolean | null }[] }} */ app) => app.observations.some((item) => item.deviceTested === true);
+    const apps = [...open().library.apps.values()].filter((app) => typeof app.name === "string" && app.name !== "");
+    apps.sort((a, b) => b.observations.length - a.observations.length || Number(tested(b)) - Number(tested(a))
+      || (String(a.name).toLowerCase() < String(b.name).toLowerCase() ? -1 : 1));
+    return apps.slice(0, Math.max(0, Math.min(Number(limit) || 0, 500))).map((app) => ({ id: app.id, name: app.name, developer: app.developer }));
+  }),
+  /**
    * What the sources say about one app.
    * @param {number} id
    * @param {string} known  JSON: a name and developer for an app no directory lists, and the providers that could not be read.
