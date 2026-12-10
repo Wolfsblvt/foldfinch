@@ -109,6 +109,9 @@ struct ActionPreview: View {
         /// What the action says with the answer, and the line it adds to the card.
         var says: String?
         var hint: String?
+        /// What was said to "What do you see?" instead of choosing one, and what came of it.
+        var heard: String?
+        var took: String?
     }
 
     var body: some View {
@@ -137,8 +140,13 @@ struct ActionPreview: View {
                                 AnswerCard(answer: answer, hint: shown.hint).background(.quaternary, in: .rect(cornerRadius: 14))
                             }
                         }
-                        if shown.saw != nil {
-                            part(shown.later ? "After the question, offers" : "Then offers") {
+                        if let heard = shown.heard {
+                            part("After the question, hears") { Text("“\(heard)”").font(.title3) }
+                        }
+                        if let took = shown.took {
+                            part("Reads a choice out of it, says it back and asks") { Text(took) }
+                        } else if shown.saw != nil {
+                            part(shown.heard != nil ? "Fits none of the six, so they stay to choose from" : shown.later ? "After the question, offers" : "Then offers") {
                                 ForEach(Sighting.allCases, id: \.rawValue) { sighting in
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(sighting.word).font(.body.weight(shown.saw == sighting ? .bold : .regular))
@@ -150,6 +158,7 @@ struct ActionPreview: View {
                     }
                     if let kept = shown.kept, let saw = shown.saw, let app = shown.apps.first {
                         if kept.note == nil { part("Then asks") { Text(Said.noteQuestion) } }
+                        if shown.heard != nil, kept.note != nil { part("Keeps the sentence as the note, and does not ask for one") { EmptyView() } }
                         part("Then says") { Text(Said.kept(app, saw, noted: kept.note != nil)) }
                         part("And shows") {
                             KeptCard(name: app.name, saw: saw, note: kept.note)
@@ -176,7 +185,8 @@ struct ActionPreview: View {
     }
 
     /// Runs what the action runs. `asked` is `app=<name or App Store ID>` and, for a report, `&saw=<id>`.
-    /// `&then=1` shows only what follows the question.
+    /// `&then=1` shows only what follows the question. `&said=<a sentence>` is what a person says to
+    /// the question instead of choosing; `saw` is then what they choose if the sentence fits none.
     private static func run(_ asked: String) async -> Shown {
         var parts: [String: String] = [:]
         for pair in asked.split(separator: "&") {
@@ -196,8 +206,21 @@ struct ActionPreview: View {
         shown.answer = answer
         shown.says = Said.checked(answer, app)
         shown.hint = Said.keepHint(answer, app)
-        if let saw = parts["saw"].flatMap(Sighting.init(rawValue:)) {
-            let kept = await SeenStore.shared.add(appId: app.id, name: app.name, developer: app.developer, saw: saw.rawValue, note: parts["note"]?.replacingOccurrences(of: "_", with: " "))
+        var saw = parts["saw"].flatMap(Sighting.init(rawValue:))
+        var note = parts["note"]?.replacingOccurrences(of: "_", with: " ")
+        if let sentence = parts["said"]?.replacingOccurrences(of: "_", with: " ") {
+            await Heard.shared.listen()
+            let left = await Heard.shared.choices(saidAs: sentence)
+            let heard = await Heard.shared.take()
+            shown.heard = sentence
+            if left.count == 1, let pick = left.first?.saw {
+                saw = pick
+                if heard?.pick == pick { shown.took = Said.took(pick) }
+            }
+            if note == nil { note = heard?.note }
+        }
+        if let saw {
+            let kept = await SeenStore.shared.add(appId: app.id, name: app.name, developer: app.developer, saw: saw.rawValue, note: note)
             shown.saw = saw
             shown.kept = kept
             shown.says = Said.question(answer)

@@ -10,7 +10,7 @@
  * and whatever cannot be answered is `null`.
  */
 import { findApps, openLibrary, plainAnswer } from "../../../../packages/plain-answer/src/index.js";
-import { readSeen, reportText } from "../../../../packages/plain-answer/src/sightings.js";
+import { SIGHTINGS, placeWords, readSeen, reportText, sightingSaid } from "../../../../packages/plain-answer/src/sightings.js";
 import { PROVIDERS } from "../../../../packages/compat-core/src/providers/registry.js";
 import { PlainURL } from "./url.js";
 
@@ -77,6 +77,13 @@ function answer(work) {
     const unread = [...new Set([...(Array.isArray(more.unread) ? more.unread : []), ...open().unread])];
     return plainAnswer(open().library, Number(id), { name: more.name ?? null, developer: more.developer ?? null, unread });
   }),
+  /**
+   * Which of the fixed list a spoken or typed sentence means, and whether the sentence is worth
+   * keeping as a note. @param {string} sentence
+   */
+  said: (sentence) => answer(() => sightingSaid(sentence)),
+  /** What else each of the fixed list answers to when said: its phrases, and its place in the list. */
+  phrases: () => answer(() => Object.fromEntries(SIGHTINGS.map((item, index) => [item.id, [...item.phrases, ...placeWords(index)]]))),
   /** A kept observation as a report to paste. @param {string} seen  JSON of the observation. */
   report: (seen) => answer(() => {
     const read = readSeen(JSON.parse(seen));

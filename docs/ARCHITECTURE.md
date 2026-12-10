@@ -73,7 +73,8 @@ a name, a link or an ID ──▶ AppLookup ──▶ Core (compat-core in JavaS
                                     │
                                     ▼
                    the answer, spoken and shown ──▶ "What do you see?" ──▶ SeenStore
-                                                     a short fixed list     the person's own, on the device
+                                                     six to tap, or a       the person's own, on the device
+                                                     sentence the core reads
 ```
 
 - **The core runs natively here for the first time.** The build bundles `compat-core`, the reading rules and [`packages/plain-answer`](../packages/plain-answer/README.md) into one script, `core.js`, and `Core` runs it in JavaScriptCore. It hands the script each provider's file as text and gets JSON back. JavaScriptCore has no `URL`, so the bundle brings a small stand-in that is tested against the same corpus as the real one.

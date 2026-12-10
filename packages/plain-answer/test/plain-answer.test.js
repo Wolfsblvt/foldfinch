@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { sampleFiles } from "../../../design/direction/specimens.mjs";
 import { PROVIDERS } from "../../compat-core/src/index.js";
 import { findApps, openLibrary, plainAnswer } from "../src/index.js";
-import { NOTE_MAX, SIGHTINGS, readSeen, readSeenList, reportText } from "../src/sightings.js";
+import { NOTE_MAX, SIGHTINGS, placeWords, readSeen, readSeenList, reportText, sightingSaid } from "../src/sightings.js";
 
 const texts = Object.fromEntries(Object.entries(sampleFiles()).map(([id, file]) => [id, JSON.stringify(file)]));
 const { library, unread } = openLibrary(texts);
@@ -120,4 +120,62 @@ test("the list a person chooses from is short, and every entry can be stored and
     /^An App on iPhone Duo: is made for the Duo: it changes its layout for the open inner display\.\nNote: Two columns when open\.\n/);
   assert.equal(new Set(SIGHTINGS.map((item) => item.id)).size, SIGHTINGS.length);
   for (const item of SIGHTINGS) assert.ok(/^[a-z-]+$/.test(item.id) && item.word && item.gloss && item.sentence);
+});
+
+// A phrase is how a spoken sentence finds its choice, so one that two choices answer to would be a coin toss.
+test("every choice answers to other words, and no word means two choices", () => {
+  /** @type {Map<string, string>} */ const owner = new Map();
+  SIGHTINGS.forEach(({ id, word, phrases }, index) => {
+    assert.ok(phrases.length >= 5, `${id} has few other words`);
+    for (const phrase of [word, ...phrases, ...placeWords(index)]) {
+      const key = phrase.toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+      assert.notEqual(key, "", `${id} has an empty phrase`);
+      assert.equal(owner.get(key), undefined, `"${phrase}" is said for ${owner.get(key)} and for ${id}`);
+      owner.set(key, id);
+    }
+  });
+});
+
+test("a label, a phrase or a place in the list is that choice word for word, with or without small words around it", () => {
+  for (const { id, word, phrases } of SIGHTINGS) {
+    for (const phrase of [word, ...phrases]) {
+      assert.deepEqual(sightingSaid(phrase), { id, exact: true, note: null }, phrase);
+      assert.deepEqual(sightingSaid(`It's just ${phrase.toLowerCase()} on the Duo.`), { id, exact: true, note: null }, phrase);
+    }
+  }
+  assert.deepEqual(sightingSaid("it has no Duo support"), { id: "bars", exact: true, note: null });
+  assert.deepEqual(sightingSaid("The first one"), { id: "bars", exact: true, note: null });
+  assert.deepEqual(sightingSaid("number two"), { id: "fills", exact: true, note: null });
+  assert.deepEqual(sightingSaid("3"), { id: "made", exact: true, note: null });
+  assert.deepEqual(sightingSaid("the sixth"), { id: "crashes", exact: true, note: null });
+});
+
+test("a sentence that says more names its choice and is handed back as the note", () => {
+  const borders = "it only shows in the middle with black borders left and right";
+  assert.deepEqual(sightingSaid(borders), { id: "bars", exact: false, note: borders });
+  const camera = "Sometimes it crashes when I open the camera";
+  assert.deepEqual(sightingSaid(camera), { id: "crashes", exact: false, note: camera });
+  // A place in the list is only the whole answer: "one" in a sentence is a word like any other.
+  assert.deepEqual(sightingSaid("this one is blurry"), { id: "stretched", exact: false, note: "this one is blurry" });
+  // Two phrases of the same choice are still one choice.
+  assert.equal(sightingSaid("two columns with a list on the left, like a tablet layout").id, "made");
+  assert.equal(sightingSaid(`  ${"very ".repeat(10)}blurry text   everywhere `).note, `${"very ".repeat(10)}blurry text everywhere`);
+});
+
+test("a sentence that names no choice, two, or the opposite of one names none, and is still the note", () => {
+  for (const sentence of [
+    "works perfectly on the Duo",          // a verdict, not something seen
+    "full screen but blurry",              // two choices
+    "no black bars",                       // the opposite
+    "it is not really full screen",        // "not" outside the phrase
+    "it never crashes for me",
+    "the keyboard sits over half of it",
+  ]) assert.deepEqual(sightingSaid(sentence), { id: null, exact: false, note: sentence }, sentence);
+  // "Not full screen" is a phrase of its own, and the longer phrase is the one that was said.
+  assert.equal(sightingSaid("not full screen").id, "bars");
+  assert.equal(sightingSaid("it doesn't fill the screen").id, "bars");
+  // A word or two that fits nothing is not worth keeping: a search field hands over every keystroke.
+  assert.deepEqual(sightingSaid("been"), { id: null, exact: false, note: null });
+  assert.deepEqual(sightingSaid("no idea"), { id: null, exact: false, note: null });
+  for (const not of ["", "   ", null, undefined, 7, {}, "word ".repeat(61)]) assert.deepEqual(sightingSaid(not), { id: null, exact: false, note: null });
 });

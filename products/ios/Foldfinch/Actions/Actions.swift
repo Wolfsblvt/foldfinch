@@ -33,6 +33,13 @@ enum Said {
         keepHint(answer, app).map { "\(answer.spoken) \($0)" } ?? answer.spoken
     }
 
+    /// A choice read out of a sentence is said back before it is kept.
+    static func took(_ saw: Sighting) -> String {
+        "I took that as “\(saw.word)”. Is that right?"
+    }
+
+    static let whichFits = "Which of these fits best?"
+
     static let noteQuestion = "Anything to add, in your own words? Say it, or say no."
 
     /// What was said to the note question, or nothing when it was a no.
@@ -147,7 +154,7 @@ struct ReportApp: AppIntent {
     var app: StoreApp
 
     @Parameter(title: "What You See")
-    var saw: Sighting?
+    var saw: SeenChoice?
 
     @Parameter(title: "Note")
     var note: String?
@@ -167,15 +174,30 @@ struct ReportApp: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog & ShowsSnippetView {
         try await Said.settle(app, in: $app)
         let answer = await AppLookup.shared.answer(for: app)
-        var chosen = saw
+        var chosen = saw?.saw
+        var words = note
         if chosen == nil {
+            await Heard.shared.listen()
             // What the sources say comes first, in the same breath as the question.
-            let asked: Sighting? = try await $saw.requestValue(Said.dialog(Said.question(answer)))
-            chosen = asked
+            let asked: SeenChoice? = try await $saw.requestValue(Said.dialog(Said.question(answer)))
+            guard let asked else { throw $saw.needsValueError(Said.dialog("What do you see?")) }
+            chosen = asked.saw
+            if let heard = await Heard.shared.take() {
+                // A sentence that said more than a choice's name is the person's note.
+                if words == nil { words = heard.note }
+                // A choice read out of a sentence was chosen by nobody yet: it is said back first.
+                if heard.pick == asked.saw {
+                    let right = try await $saw.requestConfirmation(for: asked, dialog: Said.dialog(Said.took(asked.saw)))
+                    if !right {
+                        let six = await Heard.shared.choices()
+                        chosen = try await $saw.requestDisambiguation(among: six, dialog: Said.dialog(Said.whichFits)).saw
+                    }
+                }
+            }
         }
         guard let chosen else { throw $saw.needsValueError(Said.dialog("What do you see?")) }
         // Kept before the note is asked for, so leaving at that question loses nothing.
-        var kept = await SeenStore.shared.add(appId: app.id, name: app.name, developer: app.developer, saw: chosen.rawValue, note: note)
+        var kept = await SeenStore.shared.add(appId: app.id, name: app.name, developer: app.developer, saw: chosen.rawValue, note: words)
         if kept.note == nil, asksNote {
             let heard: String? = try await $note.requestValue(Said.dialog(Said.noteQuestion))
             if let words = Said.note(heard), let noted = await SeenStore.shared.note(kept.id, words) { kept = noted }

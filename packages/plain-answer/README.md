@@ -19,6 +19,7 @@ Plain JavaScript, no dependencies, and no networking or storage. Like `compat-co
 - **One line per source.** `plainAnswer` never folds sources into a score. When they differ, the sentence says so and names each.
 - **A person's observation is not a source.** `sightings.js` knows nothing of providers, and nothing here joins an observation into an answer.
 - **The list is fixed and shared.** The page and the native actions offer the same six, word for word; `products/ios/Foldfinch/core/core.test.js` holds the Swift list to this one.
+- **A spoken sentence is read here, carefully.** `sightingSaid` says which of the six a sentence means, from each one's `phrases`. It names one only when the sentence holds that one's phrases and no other's, with no "not" or "no" outside them; otherwise it names none and the person is shown the list. A sentence that says more than a choice's name comes back as the note.
 - **Kept data is untrusted when read back.** `readSeen` drops anything that is not a whole observation with a known choice, and bounds the note.
 
 ## Where the words come from

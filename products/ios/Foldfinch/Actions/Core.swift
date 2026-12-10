@@ -51,6 +51,16 @@ actor Core {
         let storeUrl: String
     }
 
+    /// What a sentence says about what a person sees.
+    struct Reading: Decodable, Sendable {
+        /// The one of the fixed list it names, or nothing when it names none or more than one.
+        let id: String?
+        /// True when the sentence is a label, a phrase or a place in the list, and nothing more.
+        let exact: Bool
+        /// The sentence, when it says more than which one it is.
+        let note: String?
+    }
+
     /// A copy checked within this long is answered from at once.
     private static let usableFor: TimeInterval = 3 * 24 * 60 * 60
     /// Past this it is still answered from, and checked again afterwards for the next time.
@@ -114,6 +124,16 @@ actor Core {
         if let developer { known["developer"] = developer }
         guard let data = try? JSONSerialization.data(withJSONObject: known), let text = String(data: data, encoding: .utf8) else { return nil }
         return decoded(Answer.self, call("answer", [id, text]))
+    }
+
+    /// Which of the fixed list a spoken or typed sentence means.
+    func said(_ sentence: String) -> Reading? {
+        decoded(Reading.self, call("said", [sentence]))
+    }
+
+    /// What else each of the fixed list answers to when said, by its id.
+    func phrases() -> [String: [String]] {
+        decoded([String: [String]].self, call("phrases", [])) ?? [:]
     }
 
     /// A kept observation as a report to paste into a community's form.
