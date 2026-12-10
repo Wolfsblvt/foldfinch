@@ -8,6 +8,7 @@
  * - `direction.html`      the interface, built from `design/direction/`
  * - `feeds.json`          which files the app may fetch: every provider in the registry that has a feed
  * - `sample-<id>.json`    one small real file per provider, from `fixtures/`, for launches that name a scene
+ * - `core.js`             the core as the actions run it in JavaScriptCore, from `Foldfinch/core/`
  *
  * Into `SafariExtension/Resources/`:
  * - `manifest.json`       from `SafariExtension/web/`, with the app's version
@@ -43,7 +44,10 @@ for (const { id } of feeds) {
   if (!samples[id]) throw new Error(`No sample for ${id} in fixtures/providers/.`);
   writeFileSync(resolve(out, `sample-${id}.json`), JSON.stringify(samples[id]) + "\n");
 }
-console.log(`${out}\n${feeds.length} feeds: ${feeds.map((feed) => feed.id).join(", ")}`);
+// One function around the whole script: the engine keeps only the `core` it sets.
+const core = bundleScript(resolve(here, "Foldfinch/core/core.js"));
+writeFileSync(resolve(out, "core.js"), `(() => {\n${core}\n})();\n`);
+console.log(`${out}\n${feeds.length} feeds: ${feeds.map((feed) => feed.id).join(", ")} · core.js ${(core.length / 1024).toFixed(0)} KB`);
 
 // ── The Safari extension ──
 const web = resolve(here, "SafariExtension/web");

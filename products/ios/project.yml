@@ -18,6 +18,8 @@ targets:
       - path: Foldfinch
         excludes:
           - "Resources/**"
+          # The core as the actions run it, before it is bundled into Resources/core.js.
+          - "core/**"
       # Built from design/direction before the project is generated; see the README.
       - path: Foldfinch/Resources
         buildPhase: resources
@@ -38,6 +40,9 @@ targets:
         CFBundleDisplayName: Foldfinch
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # How the name may be heard when it is said to Siri as two words.
+        INAlternativeAppNames:
+          - INAlternativeAppName: Fold Finch
         LSRequiresIPhoneOS: true
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen:

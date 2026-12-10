@@ -1,0 +1,73 @@
+// @ts-check
+/**
+ * The core as the app's native side runs it, in JavaScriptCore.
+ *
+ * Swift fetches and keeps the providers' files; this reads them. An action started by Siri or
+ * Shortcuts has no page to draw, so it asks here: which app a person meant, and what the sources say
+ * about it, in plain words. It is the same code the pages run, so an answer heard is the answer seen.
+ *
+ * Everything crosses as text. Swift hands over a provider's file as it holds it and gets JSON back,
+ * and whatever cannot be answered is `null`.
+ */
+import { findApps, openLibrary, plainAnswer } from "../../../../packages/plain-answer/src/index.js";
+import { readSeen, reportText } from "../../../../packages/plain-answer/src/sightings.js";
+import { PROVIDERS } from "../../../../packages/compat-core/src/providers/registry.js";
+import { PlainURL } from "./url.js";
+
+if (typeof (/** @type {any} */ (globalThis).URL) !== "function") /** @type {any} */ (globalThis).URL = PlainURL;
+
+/** The providers that publish a file. */
+const FEEDS = PROVIDERS.filter((provider) => provider.feed).map((provider) => provider.id);
+/** Each provider's file as text, by provider id. @type {Record<string, string>} */
+const texts = {};
+/** @type {ReturnType<typeof openLibrary> | null} */ let opened = null;
+const open = () => (opened ??= openLibrary(texts));
+
+/** @param {() => unknown} work @returns {string} */
+function answer(work) {
+  try { return JSON.stringify(work() ?? null); } catch { return "null"; }
+}
+
+/** @type {any} */ (globalThis).core = {
+  /**
+   * Takes one provider's file. Returns how many of its records could be used, or `null` when it is
+   * not that provider's file; the copy already held then stays.
+   * @param {string} provider @param {string} text
+   */
+  load: (provider, text) => answer(() => {
+    if (typeof provider !== "string" || typeof text !== "string" || !FEEDS.includes(provider)) return null;
+    const before = texts[provider];
+    texts[provider] = text;
+    opened = null;
+    if (!open().unread.includes(provider)) {
+      let records = 0;
+      for (const app of open().library.apps.values()) records += app.observations.some((item) => item.provider === provider) ? 1 : 0;
+      return records;
+    }
+    if (before === undefined) delete texts[provider]; else texts[provider] = before;
+    opened = null;
+    return null;
+  }),
+  /** The apps a person may have meant. @param {string} query @param {number} limit */
+  find: (query, limit) => answer(() => findApps(open().library, query, Number(limit) || 5)),
+  /** One listed app by its App Store ID, or `null`. @param {number} id */
+  app: (id) => answer(() => {
+    const app = open().library.apps.get(Number(id));
+    return app ? { id: app.id, name: app.name, developer: app.developer, storefront: app.storefront } : null;
+  }),
+  /**
+   * What the sources say about one app.
+   * @param {number} id
+   * @param {string} known  JSON: a name and developer for an app no directory lists, and the providers that could not be read.
+   */
+  answer: (id, known) => answer(() => {
+    const more = JSON.parse(known || "{}");
+    const unread = [...new Set([...(Array.isArray(more.unread) ? more.unread : []), ...open().unread])];
+    return plainAnswer(open().library, Number(id), { name: more.name ?? null, developer: more.developer ?? null, unread });
+  }),
+  /** A kept observation as a report to paste. @param {string} seen  JSON of the observation. */
+  report: (seen) => answer(() => {
+    const read = readSeen(JSON.parse(seen));
+    return read ? reportText(read) : null;
+  }),
+};

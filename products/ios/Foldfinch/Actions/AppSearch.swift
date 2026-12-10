@@ -1,0 +1,141 @@
+import Foundation
+
+/// Apple's App Store search and lookup, for an app no directory lists.
+///
+/// The directories are looked through first. Only when they have no app called what the person said
+/// is Apple asked, through its documented Search API, and an App Store ID nobody names is asked about
+/// through its documented lookup. Asking tells Apple the name that was said, or the ID, and the
+/// device's region; no account, no cookie, nothing about the device. See docs/providers.md.
+///
+/// A name only finds candidates. The match that is kept is the App Store ID of the one the person chose.
+actor AppSearch {
+    static let shared = AppSearch(sample: Launch.sample)
+
+    private struct Reply: Decodable {
+        struct App: Decodable {
+            let trackId: Int?
+            let trackName: String?
+            let artistName: String?
+        }
+        let results: [App]
+    }
+
+    private struct Named: Codable {
+        var id: Int
+        var name: String
+        var developer: String?
+    }
+
+    /// How many apps one search asks for. More than a person wants read out.
+    private static let most = 5
+    /// A name typed letter by letter arrives as many questions. Only the one still waiting after this is sent.
+    private static let settle: Duration = .milliseconds(400)
+    /// One app's part of an answer is about 11 KB.
+    private static let largest = 512 * 1024
+    /// The apps found through Apple are remembered by name, so one chosen once can be named again.
+    private static let remembered = 300
+    private static let namesKey = "names"
+
+    private let sample: Bool
+    private let session: URLSession
+    private var answers: [String: [StoreApp]] = [:]
+    private var asked = 0
+    private var names: [Named]?
+
+    /// - Parameter sample: Ask Apple nothing and remember nothing. Used when a launch is a photograph.
+    init(sample: Bool) {
+        self.sample = sample
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpCookieStorage = nil
+        configuration.httpShouldSetCookies = false
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        configuration.timeoutIntervalForRequest = 8
+        configuration.timeoutIntervalForResource = 12
+        session = URLSession(configuration: configuration)
+    }
+
+    /// The apps Apple's search finds for a name.
+    func apps(named said: String) async -> [StoreApp] {
+        let term = said.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !sample, term.count >= 3, term.count <= 80 else { return [] }
+        let key = term.lowercased()
+        if let held = answers[key] { return held }
+        asked += 1
+        let mine = asked
+        try? await Task.sleep(for: Self.settle)
+        guard mine == asked else { return [] }
+
+        guard var address = URLComponents(string: "https://itunes.apple.com/search") else { return [] }
+        address.queryItems = [
+            URLQueryItem(name: "term", value: term),
+            URLQueryItem(name: "country", value: Self.country),
+            URLQueryItem(name: "media", value: "software"),
+            URLQueryItem(name: "entity", value: "software"),
+            URLQueryItem(name: "limit", value: String(Self.most)),
+        ]
+        guard let url = address.url, let found = await ask(url) else { return [] }
+        let apps = Array(found.prefix(Self.most))
+        if answers.count > 40 { answers.removeAll() }
+        answers[key] = apps
+        for app in apps { remember(app) }
+        return apps
+    }
+
+    /// One app by its App Store ID: from what is remembered, and otherwise from Apple's lookup.
+    func app(numbered id: Int) async -> StoreApp? {
+        if let known = known(id) { return known }
+        guard !sample, id > 0, let url = URL(string: "https://itunes.apple.com/lookup?id=\(id)&country=\(Self.country)") else { return nil }
+        guard let app = await ask(url)?.first(where: { $0.id == id }) else { return nil }
+        remember(app)
+        return app
+    }
+
+    /// An app found through Apple before, by its App Store ID. Asks nobody.
+    func known(_ id: Int) -> StoreApp? {
+        kept().first { $0.id == id }.map { StoreApp(id: $0.id, name: $0.name, developer: $0.developer) }
+    }
+
+    // MARK: Asking Apple
+
+    private func ask(_ url: URL) async -> [StoreApp]? {
+        var request = URLRequest(url: url)
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        guard let (data, response) = try? await session.data(for: request),
+            (response as? HTTPURLResponse)?.statusCode == 200, data.count <= Self.largest,
+            let reply = try? JSONDecoder().decode(Reply.self, from: data)
+        else { return nil }
+        return reply.results.compactMap { app in
+            guard let id = app.trackId, id > 0, let name = app.trackName, !name.isEmpty else { return nil }
+            return StoreApp(id: id, name: String(name.prefix(120)), developer: app.artistName.map { String($0.prefix(120)) })
+        }
+    }
+
+    /// The device's region as a storefront, so the names are the ones the person sees in their App Store.
+    private static var country: String {
+        let region = Locale.current.region?.identifier.lowercased() ?? "us"
+        return region.count == 2 && region.allSatisfy({ $0.isASCII && $0.isLetter }) ? region : "us"
+    }
+
+    // MARK: The names remembered
+
+    private func kept() -> [Named] {
+        if let names { return names }
+        var read: [Named] = []
+        if !sample, let data = UserDefaults.standard.data(forKey: Self.namesKey) {
+            read = (try? JSONDecoder().decode([Named].self, from: data)) ?? []
+        }
+        names = read
+        return read
+    }
+
+    private func remember(_ app: StoreApp) {
+        var list = kept().filter { $0.id != app.id }
+        list.append(Named(id: app.id, name: app.name, developer: app.developer))
+        list = Array(list.suffix(Self.remembered))
+        names = list
+        if !sample, let data = try? JSONEncoder().encode(list) {
+            UserDefaults.standard.set(data, forKey: Self.namesKey)
+        }
+    }
+}
