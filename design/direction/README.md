@@ -157,10 +157,11 @@ The Share Sheet lookup shows the whole answer and the links to the communities w
 
 A person can keep what they see an app do on their own Duo. It is theirs, and the screens never let it read as a source.
 
-- **On an answer** it sits under its own title, "What you saw", after every source, with a mark that says Yours. Each one shows what was seen, the note, and when. From it: **Report it**, which opens the report sheet with the report's text shown and copied for a community's form; **Copy report**; and **Remove**.
-- **Adding one** is a sheet with one question, "What do you see?", five choices and room for a note. The five: Black bars, Fills the display, Stretched or blurry, Cut off or covered, Crashes or freezes. Each has a line saying what it looks like. The sheet says it is kept on the device and nothing is sent.
-- **In the Shortlist** they are listed under "What I've seen", each leading to its app.
-- **The same five, word for word, are what Siri offers.** The list lives in [`packages/plain-answer`](../../packages/plain-answer/README.md), and a test holds the native list to it.
+- **On an answer** it sits under its own title, "What you saw", after every source, with a mark that says Yours. Each one shows what was seen, the note, and when. From it: **Report it**, which opens the report sheet with the report's text shown and copied for a community's form; **Copy report**; **Add a note** or **Edit note**; and **Remove**.
+- **Adding one** is a sheet with one question, "What do you see?", six choices and room for a note. The six: Black bars, Fills the display, Made for the Duo, Stretched or blurry, Cut off or covered, Crashes or freezes. Each has a line saying what it looks like. The sheet says it is kept on the device and nothing is sent.
+- **In the Shortlist** they are listed under "What I've seen", each with its note and leading to its app. The title has a plus beside it, and it is there when the list is empty too.
+- **The plus** opens "Which app?": the search Look Up uses, over the directories on the device, or an App Store link. When the app is not listed, a button offers to look for the name in the App Store and says that this sends the name to Apple. The rows there carry no icons, because Apple's badge is not beside them. Choosing an app leads to "What do you see?". The scene key `pick=<words>` opens it with the words typed.
+- **The same six, word for word, are what Siri offers.** The list lives in [`packages/plain-answer`](../../packages/plain-answer/README.md), and a test holds the native list to it.
 - In a browser and in the photographs two examples stand in, and a change lasts as long as the page. In the app the list is the person's own, kept by the app.
 
 ### Asking from anywhere

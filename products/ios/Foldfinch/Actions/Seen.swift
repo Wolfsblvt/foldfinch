@@ -1,3 +1,4 @@
+import AppIntents
 import Foundation
 
 /// What a person saw an app do on their own Duo.
@@ -68,12 +69,26 @@ actor SeenStore {
             device: Self.model)
         list = Array(([seen] + all()).prefix(Self.most))
         write()
+        // An app the person has an observation about is one they can name in a single sentence.
+        if file != nil { FoldfinchShortcuts.updateAppShortcutParameters() }
         return seen
+    }
+
+    /// Sets the note on one kept observation, or clears it. Answers with the observation as it is
+    /// then, or with nothing when it is no longer kept.
+    func note(_ id: String, _ note: String?) -> Seen? {
+        var kept = all()
+        guard let index = kept.firstIndex(where: { $0.id == id }) else { return nil }
+        kept[index].note = Self.words(note, Self.longestNote)
+        list = kept
+        write()
+        return kept[index]
     }
 
     func remove(_ id: String) {
         list = all().filter { $0.id != id }
         write()
+        if file != nil { FoldfinchShortcuts.updateAppShortcutParameters() }
     }
 
     private func write() {

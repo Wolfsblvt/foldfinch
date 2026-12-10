@@ -38,6 +38,7 @@ const ICONS = {
   flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
   out: '<path d="M8 16 17 7M9 7h8v8"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  plus: '<path d="M5 12h14M12 5v14"/>',
   wifi: '<path d="M3 9.5a13 13 0 0 1 18 0M6.5 13a8 8 0 0 1 11 0M10 16.5a3 3 0 0 1 4 0"/>',
   alert: '<path d="M12 4 2.5 20h19zM12 10v4.5M12 17.5v.2"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>',

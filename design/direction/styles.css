@@ -197,6 +197,14 @@ body {
 .note-field { display: block; width: 100%; margin: 12px 0; padding: 12px 14px; border: 0; border-radius: 16px; background: var(--surface); color: var(--label); font: inherit; resize: none; outline: 0; }
 .note-field:focus { box-shadow: 0 0 0 2px var(--tint); }
 .btn[disabled] { opacity: 0.45; pointer-events: none; }
+/* The person's own list has a way in of its own, and shows a note when there is one. */
+.section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.section-head .section-title { flex: 1; }
+.section-add { flex: none; width: 36px; height: 36px; margin: 0 2px 4px 0; background: var(--surface); color: var(--tint); }
+.row-note { display: block; margin-top: 2px; color: var(--label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.placeholder-short { min-height: 0; padding: 48px 20px 4px; }
+.sheet-tall { min-height: min(64%, 540px); }
+.pick .section-title { margin-top: 16px; }
 .row-act { flex: none; color: var(--tint); font-weight: 600; font-size: calc(14px * var(--ts)); }
 
 /* ───────────────────────── Sheets ───────────────────────── */

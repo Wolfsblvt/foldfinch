@@ -4,6 +4,8 @@ import SwiftUI
 /// Nothing is merged, and a provider's words are text.
 struct AnswerCard: View {
     let answer: Core.Answer
+    /// A line under the sources, in the product's own voice. Never a source's.
+    var hint: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -19,6 +21,9 @@ struct AnswerCard: View {
                         Text(meta).font(.caption).foregroundStyle(.secondary)
                     }
                 }
+            }
+            if let hint {
+                Text(hint).font(.caption).foregroundStyle(.secondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -47,6 +52,39 @@ struct KeptCard: View {
     }
 }
 
+/// The apps the system is told by name ahead of time, as a photograph shows them: how many, the first
+/// few as a person would say them, and the sentences that then work.
+struct NamedApps: View {
+    let apps: [StoreApp]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(verbatim: "NAMED TO SIRI AHEAD OF TIME: \(apps.count) OF AT MOST \(AppLookup.named)").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                ForEach(apps.prefix(14), id: \.id) { app in
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(app.short ?? app.name).font(.body.weight(.semibold))
+                        Text(also(app)).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            if let first = apps.first {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("SO ONE SENTENCE WORKS").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    Text(verbatim: "“Report \(first.short ?? first.name) in Foldfinch”")
+                    Text(verbatim: "“Check \(first.short ?? first.name) with Foldfinch”")
+                }
+            }
+        }
+    }
+
+    /// The line under a name: its whole store name when it is said for short, and its maker otherwise.
+    private func also(_ app: StoreApp) -> String {
+        if app.short != nil { return "Also as: \(app.name)" }
+        return app.developer ?? "App Store ID \(app.id)"
+    }
+}
+
 /// What an action would say and show, on a screen of its own.
 ///
 /// Siri and Shortcuts cannot be driven when a build is photographed. A launch with `-action` runs the
@@ -66,13 +104,19 @@ struct ActionPreview: View {
         var report: String?
         /// Only what follows the question: one screen does not hold a whole report.
         var later = false
+        /// The apps the system is told by name ahead of time, when that is what was asked for.
+        var named: [StoreApp]?
+        /// What the action says with the answer, and the line it adds to the card.
+        var says: String?
+        var hint: String?
     }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 if let shown {
-                    if !shown.later {
+                    if let named = shown.named { NamedApps(apps: named) }
+                    if !shown.later, shown.named == nil {
                         part("Heard") { Text("“\(shown.said)”").font(.title3) }
                         part(shown.apps.count > 1 ? "Found \(shown.apps.count), and asks which: by number or by tap" : "Found") {
                             if shown.apps.isEmpty { Text("No app by that name.") }
@@ -88,8 +132,10 @@ struct ActionPreview: View {
                     }
                     if let answer = shown.answer {
                         if !shown.later {
-                            part("Says") { Text(shown.saw == nil && shown.kept == nil ? answer.spoken : Said.question(answer)) }
-                            part("Shows") { AnswerCard(answer: answer).background(.quaternary, in: .rect(cornerRadius: 14)) }
+                            part("Says") { Text(shown.says ?? answer.spoken) }
+                            part("Shows") {
+                                AnswerCard(answer: answer, hint: shown.hint).background(.quaternary, in: .rect(cornerRadius: 14))
+                            }
                         }
                         if shown.saw != nil {
                             part(shown.later ? "After the question, offers" : "Then offers") {
@@ -103,7 +149,8 @@ struct ActionPreview: View {
                         }
                     }
                     if let kept = shown.kept, let saw = shown.saw, let app = shown.apps.first {
-                        part("Then says") { Text(Said.kept(app, saw)) }
+                        if kept.note == nil { part("Then asks") { Text(Said.noteQuestion) } }
+                        part("Then says") { Text(Said.kept(app, saw, noted: kept.note != nil)) }
                         part("And shows") {
                             KeptCard(name: app.name, saw: saw, note: kept.note)
                                 .background(.quaternary, in: .rect(cornerRadius: 14))
@@ -138,14 +185,23 @@ struct ActionPreview: View {
         }
         var shown = Shown(said: (parts["app"] ?? "").replacingOccurrences(of: "_", with: " "))
         shown.later = parts["then"] == "1"
+        if parts["named"] == "1" {
+            shown.named = await AppLookup.shared.suggested()
+            return shown
+        }
         shown.apps = await AppLookup.shared.apps(saidAs: shown.said)
         guard shown.apps.count == 1, let app = shown.apps.first else { return shown }
         if await AppLookup.shared.takeUnsure(app.id) { shown.confirm = Said.confirm(app) }
-        shown.answer = await AppLookup.shared.answer(for: app)
+        let answer = await AppLookup.shared.answer(for: app)
+        shown.answer = answer
+        shown.says = Said.checked(answer, app)
+        shown.hint = Said.keepHint(answer, app)
         if let saw = parts["saw"].flatMap(Sighting.init(rawValue:)) {
             let kept = await SeenStore.shared.add(appId: app.id, name: app.name, developer: app.developer, saw: saw.rawValue, note: parts["note"]?.replacingOccurrences(of: "_", with: " "))
             shown.saw = saw
             shown.kept = kept
+            shown.says = Said.question(answer)
+            shown.hint = nil
             shown.report = await Core.shared.report(kept)
         }
         return shown

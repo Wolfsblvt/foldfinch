@@ -98,6 +98,11 @@ actor Core {
         decoded(Match.self, call("app", [id]))
     }
 
+    /// Listed apps with a name: the ones most directories list first, then the ones tested on a Duo.
+    func known(_ limit: Int) -> [Match] {
+        decoded([Match].self, call("known", [limit])) ?? []
+    }
+
     /// What the sources say about one app.
     ///
     /// - Parameters:

@@ -108,7 +108,8 @@ actor IconStore {
     func icons(for ids: [Int], size: Size) async -> Answer {
         let asked = Array(ids.filter { $0 > 0 }.prefix(Self.mostAtOnce))
         var answer = Answer()
-        if sample {
+        // With the switch off, as on the sample, nothing is asked for and every app shows its letter.
+        if sample || !Switches.iconsInApp {
             answer.none = asked
             return answer
         }

@@ -114,6 +114,10 @@ test("a report says what was seen, when, on what, and which app by its ID", () =
 
 test("the list a person chooses from is short, and every entry can be stored and said", () => {
   assert.ok(SIGHTINGS.length <= 6);
+  // An app that only grows to the display and one made for it are told apart, as the directories do.
+  assert.ok(SIGHTINGS.some((item) => item.id === "fills") && SIGHTINGS.some((item) => item.id === "made"));
+  assert.match(reportText(/** @type {any} */ (readSeen({ id: "y", appId: 5, name: "An App", saw: "made", note: "  Two columns   when open. ", at: "2026-12-10T12:00:00" }))),
+    /^An App on iPhone Duo: is made for the Duo: it changes its layout for the open inner display\.\nNote: Two columns when open\.\n/);
   assert.equal(new Set(SIGHTINGS.map((item) => item.id)).size, SIGHTINGS.length);
   for (const item of SIGHTINGS) assert.ok(/^[a-z-]+$/.test(item.id) && item.word && item.gloss && item.sentence);
 });

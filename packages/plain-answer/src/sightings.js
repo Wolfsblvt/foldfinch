@@ -7,7 +7,9 @@
  * it becomes a report only when they take it to a community themselves.
  *
  * The list is short on purpose. It is what can be told at a glance with the Duo unfolded, said the
- * way a person would say it, and anything finer goes in the note.
+ * way a person would say it, and anything finer goes in the note. "Fills the display" and "Made for
+ * the Duo" are apart because both directories keep them apart: an app that only grows to the display
+ * against one that lays itself out for it.
  *
  * @typedef {object} Sighting
  * @property {string} id        Stored with an observation; never rename.
@@ -30,7 +32,8 @@
 /** @type {readonly Sighting[]} */
 export const SIGHTINGS = Object.freeze([
   { id: "bars", word: "Black bars", gloss: "Stays phone-sized, with bars at the sides.", sentence: "stays phone-sized when unfolded, with black bars at the sides" },
-  { id: "fills", word: "Fills the display", gloss: "Uses the whole inner display.", sentence: "fills the whole inner display when unfolded" },
+  { id: "fills", word: "Fills the display", gloss: "Fills it, with the same phone layout.", sentence: "fills the whole inner display when unfolded" },
+  { id: "made", word: "Made for the Duo", gloss: "A layout of its own: columns or a sidebar.", sentence: "is made for the Duo: it changes its layout for the open inner display" },
   { id: "stretched", word: "Stretched or blurry", gloss: "Scaled up, soft or out of shape.", sentence: "looks stretched or blurry when unfolded" },
   { id: "cutoff", word: "Cut off or covered", gloss: "Parts are missing, or hidden at the hinge or the edges.", sentence: "has parts cut off or covered when unfolded" },
   { id: "crashes", word: "Crashes or freezes", gloss: "It quits, hangs or won't open.", sentence: "crashes or freezes" },

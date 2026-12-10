@@ -14,8 +14,34 @@ enum Said {
         "\(answer.spoken) What do you see?"
     }
 
-    static func kept(_ app: StoreApp, _ saw: Sighting) -> String {
-        "Kept as yours: \(app.name), \(saw.word.lowercased()). It's in Foldfinch, under Shortlist."
+    static func kept(_ app: StoreApp, _ saw: Sighting, noted: Bool) -> String {
+        // Only the first letter goes small: "made for the Duo" keeps its name.
+        let word = saw.word.prefix(1).lowercased() + saw.word.dropFirst()
+        return "Kept as yours: \(app.name), \(word)\(noted ? ", with your note" : ""). It's in Foldfinch, under Shortlist."
+    }
+
+    /// For an app no directory lists: how to keep what the person sees, in the one sentence that
+    /// carries the app. It was just asked about, so the system knows it by name from here on.
+    static func keepHint(_ answer: Core.Answer, _ app: StoreApp) -> String? {
+        guard answer.listed == 0, answer.kind == "nothing" else { return nil }
+        let name = app.name.hasPrefix("App Store ID ") ? "an app" : (app.short ?? app.name)
+        return "You can still keep what you see: say “Report \(name) in Foldfinch”."
+    }
+
+    /// What a check says: the sources' answer, and for an unlisted app how to keep one's own.
+    static func checked(_ answer: Core.Answer, _ app: StoreApp) -> String {
+        keepHint(answer, app).map { "\(answer.spoken) \($0)" } ?? answer.spoken
+    }
+
+    static let noteQuestion = "Anything to add, in your own words? Say it, or say no."
+
+    /// What was said to the note question, or nothing when it was a no.
+    static func note(_ heard: String?) -> String? {
+        guard let heard else { return nil }
+        let words = heard.trimmingCharacters(in: .whitespacesAndNewlines)
+        let plain = words.lowercased().trimmingCharacters(in: CharacterSet.punctuationCharacters.union(.whitespaces))
+        let none: Set<String> = ["", "no", "nope", "no thanks", "no thank you", "nothing", "none", "skip", "not now", "that's all", "that’s all", "that is all"]
+        return none.contains(plain) ? nil : words
     }
 
     static func dialog(_ text: String) -> IntentDialog {
@@ -105,7 +131,9 @@ struct CheckApp: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<DuoAnswer> & ProvidesDialog & ShowsSnippetView {
         try await Said.settle(app, in: $app)
         let answer = await AppLookup.shared.answer(for: app)
-        return .result(value: DuoAnswer(answer), dialog: Said.dialog(answer.spoken), view: AnswerCard(answer: answer))
+        return .result(
+            value: DuoAnswer(answer), dialog: Said.dialog(Said.checked(answer, app)),
+            view: AnswerCard(answer: answer, hint: Said.keepHint(answer, app)))
     }
 }
 
@@ -124,10 +152,14 @@ struct ReportApp: AppIntent {
     @Parameter(title: "Note")
     var note: String?
 
+    @Parameter(title: "Ask for a Note", default: true)
+    var asksNote: Bool
+
     static var parameterSummary: some ParameterSummary {
         Summary("Report how \(\.$app) runs on iPhone Duo") {
             \.$saw
             \.$note
+            \.$asksNote
         }
     }
 
@@ -142,14 +174,25 @@ struct ReportApp: AppIntent {
             chosen = asked
         }
         guard let chosen else { throw $saw.needsValueError(Said.dialog("What do you see?")) }
-        let kept = await SeenStore.shared.add(appId: app.id, name: app.name, developer: app.developer, saw: chosen.rawValue, note: note)
+        // Kept before the note is asked for, so leaving at that question loses nothing.
+        var kept = await SeenStore.shared.add(appId: app.id, name: app.name, developer: app.developer, saw: chosen.rawValue, note: note)
+        if kept.note == nil, asksNote {
+            let heard: String? = try await $note.requestValue(Said.dialog(Said.noteQuestion))
+            if let words = Said.note(heard), let noted = await SeenStore.shared.note(kept.id, words) { kept = noted }
+        }
         let report = await Core.shared.report(kept) ?? ""
-        return .result(value: report, dialog: Said.dialog(Said.kept(app, chosen)), view: KeptCard(name: app.name, saw: chosen, note: kept.note))
+        return .result(
+            value: report, dialog: Said.dialog(Said.kept(app, chosen, noted: kept.note != nil)),
+            view: KeptCard(name: app.name, saw: chosen, note: kept.note))
     }
 }
 
 /// Makes both actions available to Siri, Spotlight, the Action button and the Shortcuts app from the
 /// moment the app is installed.
+///
+/// A phrase that carries an app works only for the apps the system was told ahead of time, and only
+/// once the app has been opened: `AppLookup.suggested()` names them, and `updateAppShortcutParameters()`
+/// says when they changed. The phrases without an app work from the start and ask "Which app?".
 struct FoldfinchShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -159,6 +202,9 @@ struct FoldfinchShortcuts: AppShortcutsProvider {
                 "Report an app with \(.applicationName)",
                 "Report Duo compatibility in \(.applicationName)",
                 "Tell \(.applicationName) what I see",
+                // One sentence, for the apps the system was told by name; see `AppLookup.named`.
+                "Report \(\.$app) in \(.applicationName)",
+                "Report \(\.$app) with \(.applicationName)",
             ],
             shortTitle: "Report an App",
             systemImageName: "square.and.pencil")
@@ -168,6 +214,8 @@ struct FoldfinchShortcuts: AppShortcutsProvider {
                 "Check an app with \(.applicationName)",
                 "Check an app in \(.applicationName)",
                 "Check Duo compatibility with \(.applicationName)",
+                "Check \(\.$app) with \(.applicationName)",
+                "Check \(\.$app) in \(.applicationName)",
             ],
             shortTitle: "Check an App",
             systemImageName: "magnifyingglass")
