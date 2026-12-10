@@ -34,6 +34,8 @@ final class LookupViewController: UIViewController, WKNavigationDelegate, WKScri
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
+        // The page keeps clear of the display's edges itself, as the app's page does.
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
         view.addSubview(webView)
         self.webView = webView
 

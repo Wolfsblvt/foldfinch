@@ -903,6 +903,9 @@ export function mount(container, options = {}) {
     return host;
   }
 
+  /** The Share Sheet scene's sheet and the lookup in it, with the appearance they were made for. */
+  let shareSheet = /** @type {{ look: string, sheet: HTMLElement, lookup: { show(view: any): void } } | null} */ (null);
+
   function renderHost() {
     const app = getApp(st.appId);
     if (st.surface === "safari") {
@@ -913,14 +916,17 @@ export function mount(container, options = {}) {
       return;
     }
     // The lookup as the Share Sheet extension draws it, from the same module, fed by what the app has loaded.
-    const lookup = h("div", { class: "share-lookup" });
-    mountLookup(lookup, { label: APP, theme: /** @type {any} */ (st.theme), text: st.text, motion: st.motion, state: st.lookup, done: () => {} })
-      .show(st.sharedOther ? { app: null, sharedHost: st.sharedOther } : { app, status, retry });
-    const scroll = h("div", { class: "share-scroll" }, lookup);
-    const top = hostLayer.querySelector(".share-scroll")?.scrollTop ?? 0;
-    hostLayer.replaceChildren(hostPage(app, null), h("div", { class: "share-dim" }),
-      h("div", { class: "share-sheet", role: "dialog", "aria-label": "Check Duo compatibility" }, scroll));
-    scroll.scrollTop = top;
+    // The sheet is kept across redraws, so it rises once and keeps its place while the directories arrive.
+    const look = [st.theme, st.text, st.motion].join(" ");
+    if (!shareSheet || shareSheet.look !== look || !shareSheet.sheet.isConnected) {
+      const holder = h("div", {});
+      const lookup = mountLookup(holder, { label: APP, theme: /** @type {any} */ (st.theme), text: st.text, motion: st.motion, state: st.lookup, done: () => {} });
+      shareSheet = { look, lookup, sheet: h("div", { class: "share-sheet", role: "dialog", "aria-label": "Check Duo compatibility" }, h("div", { class: "share-scroll" }, holder)) };
+    }
+    shareSheet.lookup.show(st.sharedOther ? { app: null, sharedHost: st.sharedOther } : { app, status, retry });
+    const page = hostPage(app, null);
+    if (shareSheet.sheet.isConnected) hostLayer.firstElementChild?.replaceWith(page);
+    else hostLayer.replaceChildren(page, h("div", { class: "share-dim" }), shareSheet.sheet);
   }
 
   // ───────────── Wiring ─────────────

@@ -18,14 +18,16 @@
   -webkit-text-size-adjust: 100%;
   text-align: start;
 }
-/* The system's sheet scrolls the whole lookup. The top line stays, so the way out is always there.
+/* Whatever holds the lookup says how far the display's edges reach into it, as `--lk-top` and so on.
+   Left unsaid, they do not: the prototype's sheet already sits inside them.
+   The system's sheet scrolls the whole lookup. The top line stays, so the way out is always there.
    On a wide sheet, as on the unfolded Duo, the answer keeps a readable column in the middle. */
-.lk { padding: 0 calc(16px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
-.lk-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; min-height: 52px; max-width: 640px; margin: 0 auto 6px; padding: calc(8px + env(safe-area-inset-top)) 0 8px; background: var(--bg); }
+.lk { padding: 0 calc(16px + var(--lk-right, 0px)) calc(28px + var(--lk-bottom, 0px)) calc(16px + var(--lk-left, 0px)); }
+.lk-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; min-height: 52px; max-width: 640px; margin: 0 auto 6px; padding: calc(8px + var(--lk-top, 0px)) 0 8px; background: var(--bg); }
 .lk-top .eyebrow { flex: 1; min-width: 0; }
 .lk-top .btn { font-weight: 650; }
 .lk-body { max-width: 640px; margin: 0 auto; }
 .lk-body .reading:first-child { margin-top: 0; }
 .lk-from { margin: 12px 0 0; }
-.lk-toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 3; width: max-content; max-width: calc(100% - 32px); transform: translate(-50%, 16px); opacity: 0; padding: 10px 18px; border-radius: 22px; background: var(--label); color: var(--bg); font-weight: 620; font-size: calc(14px * var(--ts)); text-align: center; transition: transform var(--t-mid) var(--ease), opacity var(--t-mid) ease; pointer-events: none; }
+.lk-toast { position: fixed; left: 50%; bottom: calc(20px + var(--lk-bottom, 0px)); z-index: 3; width: max-content; max-width: calc(100% - 32px); transform: translate(-50%, 16px); opacity: 0; padding: 10px 18px; border-radius: 22px; background: var(--label); color: var(--bg); font-weight: 620; font-size: calc(14px * var(--ts)); text-align: center; transition: transform var(--t-mid) var(--ease), opacity var(--t-mid) ease; pointer-events: none; }
 .lk-toast.is-on { transform: translate(-50%, 0); opacity: 1; }
