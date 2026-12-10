@@ -28,6 +28,7 @@ A screen can be opened directly by adding a scene to the address, as in `#solo?t
 | `surface` | `app`, `safari`, `share` |
 | `shared` | `other` shows the Share Sheet lookup's answer to a link that is not an app's page |
 | `open` | `1` opens the Safari section |
+| `guide` | `share` or `safari` opens that setup screen |
 | `scenario` | `fresh`, `loading`, `down`, `offline`, `first` |
 | `icons` | `1` draws stand-in app icons, to show where icons go without showing anyone's |
 | `theme`, `text` | `light` or `dark`; `default` or `large` |
@@ -142,12 +143,13 @@ The Safari section is one line under the app's name on its App Store page, marke
 
 The Share Sheet lookup shows the whole answer and the links to the communities without leaving the App Store. **The lookup in the prototype is the lookup the action ships,** drawn from the same package. It has a line at the top that stays, with the action's name and Done. The system does not promise an extension in the Share Sheet that it may open a link, so a tapped link is copied when it cannot open, and the lookup says so. Reporting opens in place with the app's routes, and a community's form gets the same treatment. There is no "Save to shortlist": the shortlist is out of an extension's reach for now. Anything can be shared to the action, so a share that is not an app's page gets "Nothing to check here". The system decides where the sheet sits; the prototype's placement is a guess.
 
-**Turning them on** is its own screen for each, under Settings → In Safari and the App Store, and from the first-use cards.
+**Turning them on** is its own screen for each, under Settings → In the App Store and Safari, and from the first-use cards. **The Share Sheet comes first everywhere.** Seen on an iPhone Duo on 10 December 2026, App Store links open the App Store app, so on the phone the Share Sheet is the way to see the answer from the store.
 
 - Numbered steps, one action each, with the system's own names for things.
 - **A button wherever the app can take the person there.** "Open Settings" opens Safari's extension settings directly on iOS 26.2 and later, which is the first version that lets an app do that; on an older system, or if that fails, it opens the app's own page in Settings, and the written path stays under the button. The Share Sheet has nothing to switch on, so its button opens an App Store page to try it on.
 - **A build without the extension says so.** The app tells the page which extensions it carries. Where one is missing, its row and its screen say "Not in this build yet" and show how it will work, instead of sending someone to look for a switch that is not there.
-- **The Safari screen says where it will not work.** Apple opens most App Store links in the App Store app, and then Safari shows no page. The screen says so under its steps and points to pasting the link in Look Up.
+- **Safari carries a note wherever the app presents it:** it does nothing on the Duo by default, because App Store links open the App Store app. Its first-use card and its settings row say so in a line. Its screen says so above its steps, with a way straight to the Share Sheet screen, and gives the steps under "On an iPad".
+- **The Share Sheet screen says both ways back:** Done, or a swipe down.
 - Not there yet: showing whether the Safari section is on. The system can report that from iOS 26.2, but only for an extension that exists.
 
 ## What is real and what is a stand-in
@@ -160,7 +162,7 @@ The Share Sheet lookup shows the whole answer and the links to the communities w
 | The counts from the dated feed survey, and in the app the counts of the files it holds | |
 | Developer names, as each directory lists them | |
 | Layout switching on the real viewport shape | Liquid Glass: a blur approximation in a browser |
-| | The steps for turning on the Safari extension and the share action: written from Apple's general pattern, not checked on a device |
+| | The steps for turning on the Safari extension: written from Apple's general pattern, not checked on a device. The share action was seen in the App Store app's Share Sheet on a Duo |
 | In the app: the directories' whole files, fetched by the app | In a browser, and in the photographs: the specimens |
 
 The disagreement cases come from five extra records cut unaltered from the live feeds, in `fixtures/providers/*.overlap.specimen.json`.

@@ -13,7 +13,7 @@ It is free and open source, runs entirely on your device, and has no account, no
 
 ## Where it stands
 
-**There is no app to install yet.** The project started on 9 December 2026. What exists today is the portable core that recognizes App Store listings and reads two community feeds, with tests. An iOS shell app carries a proposed design over the communities' real data. A first Safari extension and a first "Check Duo compatibility" action for the Share Sheet are built with it, and neither has been seen on a device. The product's own interface is not built.
+**There is no app to install yet.** The project started on 9 December 2026. What exists today is the portable core that recognizes App Store listings and reads two community feeds, with tests. An iOS shell app carries a proposed design over the communities' real data. A first Safari extension and a first "Check Duo compatibility" action for the Share Sheet are built with it. The Share Sheet action has run on an iPhone Duo. The Safari extension has not been seen working: on the Duo, App Store links open the App Store app, so Safari has no page to show it on. The product's own interface is not built.
 
 If you want to follow along or help, [the vision](docs/VISION.md) says where this is going and [the decisions](docs/DECISIONS.md) say what is settled.
 
@@ -21,8 +21,8 @@ If you want to follow along or help, [the vision](docs/VISION.md) says where thi
 
 | Where | What you get |
 | --- | --- |
-| Safari on iPhone and iPad | A compatibility section on App Store pages, with the evidence behind it |
-| App Store app | "Check Duo compatibility" in the Share Sheet |
+| App Store app | "Check Duo compatibility" in the Share Sheet. On an iPhone Duo this is the way in |
+| Safari on iPhone and iPad | A compatibility section on App Store pages, with the evidence behind it, wherever Safari shows the page. An iPhone Duo was seen to open the App Store app instead |
 | The app | Look up any app, keep a shortlist, and find the communities behind the data |
 | Later: Chrome and macOS Safari | The same section on desktop |
 

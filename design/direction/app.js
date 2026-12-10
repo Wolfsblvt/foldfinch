@@ -501,19 +501,22 @@ export function mount(container, options = {}) {
           step("Open an app in the App Store", app ? ext(storeUrl(app), `Open ${appName(app)}`, "btn btn-soft") : null),
           step("Tap Share"),
           step("Tap Check Duo compatibility", hint("Not in the list? Scroll to the end, tap Edit Actions and add it.")))),
-        h("p", { class: "cap", style: "margin:10px 4px 0" }, "There's nothing to switch on in Settings for this one. The answer opens over the App Store, and Done takes you back."));
+        h("p", { class: "cap", style: "margin:10px 4px 0" }, "There's nothing to switch on in Settings for this one. The answer opens over the App Store. Done, or a swipe down, takes you back."));
     }
     return h("div", { class: "pane-inner" }, h("h2", { class: "large-title" }, "Safari"),
-      h("p", { class: "foot", style: "margin:6px 0 14px" }, "The Duo answer, right on an app's App Store page."), soon,
+      h("p", { class: "foot", style: "margin:6px 0 14px" }, "The Duo answer on an app's App Store page, where Safari shows that page."), soon,
+      // Seen on a Duo on 10 December 2026: App Store links open the App Store app. Safari has no page there.
+      h("div", { class: "note note-soon", role: "note" }, icon("alert"),
+        h("span", {}, "On an iPhone, the Duo included, this does nothing by default. App Store links open the App Store app, so Safari has no page to put the answer on. Check from the App Store instead.",
+          h("button", { class: "btn btn-plain", onclick: () => select({ type: "guide", id: "share" }) }, "Show me how"))),
+      h("h3", { class: "section-title" }, "On an iPad"),
       h("div", { class: "card" }, h("ol", { class: "steps" },
         step("Open Safari's extensions",
           h("button", { class: "btn btn-primary", onclick: openSafariSettings }, icon("gear"), "Open Settings"),
           hint("Or go to Settings, Apps, Safari, Extensions.")),
         step(`Tap ${APP} and turn it on`),
         step("Allow it on apps.apple.com", hint("That's the only site it asks for.")),
-        step("Open any app's page in Safari", hint("The answer sits under the app's name.")))),
-      // Measured in December 2026: Apple answers an iPhone's Safari with a redirect into the App Store app.
-      h("p", { class: "cap", style: "margin:10px 4px 0" }, "Apple opens most App Store links in the App Store app, and then Safari never shows the page. When that happens, copy the app's link there and paste it in Look Up."));
+        step("Open an app's App Store page in Safari", hint("The answer sits under the app's name.")))));
   }
 
   function renderDetail() {
@@ -579,8 +582,8 @@ export function mount(container, options = {}) {
     if (st.scenario === "first" || st.intro) {
       inner.append(h("div", { class: "ways" },
         h("div", { class: "way" }, icon("paste"), h("div", {}, h("p", { class: "strong" }, "Paste an App Store link"), h("p", { class: "row-sub" }, "Works for any app, listed here or not."))),
-        h("button", { class: "way", onclick: () => select({ type: "guide", id: "safari" }) }, icon("compass"), h("div", { class: "row-main" }, h("p", { class: "strong" }, "See it on App Store pages"), h("p", { class: "row-sub" }, "Turn it on in Safari."))),
-        h("button", { class: "way", onclick: () => select({ type: "guide", id: "share" }) }, icon("share"), h("div", { class: "row-main" }, h("p", { class: "strong" }, "Check from the App Store app"), h("p", { class: "row-sub" }, "Share, then Check Duo compatibility.")))));
+        h("button", { class: "way", onclick: () => select({ type: "guide", id: "share" }) }, icon("share"), h("div", { class: "row-main" }, h("p", { class: "strong" }, "Check from the App Store"), h("p", { class: "row-sub" }, "Share, then Check Duo compatibility."))),
+        h("button", { class: "way", onclick: () => select({ type: "guide", id: "safari" }) }, icon("compass"), h("div", { class: "row-main" }, h("p", { class: "strong" }, "See it on App Store pages"), h("p", { class: "row-sub" }, "In Safari, on an iPad. Does nothing on the Duo by default.")))));
     }
     const total = library.listed.length;
     const reading = feeds.filter((provider) => status(provider.id) === "pending");
@@ -737,10 +740,10 @@ export function mount(container, options = {}) {
       action ? h("span", { class: "chev" }, icon("chevron")) : null);
     const later = "Not in this build yet. See how it will work.";
     const inner = h("div", { class: "pane-inner" }, h("h1", { class: "large-title" }, "Settings"),
-      h("h3", { class: "section-title" }, "In Safari and the App Store"),
+      h("h3", { class: "section-title" }, "In the App Store and Safari"),
       h("div", { class: "card" },
-        row("Safari", built("safari") ? "The Duo answer on App Store pages. Turn it on." : later, () => select({ type: "guide", id: "safari" }), "guide:safari"),
-        row("Share Sheet", built("share") ? "Check an app from the App Store." : later, () => select({ type: "guide", id: "share" }), "guide:share")),
+        row("Share Sheet", built("share") ? "Check an app without leaving the App Store." : later, () => select({ type: "guide", id: "share" }), "guide:share"),
+        row("Safari", built("safari") ? "For App Store pages in Safari, on an iPad. Does nothing on the Duo by default." : later, () => select({ type: "guide", id: "safari" }), "guide:safari")),
       h("h3", { class: "section-title" }, "My default report site"), defaultSiteCard(),
       h("h3", { class: "section-title" }, "Directory data"),
       h("div", { class: "card" }, ...feeds.map((provider) => row(provider.name, currentLine(provider)))),
@@ -950,7 +953,7 @@ export function mount(container, options = {}) {
 
   function defaultSelection() {
     if (st.tab === "communities") return { type: "provider", id: "isitduoready" };
-    if (st.tab === "settings") return { type: "guide", id: "safari" };
+    if (st.tab === "settings") return { type: "guide", id: "share" };
     return st.appId ? { type: "app", id: st.appId } : { type: "legend" };
   }
 

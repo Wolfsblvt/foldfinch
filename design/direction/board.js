@@ -58,8 +58,8 @@ const WALL = [
   { title: "Loading", note: "One directory in, one still coming. The answer says which.", pose: "outer", opts: { appId: WHATSAPP, detail: true, scenario: "loading", hold: true } },
   { title: "A source is down", note: "It says it couldn't check, and offers to try again.", pose: "outer", opts: { appId: WHATSAPP, detail: true, scenario: "down" } },
   { title: "With app icons", note: "Stand-ins here. In the app, Apple's badge sits under the name and opens the store page.", pose: "outer", opts: { appId: NOTION, detail: true, onIcons: standInIcons } },
-  { title: "Turning on Safari", note: "Numbered steps, and a button that opens Settings.", pose: "outer", opts: { appId: PETIT, tab: "settings", selected: { type: "guide", id: "safari" } } },
-  { title: "Using the Share Sheet", note: "Nothing to switch on, so the button opens an app to try it on.", pose: "outer", opts: { appId: PETIT, tab: "settings", selected: { type: "guide", id: "share" } } },
+  { title: "Using the Share Sheet", note: "The way on the Duo. Nothing to switch on, so the button opens an app to try it on.", pose: "outer", opts: { appId: PETIT, tab: "settings", selected: { type: "guide", id: "share" } } },
+  { title: "Turning on Safari", note: "Says first that it does nothing on the Duo by default, then the steps for an iPad.", pose: "outer", opts: { appId: PETIT, tab: "settings", selected: { type: "guide", id: "safari" } } },
   { title: "Safari: collapsed", note: "One line under the app's name. Marked as community data.", pose: "outer", opts: { surface: "safari", appId: PETIT } },
   { title: "Safari: open", note: "The same rows as the app, inside the page.", pose: "inner", opts: { surface: "safari", appId: NOTION, sectionOpen: true } },
   { title: "Share Sheet", note: "The whole answer without leaving the App Store.", pose: "outer", opts: { surface: "share", appId: NETFLIX } },
@@ -200,7 +200,9 @@ function scene() {
       // `shared=other` shows the Share Sheet lookup's answer to a link that is not an app's page.
       ...(asked.get("shared") === "other" ? { sharedOther: "example.com" } : {}) },
     first: { ...one("tab", TAB_IDS), ...one("report", ["tried", "wrong", "missing"]),
-      ...(asked.get("detail") === "1" ? { detail: true } : {}), ...(asked.get("open") === "1" ? { sectionOpen: true } : {}) },
+      ...(asked.get("detail") === "1" ? { detail: true } : {}), ...(asked.get("open") === "1" ? { sectionOpen: true } : {}),
+      // `guide=safari` or `guide=share` opens that setup screen.
+      ...(["safari", "share"].includes(asked.get("guide") ?? "") ? { selected: { type: "guide", id: asked.get("guide") } } : {}) },
     insets: inset.length === 4 && inset.every((value) => value >= 0 && value < 400) ? { top: inset[0], right: inset[1], bottom: inset[2], left: inset[3] } : null,
   };
 }
