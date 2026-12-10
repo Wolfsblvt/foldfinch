@@ -32,6 +32,8 @@ SCENES = [
     ("first-use", "scenario=first", "light"),
     ("safari", f"surface=safari&open=1&app={NOTION}", "light"),
     ("share", f"surface=share&app={NETFLIX}", "light"),
+    ("share-report", f"surface=share&app={NETFLIX}&report=tried", "light"),
+    ("share-other", "surface=share&shared=other", "light"),
     # Stand-in icons, drawn by the page. No real icon is fetched for a photograph.
     ("icons", f"detail=1&icons=1&app={NETFLIX}", "light"),
     ("lookup-dark", "tab=lookup", "dark"),

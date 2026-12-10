@@ -62,6 +62,11 @@ export function stylesheet(path) {
   return readFileSync(path, "utf8").replace(/^\/\* @use "([^"]+)" \*\/[ \t]*$/gm, (_, from) => stylesheet(resolve(dirname(path), from)).trimEnd());
 }
 
+/** The stylesheet the Share Sheet lookup carries into its shadow root. @returns {string} */
+export function lookupStyles() {
+  return stylesheet(resolve(root, "packages/web-section/src/styles/lookup.css"));
+}
+
 /** The stylesheet the App Store page section carries into its shadow root. @returns {string} */
 export function sectionStyles() {
   return stylesheet(resolve(root, "packages/web-section/src/styles/shadow.css"));

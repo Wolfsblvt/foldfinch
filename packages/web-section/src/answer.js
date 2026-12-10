@@ -216,6 +216,7 @@ export function answerBlocks(context) {
    * @param {(app: App) => void} how.copyLink         Copies the app's App Store link, for pasting into their form.
    * @param {string | null} [how.defaultSite]         The provider the person reports to by default, where that is kept.
    * @param {((providerId: string) => void) | null} [how.onDefault]  Makes a provider the default, where that is kept.
+   * @param {string} [how.note]                       The line under the routes, where copying works differently.
    */
   function reportBody(app, focus, how) {
     const routes = reportRoutes(app.observations, PROVIDERS);
@@ -238,7 +239,7 @@ export function answerBlocks(context) {
       }
       frag.append(h("h3", { class: "section-title", style: "margin-top:16px" }, TITLES[intent]), card);
     }
-    frag.append(h("p", { class: "cap", style: "margin:12px 4px 0" }, "The App Store link is copied, so you can paste it into their form."));
+    frag.append(h("p", { class: "cap", style: "margin:12px 4px 0" }, how.note ?? "The App Store link is copied, so you can paste it into their form."));
     return frag;
   }
 

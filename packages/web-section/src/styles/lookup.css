@@ -1,0 +1,38 @@
+/* The Share Sheet lookup's whole stylesheet, for the shadow root it draws in.
+   Nothing here is fetched: no font, no image, no further stylesheet. */
+
+/* Whatever holds the lookup gives it the room; nothing of that place's own styling comes in. */
+:host { all: initial; display: block; }
+
+/* @use "reset.css" */
+
+/* @use "tokens.css" */
+
+/* @use "pieces.css" */
+
+/* @use "answer.css" */
+
+.ff {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  text-align: start;
+}
+/* Whatever holds the lookup says how far the display's edges reach into it, as `--lk-top` and so on.
+   Left unsaid, they do not: the prototype's sheet already sits inside them.
+   The system's sheet scrolls the whole lookup. The top line stays, so the way out is always there.
+   On a wide sheet, as on the unfolded Duo, the answer keeps a readable column in the middle. */
+.lk { padding: 0 calc(16px + var(--lk-right, 0px)) calc(28px + var(--lk-bottom, 0px)) calc(16px + var(--lk-left, 0px)); }
+.lk-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; min-height: 52px; max-width: 640px; margin: 0 auto 6px; padding: calc(8px + var(--lk-top, 0px)) 0 8px; background: var(--bg); }
+.lk-top .eyebrow { flex: 1; min-width: 0; }
+.lk-top .btn { font-weight: 650; }
+.lk-body { max-width: 640px; margin: 0 auto; }
+.lk-body .reading:first-child { margin-top: 0; }
+.lk-from { margin: 12px 0 0; }
+/* Where a report can go, in place of what owners say. It stays clear of the top line when it is scrolled to. */
+.lk-report { margin-top: 12px; padding: 16px; border-radius: 26px; background: var(--surface); scroll-margin-top: 64px; }
+.lk-report-head { display: flex; align-items: center; gap: 10px; }
+.lk-report-head h3 { flex: 1; min-width: 0; font-size: calc(18px * var(--ts)); font-weight: 700; letter-spacing: -0.01em; }
+.lk .lk-report .card { background: var(--surface-2); }
+.lk-toast { position: fixed; left: 50%; bottom: calc(20px + var(--lk-bottom, 0px)); z-index: 3; width: max-content; max-width: calc(100% - 32px); transform: translate(-50%, 16px); opacity: 0; padding: 10px 18px; border-radius: 22px; background: var(--label); color: var(--bg); font-weight: 620; font-size: calc(14px * var(--ts)); text-align: center; transition: transform var(--t-mid) var(--ease), opacity var(--t-mid) ease; pointer-events: none; }
+.lk-toast.is-on { transform: translate(-50%, 0); opacity: 1; }

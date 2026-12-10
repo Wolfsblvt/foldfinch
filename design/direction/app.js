@@ -10,6 +10,7 @@ import { findAppStoreListing } from "../../packages/compat-core/src/app-store-ur
 import { PROVIDERS, providerById } from "../../packages/compat-core/src/providers/registry.js";
 import { answerBlocks, appName, storeUrl } from "../../packages/web-section/src/answer.js";
 import { ext, fmtDate, glyph, h, hostOf, icon } from "../../packages/web-section/src/draw.js";
+import { lookupState, mountLookup } from "../../packages/web-section/src/lookup.js";
 import { mountSection, sectionState } from "../../packages/web-section/src/section.js";
 import { shelfFor } from "./icons.js";
 import { FILTERS, blankApp, buildLibrary, nameFromLink, searchApps } from "./library.js";
@@ -138,9 +139,11 @@ export function mount(container, options = {}) {
     surface: "app", layout: "compact", short: false, insets: NO_INSETS, status: false, theme: "light", text: "default", motion: "full",
     glass: "glass", tab: "lookup", view: "list", selected: /** @type {any} */ (null), picked: false,
     saved: new Set([6776621908, 363590051]), defaultSite: /** @type {string | null} */ (null), scenario: "fresh",
-    arrived: new Set(PROVIDERS.map((provider) => provider.id)), open: new Set(), section: sectionState(),
+    arrived: new Set(PROVIDERS.map((provider) => provider.id)), open: new Set(), section: sectionState(), lookup: lookupState(),
     query: "", filter: /** @type {string | null} */ (null), shown: PAGE, intro: false,
     auto: false, hold: false, sheet: /** @type {any} */ (null), appId: 6776621908,
+    // On the Share Sheet surface: the site of a shared link that is not an app's page, to show that answer.
+    sharedOther: /** @type {string | null} */ (null),
     onPrototype: /** @type {(() => void) | null} */ (null),
     // Set by a host that reads the real directories: check them again, and keep what the person chose.
     onRefresh: /** @type {(() => void) | null} */ (null),
@@ -157,6 +160,8 @@ export function mount(container, options = {}) {
   };
   // A scene can ask for the page section already opened.
   if (options.sectionOpen) st.section = { ...sectionState(), open: true };
+  // On the Share Sheet surface a report is the lookup's own, shown in the sheet.
+  if (options.report && st.surface === "share") st.lookup = { ...lookupState(), report: options.report };
   const shelf = st.onIcons ? shelfFor(st.onIcons) : null;
   /** @type {number[]} */ let timers = [];
   /** @type {IntersectionObserver | null} */ let listWatch = null;
@@ -496,7 +501,7 @@ export function mount(container, options = {}) {
           step("Open an app in the App Store", app ? ext(storeUrl(app), `Open ${appName(app)}`, "btn btn-soft") : null),
           step("Tap Share"),
           step("Tap Check Duo compatibility", hint("Not in the list? Scroll to the end, tap Edit Actions and add it.")))),
-        h("p", { class: "cap", style: "margin:10px 4px 0" }, "There's nothing to switch on in Settings for this one."));
+        h("p", { class: "cap", style: "margin:10px 4px 0" }, "There's nothing to switch on in Settings for this one. The answer opens over the App Store, and Done takes you back."));
     }
     return h("div", { class: "pane-inner" }, h("h2", { class: "large-title" }, "Safari"),
       h("p", { class: "foot", style: "margin:6px 0 14px" }, "The Duo answer, right on an app's App Store page."), soon,
@@ -900,6 +905,9 @@ export function mount(container, options = {}) {
     return host;
   }
 
+  /** The Share Sheet scene's sheet and the lookup in it, with the appearance they were made for. */
+  let shareSheet = /** @type {{ look: string, sheet: HTMLElement, lookup: { show(view: any): void } } | null} */ (null);
+
   function renderHost() {
     const app = getApp(st.appId);
     if (st.surface === "safari") {
@@ -909,16 +917,18 @@ export function mount(container, options = {}) {
       host.scrollTop = top;
       return;
     }
-    const saved = st.saved.has(app.id);
-    hostLayer.replaceChildren(hostPage(app, null), h("div", { class: "share-dim" }),
-      h("div", { class: "share-sheet glass", role: "dialog", "aria-label": "Check Duo compatibility" },
-        h("button", { class: "tool share-close", "aria-label": "Done" }, icon("close")),
-        h("div", { class: "share-scroll" }, h("p", { class: "eyebrow", style: "margin-bottom:12px" }, "Check Duo compatibility"), notes(),
-          h("header", { class: "app-head" }, monogram(app.name, app.id), h("div", {}, h("h2", { class: "app-name" }, appName(app)), h("p", { class: "cap" }, `App Store ID ${app.id}`))),
-          readingBlock(app), ownersBlock(app), h("h3", { class: "section-title" }, "What each source says"), sources(app),
-          h("div", { class: "route-actions", style: "margin-top:14px" },
-            h("button", { class: "btn btn-soft", onclick: () => toggleSaved(app) }, icon("bookmark"), saved ? "Saved" : "Save to shortlist"),
-            h("button", { class: "btn btn-soft", onclick: () => copyLink(app) }, icon("link"), "Copy link")))));
+    // The lookup as the Share Sheet extension draws it, from the same module, fed by what the app has loaded.
+    // The sheet is kept across redraws, so it rises once and keeps its place while the directories arrive.
+    const look = [st.theme, st.text, st.motion].join(" ");
+    if (!shareSheet || shareSheet.look !== look || !shareSheet.sheet.isConnected) {
+      const holder = h("div", {});
+      const lookup = mountLookup(holder, { label: APP, theme: /** @type {any} */ (st.theme), text: st.text, motion: st.motion, state: st.lookup, done: () => {} });
+      shareSheet = { look, lookup, sheet: h("div", { class: "share-sheet", role: "dialog", "aria-label": "Check Duo compatibility" }, h("div", { class: "share-scroll" }, holder)) };
+    }
+    shareSheet.lookup.show(st.sharedOther ? { app: null, sharedHost: st.sharedOther } : { app, status, retry });
+    const page = hostPage(app, null);
+    if (shareSheet.sheet.isConnected) hostLayer.firstElementChild?.replaceWith(page);
+    else hostLayer.replaceChildren(page, h("div", { class: "share-dim" }), shareSheet.sheet);
   }
 
   // ───────────── Wiring ─────────────
@@ -986,7 +996,7 @@ export function mount(container, options = {}) {
   }
   startScenario();
   render();
-  if (options.report) openReport(getApp(st.appId), options.report);
+  if (options.report && st.surface !== "share") openReport(getApp(st.appId), options.report);
 
   // Swipe back. In the single-column layout a drag to the right on the answer pulls it aside; let go past a
   // third of the way, or flick, and it goes back to the list. The Back button stays first in the toolbar.

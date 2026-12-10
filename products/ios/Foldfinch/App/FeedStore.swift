@@ -6,7 +6,7 @@ import Foundation
 /// keeps no cookies. The only other traffic is `IconStore` asking Apple for app icons. Which files exist is not written here: the list is
 /// generated from the provider registry in `compat-core` and bundled as `feeds.json`.
 ///
-/// The app and the Safari extension both compile this file, and each bundles the same list.
+/// The app and its two extensions all compile this file, and each bundles the same list.
 ///
 /// The store does not interpret a file. Reading it into observations is the core's job; here a file only has
 /// to be a JSON object with an `apps` list before it may replace the copy already held.

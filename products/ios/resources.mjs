@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Writes everything the app and its Safari extension bundle that is generated:
+ * Writes everything the app and its two extensions bundle that is generated:
  *
  *   node products/ios/resources.mjs
  *
@@ -15,14 +15,18 @@
  * - `background.js`       as written
  * - `feeds.json`          the same list the app gets
  *
- * Neither keeps a provider list of its own. Adding a feed to the registry in `compat-core` is what adds it here.
+ * Into `ShareExtension/Resources/`:
+ * - `lookup.html`         the Share Sheet lookup, with its script and everything that imports, as one file
+ * - `feeds.json`          the same list the app gets
+ *
+ * None of them keeps a provider list of its own. Adding a feed to the registry in `compat-core` is what adds it here.
  */
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PROVIDERS } from "../../packages/compat-core/src/index.js";
-import { bundleScript, sectionStyles } from "../../design/direction/bundle.mjs";
+import { bundleScript, lookupStyles, sectionStyles } from "../../design/direction/bundle.mjs";
 import { sampleFiles } from "../../design/direction/specimens.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -58,3 +62,15 @@ writeFileSync(resolve(extension, "content.js"), `(() => {\n${page}\n})();\n`);
 copyFileSync(resolve(web, "background.js"), resolve(extension, "background.js"));
 writeFileSync(resolve(extension, "feeds.json"), JSON.stringify(feeds, null, 2) + "\n");
 console.log(`${extension}\ncontent.js ${(page.length / 1024).toFixed(0)} KB · version ${version}`);
+
+// ── The Share Sheet extension ──
+const shareWeb = resolve(here, "ShareExtension/web");
+const share = resolve(here, "ShareExtension/Resources");
+mkdirSync(share, { recursive: true });
+
+// The script sits inside the page, so nothing in it may read as the end of its own element.
+const lookup = bundleScript(resolve(shareWeb, "lookup.js"), { LOOKUP_CSS: lookupStyles() }).replaceAll("</script", "<\\/script");
+const lookupPage = readFileSync(resolve(shareWeb, "lookup.html"), "utf8").replace("/*SCRIPT*/", () => `(() => {\n${lookup}\n})();`);
+writeFileSync(resolve(share, "lookup.html"), lookupPage);
+writeFileSync(resolve(share, "feeds.json"), JSON.stringify(feeds, null, 2) + "\n");
+console.log(`${share}\nlookup.html ${(lookupPage.length / 1024).toFixed(0)} KB`);
