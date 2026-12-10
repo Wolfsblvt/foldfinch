@@ -12,7 +12,7 @@ struct StoreApp: AppEntity {
     let name: String
     let developer: String?
     /// Its place in a list a person chooses from, counted from one, and its icon when the list shows
-    /// icons (`AppLookup.showsIcons`). Only an app offered as one of several has them; they are for
+    /// icons (`Switches.iconsInPickList`). Only an app offered as one of several has them; they are for
     /// choosing and are no part of what the app is.
     var place: Int?
     var icon: Data?
@@ -86,11 +86,6 @@ actor AppLookup {
 
     /// How many apps a person is offered to choose from. The owner asked for three to five.
     private static let most = 5
-    /// Whether the list a person chooses from shows each app's icon. Off: the system draws that list,
-    /// so Apple's badge cannot sit beside an icon there, and Apple's terms want the badge near one.
-    /// It stays off until Apple has answered whether an icon may stand in such a list. While it is
-    /// off no icon is asked for and no picture address is kept. See docs/DECISIONS.md.
-    static let showsIcons = false
     /// How long the list waits for its icons. An app whose icon is late is offered without one.
     private static let iconsWithin: Duration = .milliseconds(1500)
     /// How many apps the system is told by name ahead of time, so one sentence can carry the app:
@@ -135,7 +130,7 @@ actor AppLookup {
 
         // Several: each gets its number, to be said. Its icon, to be recognized by, only when icons are on.
         var icons: [Int: Data] = [:]
-        if Self.showsIcons { icons = await Self.icons(of: apps.map(\.id)) }
+        if Switches.iconsInPickList { icons = await Self.icons(of: apps.map(\.id)) }
         for index in apps.indices {
             apps[index].place = index + 1
             apps[index].icon = icons[apps[index].id]

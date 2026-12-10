@@ -16,8 +16,8 @@ enum Sighting: String, AppEnum {
 
     static let caseDisplayRepresentations: [Sighting: DisplayRepresentation] = [
         .bars: DisplayRepresentation(title: "Black bars", subtitle: "Stays phone-sized, with bars at the sides."),
-        .fills: DisplayRepresentation(title: "Fills the display", subtitle: "Uses the whole inner display, as a bigger phone screen."),
-        .made: DisplayRepresentation(title: "Made for the Duo", subtitle: "Changes its layout for the open display: columns, a sidebar, more at once."),
+        .fills: DisplayRepresentation(title: "Fills the display", subtitle: "Fills it, with the same phone layout."),
+        .made: DisplayRepresentation(title: "Made for the Duo", subtitle: "A layout of its own: columns or a sidebar."),
         .stretched: DisplayRepresentation(title: "Stretched or blurry", subtitle: "Scaled up, soft or out of shape."),
         .cutoff: DisplayRepresentation(title: "Cut off or covered", subtitle: "Parts are missing, or hidden at the hinge or the edges."),
         .crashes: DisplayRepresentation(title: "Crashes or freezes", subtitle: "It quits, hangs or won't open."),
