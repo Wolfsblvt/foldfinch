@@ -7,99 +7,18 @@
  * Provider text only ever reaches the page through `textContent`.
  */
 import { findAppStoreListing } from "../../packages/compat-core/src/app-store-url.js";
-import { PROVIDERS, providerById, providerLinks } from "../../packages/compat-core/src/providers/registry.js";
+import { PROVIDERS, providerById } from "../../packages/compat-core/src/providers/registry.js";
+import { answerBlocks, appName, storeUrl } from "../../packages/web-section/src/answer.js";
+import { ext, fmtDate, glyph, h, hostOf, icon } from "../../packages/web-section/src/draw.js";
+import { mountSection, sectionState } from "../../packages/web-section/src/section.js";
 import { shelfFor } from "./icons.js";
 import { FILTERS, blankApp, buildLibrary, nameFromLink, searchApps } from "./library.js";
-import { BASIS_WORDS, PRESENTATION_WORDS, deviceLine, readApp, reportRoutes, statementKind } from "./reading.js";
+import { BASIS_WORDS, PRESENTATION_WORDS, readApp } from "./reading.js";
 
 /** @type {any} Injected by build.mjs: the sample, normalized by compat-core from the fixtures. */
 const data = /** @type {any} */ (globalThis).DATA;
 
 // ───────────────────────── Small helpers ─────────────────────────
-
-/**
- * @param {string} tag
- * @param {Record<string, any> | null} [props]
- * @param {...(Node | string | null | undefined | false)} kids
- * @returns {any}
- */
-function h(tag, props, ...kids) {
-  const el = document.createElement(tag);
-  for (const [key, value] of Object.entries(props ?? {})) {
-    if (value === null || value === undefined || value === false) continue;
-    if (key === "class") el.className = value;
-    else if (key.startsWith("on")) el.addEventListener(key.slice(2), value);
-    else el.setAttribute(key, value === true ? "" : String(value));
-  }
-  for (const kid of kids) if (kid) el.append(kid);
-  return el;
-}
-
-// Stand-ins in Lucide's line language. The native app uses SF Symbols; the web section takes its
-// icons from the shared icon package when it is built.
-const ICONS = {
-  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
-  bookmark: '<path d="M6 4h12v17l-6-4-6 4z"/>',
-  people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5a5 5 0 0 1 4.5 5"/>',
-  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>',
-  back: '<path d="m14.5 5-7 7 7 7"/>',
-  chevron: '<path d="m9 5 7 7-7 7"/>',
-  share: '<path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
-  flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
-  out: '<path d="M8 16 17 7M9 7h8v8"/>',
-  close: '<path d="m6 6 12 12M18 6 6 18"/>',
-  wifi: '<path d="M3 9.5a13 13 0 0 1 18 0M6.5 13a8 8 0 0 1 11 0M10 16.5a3 3 0 0 1 4 0"/>',
-  alert: '<path d="M12 4 2.5 20h19zM12 10v4.5M12 17.5v.2"/>',
-  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>',
-  paste: '<rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3.5h6V5"/>',
-  compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
-  sliders: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
-  mark: '<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M12 6v12"/>',
-};
-
-/** @param {keyof typeof ICONS} name @param {string} [cls] */
-function icon(name, cls) {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("fill", "none");
-  svg.setAttribute("stroke", "currentColor");
-  svg.setAttribute("stroke-width", "2");
-  svg.setAttribute("stroke-linecap", "round");
-  svg.setAttribute("stroke-linejoin", "round");
-  svg.setAttribute("aria-hidden", "true");
-  if (cls) svg.setAttribute("class", cls);
-  svg.innerHTML = ICONS[name];
-  return svg;
-}
-
-const GLYPH_BODY = {
-  "duo-specific": '<rect class="g-fill" x="5" y="5" width="16" height="24" rx="3.5"/><rect class="g-fill" x="27" y="5" width="16" height="24" rx="3.5"/>',
-  "fills-display": '<rect class="g-fill" x="5" y="5" width="38" height="24" rx="3.5"/>',
-  letterboxed: '<rect class="g-fill" x="16.5" y="5" width="15" height="24" rx="3.5"/><path class="g-line g-faint" d="M7 24l5-14M36 24l5-14"/>',
-  partial: '<rect class="g-fill" x="5" y="5" width="16" height="24" rx="3.5"/><rect class="g-fill g-open" x="30" y="5" width="10" height="24" rx="3.5"/>',
-  mentioned: '<path class="g-line" d="M15 9.5h18a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-8.5l-5 4v-4H15a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3z"/>',
-  listed: '<path class="g-line g-faint" d="M14 11.5h20M14 17h20M14 22.5h11"/>',
-  unrecognized: '<circle cx="17" cy="17" r="1.8" fill="currentColor"/><circle cx="24" cy="17" r="1.8" fill="currentColor"/><circle cx="31" cy="17" r="1.8" fill="currentColor"/>',
-  nothing: '<text x="24" y="22.5">?</text>',
-  disagree: '<text x="24" y="22.5">≠</text>',
-};
-const DASHED = new Set(["mentioned", "listed", "unrecognized", "nothing"]);
-
-/**
- * The pictogram: the Duo's unfolded display, and how the app sits on it. Solid when someone ran it
- * on a device, hollow when it was only said or inferred.
- * @param {string} kind @param {boolean} tested @param {string} [cls]
- */
-export function glyph(kind, tested, cls = "") {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 48 34");
-  svg.setAttribute("class", `glyph k-${kind} ${tested ? "is-tested" : ""} ${cls}`);
-  svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", `${PRESENTATION_WORDS[kind].word}, ${tested ? "tested on a Duo" : "not tested on a device"}`);
-  svg.innerHTML = `<rect class="g-frame ${DASHED.has(kind) ? "g-dash" : ""}" x="1" y="1" width="46" height="32" rx="7"/>`
-    + (kind === "disagree" || kind === "nothing" ? "" : '<path class="g-hinge" d="M24 2v30"/>') + GLYPH_BODY[kind];
-  return svg;
-}
 
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -114,19 +33,6 @@ function fmtSaved(iso) {
   if (Number.isNaN(time)) return "earlier";
   if (/** @type {string} */ (iso).length > 10 && DAY.format(time) === DAY.format(Date.now())) return `today at ${TIME.format(time)}`;
   return `on ${(/** @type {string} */ (iso).length > 10 ? DAY : DATE).format(time)}`;
-}
-/** @param {string | null | undefined} iso */
-function fmtDate(iso) {
-  const time = iso ? Date.parse(iso) : NaN;
-  return Number.isNaN(time) ? null : DATE.format(time);
-}
-/** @param {string} url */
-function hostOf(url) {
-  try { return new URL(url).host.replace(/^www\./, ""); } catch { return url; }
-}
-/** @param {string} url @param {Node | string} label @param {string} [cls] */
-function ext(url, label, cls = "link") {
-  return h("a", { class: cls, href: url, target: "_blank", rel: "noopener noreferrer" }, label, icon("out"));
 }
 /** @param {string | null} name @param {number} id @param {string} [cls] */
 function monogram(name, id, cls = "") {
@@ -200,11 +106,6 @@ export function useDirectories(held) {
 function getApp(id) {
   return library.apps.get(id) ?? blankApp(id, named.get(id) ?? null);
 }
-/** @param {App} app */
-const appName = (app) => app.name ?? `App Store ID ${app.id}`;
-/** @param {App} app */
-const storeUrl = (app) => `https://apps.apple.com/${app.storefront ? app.storefront + "/" : ""}app/id${app.id}`;
-
 export const EXAMPLES = [6776621908, 363590051, 1232780281, 922103212, ABSENT?.appId ?? 0, 805603214, 310633997, 719972451, 6758072292, 1142110895]
   .filter((id) => SAMPLE.apps.has(id))
   .map((id) => ({ id, label: `${appName(getApp(id))} — ${PRESENTATION_WORDS[getApp(id).reading.kind].word}` }));
@@ -237,7 +138,7 @@ export function mount(container, options = {}) {
     surface: "app", layout: "compact", short: false, insets: NO_INSETS, status: false, theme: "light", text: "default", motion: "full",
     glass: "glass", tab: "lookup", view: "list", selected: /** @type {any} */ (null), picked: false,
     saved: new Set([6776621908, 363590051]), defaultSite: /** @type {string | null} */ (null), scenario: "fresh",
-    arrived: new Set(PROVIDERS.map((provider) => provider.id)), open: new Set(), sectionOpen: false, sectionHidden: false,
+    arrived: new Set(PROVIDERS.map((provider) => provider.id)), open: new Set(), section: sectionState(),
     query: "", filter: /** @type {string | null} */ (null), shown: PAGE, intro: false,
     auto: false, hold: false, sheet: /** @type {any} */ (null), appId: 6776621908,
     onPrototype: /** @type {(() => void) | null} */ (null),
@@ -254,6 +155,8 @@ export function mount(container, options = {}) {
     onIcons: /** @type {import("./icons.js").AskIcons | null} */ (null),
     ...options,
   };
+  // A scene can ask for the page section already opened.
+  if (options.sectionOpen) st.section = { ...sectionState(), open: true };
   const shelf = st.onIcons ? shelfFor(st.onIcons) : null;
   /** @type {number[]} */ let timers = [];
   /** @type {IntersectionObserver | null} */ let listWatch = null;
@@ -440,173 +343,9 @@ export function mount(container, options = {}) {
 
   // ───────────── Shared pieces of an answer ─────────────
 
-  /** @param {App} app */
-  function readingBlock(app) {
-    const observations = visible(app);
-    const waiting = feeds.filter((provider) => status(provider.id) === "pending");
-    const failed = feeds.filter((provider) => status(provider.id) === "failed");
-    // Until every directory has answered, an empty result is not yet "nothing known".
-    if (waiting.length && !observations.length) {
-      return h("section", { class: "reading k-nothing", "aria-busy": "true" },
-        h("p", { class: "eyebrow" }, "On iPhone Duo"),
-        h("div", { class: "reading-top" }, h("div", { class: "hero skel" }),
-          h("div", {}, h("p", { class: "reading-word skel" }, "Checking"), h("p", { class: "reading-gloss skel" }, "Loading the directories"))),
-        h("p", { class: "foot", role: "status", style: "display:flex;gap:8px;align-items:center;margin-top:12px" },
-          h("span", { class: "spin", "aria-hidden": "true" }), `Checking ${waiting.map((provider) => provider.name).join(" and ")}.`));
-    }
-    // An unreachable source says nothing about the app, so an empty result is not "nothing known" either.
-    if (failed.length && !observations.length) {
-      const names = failed.map((provider) => provider.name).join(" and ");
-      return h("section", { class: "reading reading-enter k-nothing" }, h("p", { class: "eyebrow" }, "On iPhone Duo"),
-        h("div", { class: "reading-top" }, glyph("nothing", false, "hero"),
-          h("div", {}, h("p", { class: "reading-word" }, "Couldn't check"),
-            h("p", { class: "reading-gloss" }, `Couldn't reach ${names}. Try again in a moment.`))),
-        h("button", { class: "btn btn-soft", style: "margin-top:12px", onclick: retry }, "Try again"));
-    }
-    const reading = readApp(observations);
-    const words = PRESENTATION_WORDS[reading.kind];
-    const section = h("section", { class: `reading reading-enter k-${reading.kind}` }, h("p", { class: "eyebrow" }, "On iPhone Duo"));
-
-    if (reading.kind === "disagree") {
-      section.append(h("p", { class: "reading-word", style: "margin-top:10px" }, words.word));
-      const versus = h("div", { class: "versus" });
-      reading.sides.forEach((side, index) => {
-        const tested = side.observations.some((/** @type {any} */ item) => item.deviceTested === true);
-        versus.append(h("div", { class: "side" }, glyph(side.kind, tested),
-          h("span", {}, PRESENTATION_WORDS[side.kind].word,
-            h("span", { class: "cap", style: "display:block" }, side.observations.map((/** @type {any} */ item) => providerById(item.provider)?.name).join(", ")))));
-      });
-      section.append(versus, h("p", { class: "reading-gloss" }, words.gloss));
-    } else {
-      section.append(h("div", { class: "reading-top" }, glyph(reading.kind, reading.tested, "hero"),
-        h("div", {}, h("p", { class: "reading-word" }, words.word), h("p", { class: "reading-gloss" }, words.gloss))));
-    }
-
-    const standing = h("div", { class: "standing" }, h("span", { class: `dot ${reading.tested ? "is-tested" : ""}`, "aria-hidden": "true" }));
-    const line = h("div", {});
-    if (reading.kind === "disagree") {
-      line.append(h("span", { class: "strong" }, reading.tested ? "One of them tested it on a Duo." : "Neither tested it on a Duo."),
-        h("span", { class: "foot" }, reading.sides.flatMap((side) => side.observations).map((/** @type {any} */ item) =>
-          `${providerById(item.provider)?.name} checked ${item.appVersion ? "version " + item.appVersion : "it"}${fmtDate(item.checkedAt) ? " on " + fmtDate(item.checkedAt) : ""}`).join("; ") + "."));
-    } else if (reading.lead) {
-      const lead = reading.lead;
-      line.append(h("span", { class: "strong" }, deviceLine(lead) + "."),
-        reading.tested ? "" : ` ${BASIS_WORDS[lead.basis].phrase}`,
-        h("span", { class: "foot" }, [providerById(lead.provider)?.name, fmtDate(lead.checkedAt) && "checked " + fmtDate(lead.checkedAt),
-          lead.appVersion && "version " + lead.appVersion].filter(Boolean).join(" · ")));
-    }
-    // With nothing known, the words above have said all there is.
-    if (reading.kind !== "nothing") { standing.append(line); section.append(standing); }
-
-    for (const provider of waiting) {
-      section.append(h("p", { class: "foot", style: "display:flex;gap:8px;align-items:center;margin-top:10px" },
-        h("span", { class: "spin", "aria-hidden": "true" }), `Still loading ${provider.name}.`));
-    }
-    for (const provider of failed) {
-      section.append(h("p", { class: "foot", style: "margin-top:10px" }, `Couldn't reach ${provider.name}, so their part is missing.`));
-    }
-    return section;
-  }
-
-  /** @param {App} app */
-  function ownersBlock(app) {
-    const links = providerLinks({ name: app.name, observations: app.observations });
-    const quick = h("div", { class: "quick" });
-    for (const provider of PROVIDERS.filter((item) => item.ownerReports)) {
-      const link = links.find((item) => item.provider === provider.id);
-      if (!link) continue;
-      quick.append(h("a", { href: link.url, target: "_blank", rel: "noopener noreferrer" },
-        h("span", { class: "q-name" }, provider.name, icon("out")),
-        h("span", { class: "cap" }, link.kind === "search" ? `Search for “${app.name}”` : "Open their site")));
-    }
-    return h("section", { class: "owners" },
-      h("h3", {}, "What owners say"),
-      h("p", { class: "foot" }, `Duo owners post how apps run on these sites. ${APP} can't show their reports yet, so have a look there.`),
-      quick,
-      h("button", { class: "btn btn-primary btn-wide", onclick: () => openReport(app, "tried") }, icon("flag"), "Report how it runs"));
-  }
-
-  /** @param {string} key @param {string} label @param {Node} body */
-  function disclosure(key, label, body) {
-    const wrap = h("div", { class: "disc", "data-open": String(st.open.has(key)) });
-    const toggle = h("button", { class: "btn btn-plain disc-toggle", "aria-expanded": String(st.open.has(key)) }, icon("chevron"), label);
-    toggle.addEventListener("click", () => {
-      const open = !st.open.has(key);
-      if (open) st.open.add(key); else st.open.delete(key);
-      wrap.dataset.open = String(open);
-      toggle.setAttribute("aria-expanded", String(open));
-    });
-    wrap.append(toggle, h("div", { class: "disc-body" }, h("div", {}, body)));
-    return wrap;
-  }
-
-  /**
-   * One row per provider, always, in registry order. A community without a feed has the same row
-   * with a link in place of a statement, so gaining a feed later fills the row in and moves nothing.
-   * @param {(typeof PROVIDERS)[number]} provider @param {App} app
-   */
-  function sourceRow(provider, app) {
-    const row = h("div", { class: "src src-enter" }, h("div", { class: "src-head" },
-      h("span", { class: "src-name" }, provider.name),
-      h("span", { class: "src-kind" }, provider.ownerReports ? "Owner reports" : "Directory")));
-    const observation = app.observations.find((item) => item.provider === provider.id);
-    const link = providerLinks({ name: app.name, observations: app.observations }).find((item) => item.provider === provider.id);
-
-    if (!provider.feed) {
-      row.append(h("p", { class: "src-quiet" }, "Owners post reports here. Have a look on their site."),
-        h("div", { class: "src-actions" },
-          link ? ext(link.url, link.kind === "search" ? `Search for “${app.name}”` : `Open ${provider.name}`) : null,
-          h("button", { class: "btn btn-plain", onclick: () => openReport(app, "tried") }, "Report there")));
-    } else if (status(provider.id) === "pending") {
-      row.append(h("p", { class: "src-quiet", style: "display:flex;gap:8px;align-items:center" }, h("span", { class: "spin", "aria-hidden": "true" }), "Loading…"));
-    } else if (status(provider.id) === "failed") {
-      row.append(h("p", { class: "src-quiet" }, `Couldn't reach ${provider.name}.`),
-        h("div", { class: "src-actions" }, h("button", { class: "btn btn-plain", onclick: retry }, "Try again")));
-    } else if (!observation) {
-      row.append(h("p", { class: "src-quiet" }, "Not listed here."),
-        h("div", { class: "src-actions" }, h("button", { class: "btn btn-plain", onclick: () => openReport(app, "missing") }, `Suggest it to ${provider.name}`)));
-    } else {
-      const kind = statementKind(observation);
-      const basis = BASIS_WORDS[observation.basis];
-      row.append(
-        h("div", { class: "src-say" }, glyph(kind, observation.deviceTested === true),
-          h("div", {}, h("p", { class: "src-word" }, PRESENTATION_WORDS[kind].word),
-            // Their own wording is the answer when it is a status this version cannot place.
-            kind === "unrecognized" ? h("p", { class: "cap" }, `They call it “${observation.originalLabel ?? observation.originalStatus}”`) : null)),
-        // The filled mark already says a test happened. The line under it says where the answer comes from, and when.
-        h("p", { class: "foot src-meta" }, [basis.short, observation.deviceTested === true && observation.basis !== "device-test" && "Tested on a Duo",
-          observation.appVersion && "version " + observation.appVersion,
-          fmtDate(observation.checkedAt) && "checked " + fmtDate(observation.checkedAt)].filter(Boolean).join(" · ")));
-      if (observation.summary) row.append(h("p", { class: "src-summary" }, observation.summary));
-      if (observation.evidence.length) {
-        const list = h("ul", {});
-        for (const item of observation.evidence) {
-          list.append(h("li", { class: "ev" }, h("span", { class: "ev-kind" }, BASIS_WORDS[item.kind].short),
-            item.url ? h("a", { href: item.url, target: "_blank", rel: "noopener noreferrer" }, hostOf(item.url)) : h("span", { class: "cap" }, "no link"),
-            h("span", { class: "ev-date" }, fmtDate(item.date) ?? "")));
-        }
-        row.append(disclosure(`${app.id}:${provider.id}`, `Sources (${observation.evidence.length})`, list));
-      }
-      row.append(h("div", { class: "src-actions" },
-        observation.recordUrl ? ext(observation.recordUrl, `Open on ${provider.name}`) : null,
-        h("button", { class: "btn btn-plain", onclick: () => openReport(app, "wrong") }, "Wrong or out of date?")));
-    }
-    return row;
-  }
-
-  /** @param {App} app */
-  function sources(app) {
-    const frag = document.createDocumentFragment();
-    const card = h("div", { class: "card" });
-    for (const provider of PROVIDERS) card.append(sourceRow(provider, app));
-    frag.append(card);
-    for (const shared of readApp(visible(app)).shared) {
-      frag.append(h("div", { class: "shared" }, icon("link"),
-        h("p", {}, h("span", { class: "strong" }, "Same source. "),
-          `${shared.providers.map((id) => providerById(id)?.name).join(" and ")} both point to the same page at ${hostOf(shared.url)}, so that's one finding.`)));
-    }
-    return frag;
-  }
+  const { readingBlock, ownersBlock, sources, reportBody } = answerBlocks({
+    status, retry, report: (app, focus) => openReport(app, focus), open: st.open, appLabel: APP,
+  });
 
   function notes() {
     if (st.scenario === "offline") {
@@ -767,7 +506,9 @@ export function mount(container, options = {}) {
           hint("Or go to Settings, Apps, Safari, Extensions.")),
         step(`Tap ${APP} and turn it on`),
         step("Allow it on apps.apple.com", hint("That's the only site it asks for.")),
-        step("Open any app's page in Safari", hint("The answer sits under the app's name.")))));
+        step("Open any app's page in Safari", hint("The answer sits under the app's name.")))),
+      // Measured in December 2026: Apple answers an iPhone's Safari with a redirect into the App Store app.
+      h("p", { class: "cap", style: "margin:10px 4px 0" }, "Apple opens most App Store links in the App Store app, and then Safari never shows the page. When that happens, copy the app's link there and paste it in Look Up."));
   }
 
   function renderDetail() {
@@ -1069,32 +810,15 @@ export function mount(container, options = {}) {
 
   /** @param {App} app @param {"tried" | "wrong" | "missing"} focus */
   function openReport(app, focus) {
-    const routes = reportRoutes(app.observations, PROVIDERS);
-    const titles = { tried: "I've used it on my Duo", wrong: "A listing is wrong or out of date", missing: "It's missing from a directory" };
     const sheet = h("div", { class: "sheet glass", role: "dialog", "aria-modal": "true", "aria-label": `Report on ${appName(app)}` },
       h("div", { class: "sheet-grab", "aria-hidden": "true" }),
       h("div", { class: "sheet-head" }, h("h2", { class: "sheet-title" }, `Report on ${appName(app)}`),
         h("button", { class: "tool", style: "background:var(--surface-2)", "aria-label": "Close", onclick: closeSheet }, icon("close"))),
       h("p", { class: "foot", style: "margin:4px 0 2px" }, "Reports go to the communities, on their own sites."));
-    for (const intent of /** @type {const} */ ([focus, ...["tried", "wrong", "missing"].filter((item) => item !== focus)])) {
-      const group = routes.filter((route) => route.intent === intent)
-        .sort((a, b) => Number(b.provider === st.defaultSite) - Number(a.provider === st.defaultSite));
-      if (!group.length) continue;
-      const card = h("div", { class: "card" });
-      for (const route of group) {
-        const provider = /** @type {any} */ (providerById(route.provider));
-        const isDefault = st.defaultSite === provider.id;
-        card.append(h("div", { class: "route" },
-          h("p", { class: "strong" }, provider.name, isDefault ? h("span", { class: "badge" }, "Your default") : null),
-          h("p", { class: "foot" }, intent === "wrong" ? `Fixes to this listing go to ${provider.name}.` : `Opens their form at ${hostOf(route.url)}.`),
-          h("div", { class: "route-actions" },
-            h("a", { class: "btn btn-soft", href: route.url, target: "_blank", rel: "noopener noreferrer", onclick: () => copyLink(app) }, icon("paste"), "Copy link and open"),
-            route.recordUrl ? ext(route.recordUrl, "Their listing", "btn btn-plain") : null,
-            intent === "tried" && !isDefault ? h("button", { class: "btn btn-plain", onclick: () => { set({ defaultSite: provider.id }); openReport(app, focus); } }, "Make my default") : null)));
-      }
-      sheet.append(h("h3", { class: "section-title", style: "margin-top:16px" }, titles[intent]), card);
-    }
-    sheet.append(h("p", { class: "cap", style: "margin:12px 4px 0" }, "The App Store link is copied, so you can paste it into their form."));
+    sheet.append(reportBody(app, focus, {
+      copyLink, defaultSite: st.defaultSite,
+      onDefault: (id) => { set({ defaultSite: id }); openReport(app, focus); },
+    }));
     const already = sheetLayer.classList.contains("is-open");
     pullToClose(sheet);
     sheetLayer.replaceChildren(h("div", { class: "scrim", onclick: closeSheet }), sheet);
@@ -1165,34 +889,15 @@ export function mount(container, options = {}) {
     h("div", { class: "host-rail", "aria-hidden": "true" }, h("span", { class: "tool glass" }, icon("back")), h("span", { class: "tool glass" }, icon("share")), h("span", { class: "tool glass" }, icon("compass"))));
   }
 
-  /** @param {App} app */
+  /**
+   * The section as the Safari extension draws it, from the same module, fed by what the app has loaded.
+   * @param {App} app
+   */
   function safariSection(app) {
-    if (st.sectionHidden) {
-      return h("div", { class: "sec-hidden" }, icon("mark", "mark"), h("p", { class: "cap" }, "Duo compatibility is hidden on this page."),
-        h("button", { class: "btn btn-plain", onclick: () => set({ sectionHidden: false }) }, "Show"));
-    }
-    const shown = visible(app);
-    const reading = readApp(shown);
-    const checking = !shown.length && feeds.some((provider) => status(provider.id) === "pending");
-    const unreached = !shown.length && !checking && feeds.some((provider) => status(provider.id) === "failed");
-    const sub = checking ? "Loading…" : unreached ? "Couldn't reach a directory." : reading.kind === "disagree" ? "Open to see both."
-      : reading.lead ? `${deviceLine(reading.lead)} · ${BASIS_WORDS[reading.lead.basis].short} · ${providerById(reading.lead.provider)?.name}` : "No reports yet.";
-    const wrap = h("section", { class: "sec disc", "data-open": String(st.sectionOpen), "aria-label": "Duo compatibility, from community data" });
-    const bar = h("button", { class: `sec-bar disc-toggle k-${reading.kind}`, "aria-expanded": String(st.sectionOpen) },
-      glyph(reading.kind, reading.tested),
-      h("span", { class: "sec-main" }, h("span", { class: "eyebrow", style: "display:block" }, "On iPhone Duo · community data"),
-        h("span", { class: "sec-word", style: "display:block;color:var(--label)" }, checking ? "Checking" : unreached ? "Couldn't check" : PRESENTATION_WORDS[reading.kind].word), h("span", { class: "foot" }, sub)),
-      h("span", { class: "chev" }, icon("chevron")));
-    bar.addEventListener("click", () => {
-      st.sectionOpen = !st.sectionOpen;
-      wrap.dataset.open = String(st.sectionOpen);
-      bar.setAttribute("aria-expanded", String(st.sectionOpen));
-    });
-    wrap.append(bar, h("div", { class: "disc-body" }, h("div", {}, h("div", { class: "sec-body" },
-      h("p", { class: "foot", style: "margin-bottom:10px" }, PRESENTATION_WORDS[reading.kind].gloss), ownersBlock(app), h("div", { style: "height:12px" }), sources(app)))),
-      h("div", { class: "sec-foot" }, icon("mark", "mark"), h("p", { class: "cap" }, `Added by ${APP}, from community data. Not from Apple.`),
-        h("button", { class: "btn btn-plain", onclick: () => set({ sectionHidden: true }) }, "Hide")));
-    return wrap;
+    const host = h("div", { class: "sec-host" });
+    mountSection(host, { label: APP, theme: /** @type {any} */ (st.theme), text: st.text, motion: st.motion, state: st.section })
+      .show({ app, status, retry });
+    return host;
   }
 
   function renderHost() {

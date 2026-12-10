@@ -137,6 +137,8 @@ Apple's guidance used: the Human Interface Guidelines and [Preparing your app fo
 
 The Safari section is one line under the app's name on its App Store page, marked as community data that an extension added and Apple did not. It opens in place to the same rows as the app, and it can be hidden.
 
+**The section in the prototype is the section the extension ships.** Both draw it from [`packages/web-section`](../../packages/web-section/README.md), which also holds the answer's rows and their styles for the app's own page, so the two cannot drift apart. Only the App Store page around it is a stand-in here. In the real section, reporting opens in place, because a page has no sheet of its own to raise.
+
 The Share Sheet lookup shows the whole answer, the quick links and the report action without leaving the App Store. The system decides where that sheet sits; the prototype's placement is a guess.
 
 **Turning them on** is its own screen for each, under Settings → In Safari and the App Store, and from the first-use cards.
@@ -144,6 +146,7 @@ The Share Sheet lookup shows the whole answer, the quick links and the report ac
 - Numbered steps, one action each, with the system's own names for things.
 - **A button wherever the app can take the person there.** "Open Settings" opens Safari's extension settings directly on iOS 26.2 and later, which is the first version that lets an app do that; on an older system, or if that fails, it opens the app's own page in Settings, and the written path stays under the button. The Share Sheet has nothing to switch on, so its button opens an App Store page to try it on.
 - **A build without the extension says so.** The app tells the page which extensions it carries. Where one is missing, its row and its screen say "Not in this build yet" and show how it will work, instead of sending someone to look for a switch that is not there.
+- **The Safari screen says where it will not work.** Apple opens most App Store links in the App Store app, and then Safari shows no page. The screen says so under its steps and points to pasting the link in Look Up.
 - Not there yet: showing whether the Safari section is on. The system can report that from iOS 26.2, but only for an extension that exists.
 
 ## What is real and what is a stand-in

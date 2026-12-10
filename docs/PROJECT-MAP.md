@@ -18,8 +18,9 @@ What lives where in this repository and why it is arranged that way, so a newcom
 | `docs/reference/` | Dated evidence, never rewritten | Evidence keeps its date |
 | `fixtures/` | Conformance corpus and real provider specimens | Shared by every implementation, in any language, so it sits above any one package |
 | `packages/compat-core/` | Portable core: listing recognition and provider adapters | Reused by every surface |
+| `packages/web-section/` | The answer as a web page draws it: the drawing shared by the prototype and the section on App Store pages, the section itself, and what keeps it on a page | Shared by the app's page and every browser target, so it sits beside the core |
 | `design/direction/` | A proposed, not yet ratified, design direction: a clickable prototype of the app, the Safari section and the Share Sheet lookup, with the proposed words and reading rules | Judged as a whole before native code exists; it reads the fixtures through the core, so it sits beside both rather than inside a product |
-| `products/ios/` | The iOS app. Today a thin shell that shows the design direction full screen over the directories' real data, which it fetches and keeps; no product interface, no extensions yet | Where the SwiftUI app, the Safari Web Extension and the Share Sheet extension will live |
+| `products/ios/` | The iOS app. Today a thin shell that shows the design direction full screen over the directories' real data, which it fetches and keeps, and a Safari Web Extension that puts the section on App Store pages; no product interface, no Share Sheet extension yet | Where the SwiftUI app, the Safari Web Extension and the Share Sheet extension live |
 | `.github/workflows/ios-build.yml` | The unsigned iOS build | Where GitHub looks for it |
 | `artifacts/` | Untracked generated output and research downloads | Ignored by Git |
 
@@ -29,9 +30,11 @@ What lives where in this repository and why it is arranged that way, so a newcom
 - **The observation shape:** [`packages/compat-core/src/observation.js`](../packages/compat-core/src/observation.js)
 - **The provider registry:** [`packages/compat-core/src/providers/registry.js`](../packages/compat-core/src/providers/registry.js)
 - **One adapter per provider with a feed:** `packages/compat-core/src/providers/<provider>.js`
-- **Tests:** `packages/compat-core/test/`
+- **Tests:** `packages/compat-core/test/`, `packages/web-section/test/`, and `*.test.js` beside the files they test elsewhere
+- **The section on App Store pages:** [`packages/web-section/README.md`](../packages/web-section/README.md)
 - **The design direction:** [`design/direction/README.md`](../design/direction/README.md), built with `npm run design:build`
 - **The iOS app:** [`products/ios/README.md`](../products/ios/README.md)
+- **The Safari extension:** `products/ios/SafariExtension/`: its manifest and two scripts in `web/`, and the Swift that answers them
 
 ## Where planned parts will go
 
@@ -41,7 +44,6 @@ Created when the work starts, not before.
 | --- | --- |
 | `products/chrome/` | The Chrome extension |
 | `products/safari-macos/` | The macOS Safari extension |
-| `packages/web-section/` | The section injected into App Store pages, shared by all three browser targets |
 | `products/site/` | Source and copy for the product website |
 
 `products/` holds what users install or visit. `packages/` holds what those products share.

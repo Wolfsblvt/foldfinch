@@ -1,0 +1,26 @@
+/* The section's whole stylesheet, for the shadow root it draws in on someone else's page.
+   Nothing here is fetched: no font, no image, no further stylesheet. */
+
+/* The page's own type, colour and spacing stop at the edge of the section. It keeps the side margin the
+   App Store page gives its own blocks, where the page says what that is, and a width that still reads
+   as one column on a wide display. */
+:host { all: initial; display: block; margin: 0 var(--bodyGutter, 20px); max-width: 640px; }
+
+/* @use "reset.css" */
+
+/* @use "tokens.css" */
+
+/* @use "pieces.css" */
+
+/* @use "answer.css" */
+
+/* @use "section.css" */
+
+/* The tokens paint a background for a whole screen. A section sits on the page's own. */
+.ff {
+  background: none;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  text-align: start;
+}

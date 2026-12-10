@@ -1,0 +1,14 @@
+{
+  "name": "web-section",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The answer as a web page draws it: shared drawing for the app's interface and the section on App Store pages.",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

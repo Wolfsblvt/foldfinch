@@ -1,0 +1,19 @@
+.sec { margin: 18px 0; border-radius: 22px; background: var(--bg); border: 0.5px solid var(--sep); overflow: hidden; }
+.sec-bar { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 12px 12px 14px; }
+.sec-bar .glyph { width: 46px; height: 33px; flex: none; }
+.sec-main { flex: 1; min-width: 0; }
+.sec-word { font-weight: 720; font-size: calc(17px * var(--ts)); letter-spacing: -0.01em; }
+.sec-body { padding: 0 14px 14px; }
+.sec-foot { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 0.5px solid var(--sep); }
+.sec-foot .cap { flex: 1; }
+.sec .owners, .sec .card { background: var(--surface); }
+.sec-hidden { display: flex; align-items: center; gap: 10px; margin: 18px 0; padding: 8px 14px; border-radius: 16px; border: 0.5px dashed var(--sep); }
+.sec-hidden .cap { flex: 1; }
+.mark { width: 18px; height: 18px; flex: none; color: var(--label-2); }
+
+/* The routes for reporting, shown in the section itself: a page has no sheet to put them on. */
+.sec-report { padding: 16px; border-radius: 26px; background: var(--surface); }
+.sec-report-head { display: flex; align-items: center; gap: 10px; }
+.sec-report-head h3 { flex: 1; min-width: 0; font-size: calc(18px * var(--ts)); font-weight: 700; letter-spacing: -0.01em; }
+.sec .sec-report .card { background: var(--surface-2); }
+.sec .credit { margin-top: 14px; }

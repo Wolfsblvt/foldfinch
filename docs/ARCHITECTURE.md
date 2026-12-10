@@ -2,15 +2,17 @@
 
 ## Meaning
 
-The shape of the system: its parts, how data moves between them, and the rules that hold across files. It separates what exists in this repository today from what is planned, because most of the product is still planned. What exists is the portable core, a proposed design direction built on it, and a shell app that carries that direction and reads the directories' real data.
+The shape of the system: its parts, how data moves between them, and the rules that hold across files. It separates what exists in this repository today from what is planned, because most of the product is still planned. What exists is the portable core, a proposed design direction built on it, a shell app that carries that direction and reads the directories' real data, and a first Safari Web Extension that no device has run yet.
 
 ## Today
 
 ```text
 fixtures/               shared conformance data and real provider specimens
 packages/compat-core/   portable core, plain JavaScript, no dependencies
+packages/web-section/   the answer as a web page draws it, and the section on App Store pages
 design/direction/       the proposed interface, as one web page built on the core
-products/ios/           a shell app: shows that page, fetches and keeps the provider feeds
+products/ios/           a shell app: shows that page, fetches and keeps the provider feeds;
+                        and a Safari Web Extension that puts the section on App Store pages
 ```
 
 `compat-core` does three things, all as pure functions and plain data:
@@ -30,9 +32,23 @@ It does no networking and no storage. Whoever calls it fetches the feed and keep
 
 The refresh rules it uses are provisional and listed under [Decisions → Open](DECISIONS.md#open).
 
+**The Safari Web Extension is the second caller.** It is built and embedded in the app, and has not run on a device:
+
+```text
+App Store page ── page script ──▶ background script ──▶ native handler ──▶ FeedStore ──▶ provider feeds
+  address gives     provider id      checks the           cuts the file       the same store
+  the App Store ID  + App Store ID   question             to that one app     the app uses
+```
+
+- The page script reads the numeric App Store ID from the page's address and nothing from the page. It draws the section from [`packages/web-section`](../packages/web-section/README.md) in a closed shadow root, under the app's name, and follows the page when it moves to another app without loading.
+- It does no fetching. It asks the background script for each provider's records about that app; the background script passes on a provider's id, an App Store ID and how fresh an answer is wanted, and nothing else.
+- The native handler answers with the provider's file as `FeedStore` holds it, with only the records that name that app. Matching and reading stay with the core's adapters in the page script.
+- The extension asks for `apps.apple.com` and for talking to its own app. It carries no remote code.
+- Where a signed build has the App Group, the app and the extension keep one copy of each provider's file between them. Where it has not, each keeps its own.
+
 ## Planned system
 
-Nothing in this section is built.
+Of this section, the Safari path is built as described above; the rest is not.
 
 ```text
                  ┌────────────────────── iOS / iPadOS app bundle ──────────────────────┐
@@ -65,7 +81,7 @@ listing URL ─parse─▶ App Store ID ─────────────�
                                           observations from each provider ─merge─▶ what the user sees
 ```
 
-Built in the core: parse and normalize. Built in the shell app, as a first cut: fetch, store as one file per provider, and look up by ID. The merge shown to users is the design direction's proposal, not an accepted policy.
+Built in the core: parse and normalize. Built in the shell app and the Safari extension, as a first cut: fetch, store as one file per provider, and look up by ID. The merge shown to users is the design direction's proposal, not an accepted policy.
 
 ## Rules that hold everywhere
 

@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Foldfinch",
+  "description": "Shows what the iPhone Duo communities say about an app, on its App Store page.",
+  "content_scripts": [
+    {
+      "matches": ["https://apps.apple.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "scripts": ["background.js"],
+    "persistent": false
+  },
+  "permissions": ["nativeMessaging"]
+}

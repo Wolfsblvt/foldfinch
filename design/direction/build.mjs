@@ -11,6 +11,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { bundleScript, sectionStyles, stylesheet } from "./bundle.mjs";
 import { loadSpecimens, root } from "./specimens.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -29,38 +30,12 @@ const data = {
   absent: { url: "https://apps.apple.com/de/app/targobank-banking/id1441312370", name: "TARGOBANK Banking" },
 };
 
-// ── Script: a few lines of bundling, so the page runs the same modules the tests do ──
-/** @type {Map<string, string>} */ const modules = new Map();
-
-/** @param {string} path */
-function bundle(path) {
-  if (modules.has(path)) return;
-  modules.set(path, ""); // reserve the slot first, so the order stays dependency-first
-  /** @type {string[]} */ const names = [];
-  const code = readFileSync(path, "utf8")
-    .replace(/^import\s*\{([^}]+)\}\s*from\s*"([^"]+)";?[ \t]*$/gm, (_, list, from) => {
-      const target = resolve(dirname(path), from);
-      bundle(target);
-      return `const {${list}} = __modules[${JSON.stringify(target)}];`;
-    })
-    .replace(/^export\s+(const|function|class)\s+([A-Za-z_$][\w$]*)/gm, (_, kind, name) => {
-      names.push(name);
-      return `${kind} ${name}`;
-    });
-  if (/^\s*(import|export)\s/m.test(code)) throw new Error(`${path}: an import or export this bundler does not handle`);
-  modules.delete(path);
-  modules.set(path, `__modules[${JSON.stringify(path)}] = (function () {\n"use strict";\n${code}\nreturn { ${names.join(", ")} };\n})();`);
-}
-bundle(resolve(here, "board.js"));
-
-const script = [
-  `globalThis.DATA = ${JSON.stringify(data).replace(/</g, "\u003c")};`,
-  "const __modules = {};",
-  ...modules.values(),
-].join("\n").replaceAll(root.replaceAll("\\", "\\\\"), "").replaceAll("</script", "<\/script");
+// The page runs the same modules the tests do, bundled into one script.
+// The Safari scene mounts the section the extension draws, so it needs the section's own stylesheet.
+const script = bundleScript(resolve(here, "board.js"), { DATA: data, SECTION_CSS: sectionStyles() }).replaceAll("</script", "<\/script");
 
 const html = readFileSync(resolve(here, "template.html"), "utf8")
-  .replace("/*STYLES*/", () => readFileSync(resolve(here, "styles.css"), "utf8"))
+  .replace("/*STYLES*/", () => stylesheet(resolve(here, "styles.css")))
   .replace("/*SCRIPT*/", () => script);
 
 mkdirSync(dirname(out), { recursive: true });
