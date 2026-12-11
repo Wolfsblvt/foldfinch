@@ -41,6 +41,8 @@ SCENES = [
     ("action-choose", "@app=do", "light"),
     ("action-report-unlisted", "@app=1441312370&saw=made&then=1", "light"),
     ("action-named", "@named=1", "light"),
+    ("action-report-said", "@app=petit&said=it_only_shows_in_the_middle_with_black_borders_left_and_right&then=1", "light"),
+    ("action-report-said-none", "@app=petit&said=works_great_but_the_keyboard_sits_over_half_of_it&saw=cutoff&then=1", "light"),
     ("seen-pick", "tab=shortlist&pick=petit", "light"),
     ("seen-pick-unlisted", "tab=shortlist&pick=been", "light"),
     ("settings-version", "tab=settings&end=1", "light"),

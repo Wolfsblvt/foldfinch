@@ -85,38 +85,25 @@ test("a kept observation becomes a report, and anything else does not", () => {
   assert.equal(core("report", "not json"), null);
 });
 
-/**
- * The choices as the Swift file gives them to Siri: the label, the line under it, and the other words.
- * @param {string} swift
- */
-function said(swift) {
-  const each = /^\s+\.(\w+): DisplayRepresentation\(\n\s+title: "([^"]+)", subtitle: "([^"]+)",\n\s+synonyms: \[([^\]\n]*)\]\),$/gm;
-  return [...swift.matchAll(each)].map(([, id, word, gloss, list]) =>
-    ({ id, word, gloss, phrases: [...list.matchAll(/"([^"]*)"/g)].map((match) => match[1]) }));
-}
-
 test("the list Siri offers is the list the page offers, word for word", () => {
   const swift = readFileSync(resolve(here, "../Actions/Sighting.swift"), "utf8");
   const cases = [...swift.matchAll(/^\s+case (\w+)$/gm)].map((match) => match[1]);
-  const shown = said(swift).map(({ id, word, gloss }) => ({ id, word, gloss }));
+  const shown = [...swift.matchAll(/^\s+\.(\w+): \(word: "([^"]+)", gloss: "([^"]+)"\),$/gm)]
+    .map(([, id, word, gloss]) => ({ id, word, gloss }));
   assert.deepEqual(cases, SIGHTINGS.map((item) => item.id));
   assert.deepEqual(shown, SIGHTINGS.map(({ id, word, gloss }) => ({ id, word, gloss })));
 });
 
-// Siri picks the choice from what was said, so a phrase that two choices answer to would be a coin toss.
-test("every choice answers to other words, and no word means two choices", () => {
-  const choices = said(readFileSync(resolve(here, "../Actions/Sighting.swift"), "utf8"));
-  assert.equal(choices.length, SIGHTINGS.length);
-  /** @type {Map<string, string>} */ const owner = new Map();
-  for (const { id, word, phrases } of choices) {
-    assert.ok(phrases.length >= 5, `${id} has few other words`);
-    for (const phrase of [word, ...phrases]) {
-      const key = phrase.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-      assert.notEqual(key, "", `${id} has an empty phrase`);
-      assert.equal(owner.get(key), undefined, `"${phrase}" is said for ${owner.get(key)} and for ${id}`);
-      owner.set(key, id);
-    }
-  }
+test("a sentence said to the question is read by the core, and the six carry what else they answer to", () => {
+  const core = bare();
+  assert.deepEqual(core("said", "it has no Duo support"), { id: "bars", exact: true, note: null });
+  assert.deepEqual(core("said", "it only shows in the middle with black borders"), { id: "bars", exact: false, note: "it only shows in the middle with black borders" });
+  assert.deepEqual(core("said", "works great on mine"), { id: null, exact: false, note: "works great on mine" });
+  assert.deepEqual(core("said", 7), { id: null, exact: false, note: null });
+  const phrases = core("phrases");
+  assert.deepEqual(Object.keys(phrases), SIGHTINGS.map((item) => item.id));
+  assert.ok(phrases.bars.includes("Letterboxed") && phrases.bars.includes("the first one"));
+  assert.ok(phrases.crashes.includes("the sixth one") && !phrases.crashes.includes("the first one"));
 });
 
 // The core finds a listing through `URL`. With the stand-in in its place it must find the same ones, or
