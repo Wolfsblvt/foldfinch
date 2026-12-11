@@ -1046,7 +1046,7 @@ export function mount(container, options = {}) {
       h("h3", { class: "section-title" }, "About"),
       h("div", { class: "card" }, row("Free, for good", "No paid features, no ads, no account."),
         row("Private", shelf ?
-          `What you look up is never sent to us; ${APP} has no server. It downloads the public directories, and asks Apple for the icons of the apps on screen and for its App Store badge. When you ask Siri or Shortcuts about an app the directories don't have, or tap “Look in the App Store” when adding what you see, the name you gave goes to Apple's App Store search. What you saw yourself stays on this device, and so do the names of the apps you asked about, which Siri is given so it knows them.` :
+          `What you look up is never sent to us; ${APP} has no server. It downloads the public directories, and asks Apple for the icons of the apps on screen and for its App Store badge. When you ask Siri or Shortcuts about an app the directories don't have, or tap “Look in the App Store” when adding what you see, the name you gave goes to Apple's App Store search. What you saw yourself stays on this device, and so do the names of the apps you asked about, which Siri is given so it knows them. When you tell Siri what you see in your own words, ${APP} reads your sentence on this device, with Apple's on-device model where the device has one, and sends it nowhere.` :
           `Lookups stay on your device. ${APP} only downloads the public directories.`),
         row("Open source", "AGPL-3.0-or-later. Community data keeps its own licence and credit."),
         row("Independent", "Not affiliated with Apple or the communities. App names belong to their owners."),

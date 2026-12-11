@@ -94,6 +94,12 @@ test("the list Siri offers is the list the page offers, word for word", () => {
   assert.deepEqual(shown, SIGHTINGS.map(({ id, word, gloss }) => ({ id, word, gloss })));
 });
 
+test("the on-device model may answer only with one of the six, or that it is unsure", () => {
+  const swift = readFileSync(resolve(here, "../Actions/ModelReading.swift"), "utf8");
+  const allowed = /\.anyOf\(\[([^\]]*)\]\)/.exec(swift)?.[1] ?? "";
+  assert.deepEqual([...allowed.matchAll(/"([^"]*)"/g)].map((match) => match[1]), [...SIGHTINGS.map((item) => item.id), "unsure"]);
+});
+
 test("a sentence said to the question is read by the core, and the six carry what else they answer to", () => {
   const core = bare();
   assert.deepEqual(core("said", "it has no Duo support"), { id: "bars", exact: true, note: null });

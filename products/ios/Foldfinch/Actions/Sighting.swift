@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import FoundationModels
 
 /// What a person can say they see. A short fixed list, in the words a person would use.
 ///
@@ -98,6 +99,13 @@ actor Heard {
     private static let within: TimeInterval = 5 * 60
     private var sentence: Sentence?
     private var six: [SeenChoice]?
+    /// When the action last asked its question. The model is asked only about an answer to it, never
+    /// about what is typed into a search field while a shortcut is being put together.
+    private var askedAt: Date?
+    /// The model, made ready when the question was asked.
+    private var session: LanguageModelSession?
+    /// The last sentence the model was asked about and what it made of it: a sentence can arrive twice.
+    private var modelRead: (said: String, reading: ModelReading)?
 
     /// The six, each with what else it answers to.
     func choices() async -> [SeenChoice] {
@@ -113,10 +121,31 @@ actor Heard {
     func choices(saidAs said: String) async -> [SeenChoice] {
         let all = await choices()
         guard let read = await Core.shared.said(said) else { return all }
-        let pick = read.id.flatMap(Sighting.init(rawValue:))
+        var pick = read.id.flatMap(Sighting.init(rawValue:))
+        // Phrases first. The model is asked only about a sentence they cannot place.
+        if pick == nil { pick = await model(said) }
         if !read.exact { hold(said, note: read.note, pick: pick) }
         guard let pick else { return all }
         return all.filter { $0.saw == pick }
+    }
+
+    /// What the on-device model reads out of an answer to the question, or nothing: when no question
+    /// is open, when the model cannot be asked, and when it is unsure.
+    private func model(_ said: String) async -> Sighting? {
+        guard let askedAt, Date().timeIntervalSince(askedAt) < Self.within else { return nil }
+        let words = String(said.trimmingCharacters(in: .whitespacesAndNewlines).prefix(500))
+        guard !words.isEmpty else { return nil }
+        if let modelRead, modelRead.said == words { return modelRead.reading.pick }
+        let ready = session
+        session = nil
+        let reading = await ModelReader.read(words, with: ready)
+        modelRead = (words, reading)
+        return reading.pick
+    }
+
+    /// What the model made of the last sentence it was asked about. For a photograph of a build.
+    func modelReading() -> ModelReading? {
+        modelRead?.reading
     }
 
     /// Holds a sentence. One that only grows or shrinks the last one replaces it: a search field hands
@@ -140,15 +169,20 @@ actor Heard {
         sentence = held
     }
 
-    /// Forgets what was heard, before a question is asked.
+    /// Forgets what was heard, before a question is asked, and gets the model ready for the answer.
     func listen() {
         sentence = nil
+        modelRead = nil
+        askedAt = Date()
+        session = ModelReader.ready()
     }
 
     /// What was said to the question just asked, once.
     func take() -> Sentence? {
         let held = self.sentence
         self.sentence = nil
+        askedAt = nil
+        session = nil
         guard let held, Date().timeIntervalSince(held.at) < Self.within else { return nil }
         return held
     }

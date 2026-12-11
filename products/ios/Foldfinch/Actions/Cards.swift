@@ -112,6 +112,8 @@ struct ActionPreview: View {
         /// What was said to "What do you see?" instead of choosing one, and what came of it.
         var heard: String?
         var took: String?
+        /// What came of asking the on-device model, when the phrases could not place the sentence.
+        var model: ModelReading?
     }
 
     var body: some View {
@@ -142,6 +144,9 @@ struct ActionPreview: View {
                         }
                         if let heard = shown.heard {
                             part("After the question, hears") { Text("“\(heard)”").font(.title3) }
+                        }
+                        if let model = shown.model {
+                            part("No phrase fits, so asks the on-device model") { Text(model.forPhotograph) }
                         }
                         if let took = shown.took {
                             part("Reads a choice out of it, says it back and asks") { Text(took) }
@@ -213,6 +218,7 @@ struct ActionPreview: View {
             let left = await Heard.shared.choices(saidAs: sentence)
             let heard = await Heard.shared.take()
             shown.heard = sentence
+            shown.model = await Heard.shared.modelReading()
             if left.count == 1, let pick = left.first?.saw {
                 saw = pick
                 if heard?.pick == pick { shown.took = Said.took(pick) }
