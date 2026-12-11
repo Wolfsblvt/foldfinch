@@ -145,6 +145,20 @@ Not a compatibility source and not in the provider registry. It is how the two a
 - **Apple's conditions:** the same terms as the lookup. The results are used to find and name the app and to link to its store page, nothing else.
 
 
+## Apple's on-device model, for reading a spoken sentence
+
+Not a compatibility source, not in the provider registry, and not a network call. It is listed here because it is a new kind of processing of something a person said. Read on 2026-12-11 from Apple's [Foundation Models documentation](https://developer.apple.com/documentation/foundationmodels).
+
+- **When it is asked:** only from the report action, only about what a person says to "What do you see?", and only when the phrases in [`sightings.js`](../packages/plain-answer/src/sightings.js) cannot place the sentence. A sentence the phrases decide is never given to the model. It is asked only while that question is open, which ends with the answer and after five minutes at the latest, so what is typed into a search field while a shortcut is put together is not given to it.
+- **What it is given:** the sentence, and the six choices with their labels and lines. No app name, no App Store ID, nothing from the directories.
+- **What it may answer:** the id of one of the six, or `unsure`. The answer's form allows nothing else, and a test holds that form to the shared list.
+- **What happens with the answer:** it is said back, "I took that as 'Black bars'. Is that right?", and kept only after a yes. On a no, or on `unsure`, the six are offered. The model never decides alone.
+- **Where it runs:** on the device. The app uses `SystemLanguageModel.default`, which Apple documents as "the on-device text foundation model", and selects no other model. The app sends the sentence nowhere.
+- **When there is no model:** a device that is not eligible, Apple Intelligence turned off, a model still downloading, an answer that takes longer than 4 seconds, a refusal, or the system's limit on use in the background. In each case the six are offered as without it, and the person is shown no error.
+- **Kept on the device:** nothing by the model's doing. The sentence is kept as the person's note, as it is without the model.
+- **Not tested here:** what the model answers. The hosted build has no such model, so its photographs show the fallback. Apple updates the model with the system, so its answers can change without a change here.
+- **Off in one line:** `Switches.modelReadsSentences`. Off, the model is never asked or loaded.
+
 ## Rules for adding or changing a provider
 
 - Use a documented feed or export. No scraping, and no undocumented frontend endpoints.
