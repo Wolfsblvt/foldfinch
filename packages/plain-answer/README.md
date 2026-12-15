@@ -11,13 +11,15 @@ Plain JavaScript, no dependencies, and no networking or storage. Like `compat-co
 | File | What it does |
 | --- | --- |
 | `src/index.js` | `openLibrary` reads the providers' files into one library. `findApps` finds apps from a name, an App Store link or an ID, and says whether exactly one is called that. `plainAnswer` gives one app's answer: a word, a sentence, and one line per source |
-| `src/sightings.js` | `SIGHTINGS`, the fixed list of what a person can say they see. `readSeen` and `readSeenList` validate a kept observation. `reportText` writes the report a person can copy |
+| `src/sightings.js` | `SIGHTINGS`, the fixed list of what a person can say they see. `readSeen` and `readSeenList` validate a kept observation |
+| `src/report.js` | `report` turns a kept observation into the report a community can be handed, for one source or for none: one shape, with `null` for what is not known. `reportJson` and `reportLines` write it as JSON and as text for a form; `reportText` is the text in one call. `sourceWords` says which of the six a source has a word of its own for. The shape is documented in [`docs/report-format.md`](../../docs/report-format.md), and a test holds that document to this code |
 
 ## Rules it keeps
 
 - **The App Store ID is the match.** A name only finds candidates; `findApps` returns IDs, and says `sure` only when one listed app is called exactly that, in full or as the part before its subtitle.
 - **One line per source.** `plainAnswer` never folds sources into a score. When they differ, the sentence says so and names each.
 - **A person's observation is not a source.** `sightings.js` knows nothing of providers, and nothing here joins an observation into an answer.
+- **A report says only what the person said and what the device knows about itself.** `report.js` reads the provider registry for one thing: a source's own word for what was seen, from the table that source's adapter reads by. It gives a word only when exactly one of theirs means that, and `null` otherwise. It sends nothing.
 - **The list is fixed and shared.** The page and the native actions offer the same six, word for word; `products/ios/Foldfinch/core/core.test.js` holds the Swift list to this one.
 - **A spoken sentence is read here, carefully.** `sightingSaid` says which of the six a sentence means, from each one's `phrases`. It names one only when the sentence holds that one's phrases and no other's, with no "not" or "no" outside them; otherwise it names none and the person is shown the list. A sentence that says more than a choice's name comes back as the note.
 - **Kept data is untrusted when read back.** `readSeen` drops anything that is not a whole observation with a known choice, and bounds the note.

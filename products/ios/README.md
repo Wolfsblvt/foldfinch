@@ -13,7 +13,8 @@ The Foldfinch app for iPhone and iPad, its Safari Web Extension, its Share Sheet
 - Keeps the shortlist and the default report site on the device.
 - Tells the page its version and build number, which **Settings → About → Version** shows and copies.
 - Tells the page which extensions this build carries, and opens Safari's extension settings when the setup screen asks. A build without one of them says so on that extension's setup screen.
-- Opens a web link in the browser. Nothing else can leave the page.
+- Opens a web link in the browser. Nothing else can leave the page by itself.
+- **Shares the person's own report.** "Your report" on a kept observation shows all a community would get. Its Share button asks the app for the system's share sheet, with the text, or with the JSON as a file named for the App Store ID. Where it goes from there is the person's choice in that sheet; the app sends nothing. Not seen on a device yet.
 - **Settings → Prototype controls** opens the prototype's own controls: surface, app, situation, appearance, text size. On the stand-in Safari and Share Sheet pages, which have no Settings, a round button in the lower corner opens them.
 - Launched with `-scene`, it opens one screen directly, for example `-scene "tab=settings&theme=dark"`. The keys are listed in the [design direction](../../design/direction/README.md). This is how one build is photographed on many screens. **A launch that names a scene reads the bundled sample and contacts no one**, so photographs are repeatable and cost the communities nothing.
 

@@ -30,6 +30,8 @@ A screen can be opened directly by adding a scene to the address, as in `#solo?t
 | `open` | `1` opens the Safari section |
 | `guide` | `share`, `safari` or `siri` opens that setup screen |
 | `seen` | `add` opens the "What do you see?" sheet over the answer |
+| `myreport` | a provider id opens "Your report" over the answer, written for that source; with `as=json`, as JSON |
+| `source` | a provider id opens that community's page |
 | `scenario` | `fresh`, `loading`, `down`, `offline`, `first` |
 | `icons` | `1` draws stand-in app icons, to show where icons go without showing anyone's |
 | `theme`, `text` | `light` or `dark`; `default` or `large` |
@@ -115,6 +117,8 @@ The asking and remembering are in [`icons.js`](icons.js), with tests. The fetchi
 
 The report sheet routes by what the person wants to say. It follows a finger dragging it down and closes when let go far enough, or flicked; a short drag settles back. Their own experience goes to a community that collects owner reports. A correction goes to the source whose record is wrong. A missing app goes to the directory that could list it. The app sends nothing itself and prefills nothing; where a form has no documented prefill, the action is "Copy link and open". A person can choose a default report site.
 
+**Communities is where each source gets its due.** Owner communities come first, then the directories. A community's page says what kind of evidence it holds; what the app reads from it, and how many apps; how many of those were tested on a Duo; its reuse terms, the credit shown beside its answers and a link to its licence; and, for a community the app reads nothing from, that and why. A directory's page lists its own words beside what the app shows for each, so its maintainer can check how it is read. "Reporting there" gives the address of its form, what reporting there is like, and what a report from the app says in its words. These lines are the registry's, so no screen keeps its own facts about a source.
+
 ### Folded and unfolded
 
 - **The app fills the display, in one colour, to every edge.** The system draws its clock and home indicator over the app; nothing of another colour marks where they are.
@@ -157,7 +161,8 @@ The Share Sheet lookup shows the whole answer and the links to the communities w
 
 A person can keep what they see an app do on their own Duo. It is theirs, and the screens never let it read as a source.
 
-- **On an answer** it sits under its own title, "What you saw", after every source, with a mark that says Yours. Each one shows what was seen, the note, and when. From it: **Report it**, which opens the report sheet with the report's text shown and copied for a community's form; **Copy report**; **Add a note** or **Edit note**; and **Remove**.
+- **On an answer** it sits under its own title, "What you saw", after every source, with a mark that says Yours. Each one shows what was seen, the note, and when. From it: **Your report**; **Add a note** or **Edit note**; and **Remove**.
+- **Your report** is a sheet over the app's answer. It shows all a community would get, for one community at a time: the four are chosen across the top, the person's default first. It is shown as text for a form or as JSON, in the shape of [the report format](../../docs/report-format.md), and a line under it says whether that community has a word of its own for what was seen. **Copy** and **Share** take what is shown; Share hands it to the system's share sheet, the JSON as a file. Below, "Take it to" that community: what reporting there is like, **Copy and open their form**, their listing for the app where they have one, and **Make my default**. The sheet says first that nothing is sent. The scene key `myreport=<provider id>` opens it, and `as=json` shows the JSON.
 - **Adding one** is a sheet with one question, "What do you see?", six choices and room for a note. The six: Black bars, Fills the display, Made for the Duo, Stretched or blurry, Cut off or covered, Crashes or freezes. Each has a line saying what it looks like. The sheet says it is kept on the device and nothing is sent.
 - **In the Shortlist** they are listed under "What I've seen", each with its note and leading to its app. The title has a plus beside it, and it is there when the list is empty too.
 - **The plus** opens "Which app?": the search Look Up uses, over the directories on the device, or an App Store link. When the app is not listed, a button offers to look for the name in the App Store and says that this sends the name to Apple. The rows there carry no icons, because Apple's badge is not beside them. Choosing an app leads to "What do you see?". The scene key `pick=<words>` opens it with the words typed.

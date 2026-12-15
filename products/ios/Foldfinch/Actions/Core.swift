@@ -136,11 +136,22 @@ actor Core {
         decoded([String: [String]].self, call("phrases", [])) ?? [:]
     }
 
-    /// A kept observation as a report to paste into a community's form.
+    /// A kept observation as a report to paste into a community's form, written for no community in
+    /// particular. Its last line names this build, so whoever reads it knows what wrote it.
     func report(_ seen: Seen) -> String? {
         guard let data = try? JSONEncoder().encode(seen), let text = String(data: data, encoding: .utf8) else { return nil }
-        return decoded(String.self, call("report", [text]))
+        return decoded(String.self, call("report", [text, Self.about]))
     }
+
+    /// This build's version and build number, as the JSON the core reads.
+    private static let about: String = {
+        let info = Bundle.main.infoDictionary
+        var said: [String: String] = [:]
+        if let version = info?["CFBundleShortVersionString"] as? String { said["version"] = version }
+        if let build = info?["CFBundleVersion"] as? String { said["build"] = build }
+        guard let data = try? JSONEncoder().encode(said) else { return "{}" }
+        return String(data: data, encoding: .utf8) ?? "{}"
+    }()
 
     // MARK: The engine
 

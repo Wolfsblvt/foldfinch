@@ -12,15 +12,18 @@ export const PROVIDER_ID = "duokits";
  * DuoKits `tier` → presentation. The feed publishes each tier's meaning; see docs/providers.md.
  * `claimed` ("the listing mentions Duo support") and `pending` ("a product lead with no evidence")
  * say nothing about how the app presents, so both stay `unknown` and differ only in basis.
- * @type {Record<string, Presentation>}
+ * @type {Readonly<Record<string, Presentation>>}
  */
-const PRESENTATION = {
+const PRESENTATION = Object.freeze({
   built: "duo-specific",
   adapted: "fills-display",
   compatible: "letterboxed",
   claimed: "unknown",
   pending: "unknown",
-};
+});
+
+/** DuoKits' own words for how an app uses the display, and the field that holds them. */
+export const DUOKITS_WORDS = Object.freeze({ field: "tier", presentation: PRESENTATION });
 
 /** DuoKits `verified.method` → basis. @type {Record<string, Basis>} */
 const METHOD = {

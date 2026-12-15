@@ -11,15 +11,18 @@ export const PROVIDER_ID = "worksonduo";
 /**
  * WorksOnDuo `status` → presentation. Observed values on 2026-12-09; see docs/providers.md.
  * `optimized` is the provider's word for Duo-specific work, usually claimed by the developer.
- * @type {Record<string, Presentation>}
+ * @type {Readonly<Record<string, Presentation>>}
  */
-const PRESENTATION = {
+const PRESENTATION = Object.freeze({
   optimized: "duo-specific",
   fullscreen: "fills-display",
   letterboxed: "letterboxed",
   partial: "partial",
   unknown: "unknown",
-};
+});
+
+/** WorksOnDuo's own words for how an app uses the display, and the field that holds them. */
+export const WORKSONDUO_WORDS = Object.freeze({ field: "status", presentation: PRESENTATION });
 
 /** WorksOnDuo `confidence` → basis. @type {Record<string, Basis>} */
 const CONFIDENCE = {

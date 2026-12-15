@@ -46,7 +46,7 @@ The evidence belongs to the people who gather it. This project reads the public 
 - [WorksOnDuo](https://worksonduo.com/), data under CC BY 4.0
 - [DuoKits](https://duokits.com/), data under CC BY 4.0
 
-and links to communities that collect reports from Duo owners, including [Is it Duo-ready?](https://isitduoready.com/) and [Fits Duo](https://fitsduo.com/), with a quick link from every app to each of them. If an app is missing or wrong, report it to them. That helps everyone, with or without this app.
+and links to communities that collect reports from Duo owners, including [Is it Duo-ready?](https://isitduoready.com/) and [Fits Duo](https://fitsduo.com/), with a quick link from every app to each of them. If an app is missing or wrong, report it to them. That helps everyone, with or without this app. What you see on your own Duo can be kept in the app and handed to them as a report, in [a documented format](docs/report-format.md); the app itself sends nothing.
 
 This project is independent. It is not affiliated with or endorsed by Apple or by any of these communities.
 

@@ -9,7 +9,8 @@ import WebKit
 /// bundled with the app and cannot reach the network itself. It asks the app, by provider id, for a
 /// directory's file; `FeedStore` fetches and keeps those files. It asks, by App Store ID, for the icons of
 /// the apps on screen; `IconStore` fetches and keeps those, and Apple's badge with them. It asks for what
-/// the person saw themselves; `SeenStore` keeps that. A link that leaves the page opens in the browser.
+/// the person saw themselves; `SeenStore` keeps that. It asks for the system's share sheet when the
+/// person shares their own report. A link that leaves the page opens in the browser.
 struct DirectionView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator {
         // A launch that names a scene is a photograph: it reads the bundled sample and asks no provider.
@@ -60,10 +61,10 @@ struct DirectionView: UIViewRepresentable {
 
     @MainActor
     final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandlerWithReply {
-        /// The five things the page may ask the app for: a directory's file, what the person kept, to be
-        /// taken to a place in the system, the icons of the apps it is showing, and what the person saw
-        /// themselves.
-        static let ports = ["feeds", "settings", "system", "icons", "mine", "store"]
+        /// What the page may ask the app for: a directory's file, what the person kept, to be taken to a
+        /// place in the system, the icons of the apps it is showing, what the person saw themselves, the
+        /// App Store's search for a name, and the system's share sheet for their own report.
+        static let ports = ["feeds", "settings", "system", "icons", "mine", "store", "share"]
         private static let keptKey = "kept"
         /// The Safari Web Extension's identifier, as fixed in docs/DECISIONS.md.
         private static let safariExtension = "com.wolfsblvt.foldfinch.SafariExtension"
@@ -167,6 +168,18 @@ struct DirectionView: UIViewRepresentable {
                 }
                 let reply: [String: Any] = ["apps": found]
                 return (reply, nil)
+            case "share":
+                // The person asked to hand their own report to the system's share sheet. The words are
+                // theirs and already on the screen. Where it goes from there is their choice, in the
+                // system's sheet: the app sends nothing. A photograph shows no sheet.
+                guard let text = body["text"] as? String, !text.isEmpty, text.utf8.count < 20_000 else {
+                    return (nil, "not understood")
+                }
+                if sample { return ("none", nil) }
+                let from = body["from"] as? [String: Any]
+                func number(_ key: String) -> CGFloat { CGFloat((from?[key] as? NSNumber)?.doubleValue ?? 0) }
+                let button = CGRect(x: number("x"), y: number("y"), width: number("width"), height: number("height"))
+                return (Self.share(text, named: body["file"] as? String, over: message.webView, from: button), nil)
             default:
                 return (nil, "not understood")
             }
@@ -176,6 +189,37 @@ struct DirectionView: UIViewRepresentable {
         private static func openShortcuts() async -> String {
             guard let shortcuts = URL(string: "shortcuts://") else { return "none" }
             return await UIApplication.shared.open(shortcuts) ? "shortcuts" : "none"
+        }
+
+        /// Shows the system's share sheet for the person's report: as text, or as a file when the page
+        /// names one. Answers "open", or "none" when there is nowhere to show it.
+        private static func share(_ text: String, named name: String?, over view: UIView?, from button: CGRect) -> String {
+            guard let view, var presenter = view.window?.rootViewController else { return "none" }
+            while let above = presenter.presentedViewController { presenter = above }
+            var items: [Any] = [text]
+            if let name, let file = reportFile(text, named: name) { items = [file] }
+            let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
+            // On a wide display the sheet is a popover, and a popover has to know where it comes from.
+            sheet.popoverPresentationController?.sourceView = view
+            sheet.popoverPresentationController?.sourceRect = button.width > 0 && button.height > 0
+                ? button : CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+            presenter.present(sheet, animated: true)
+            return "open"
+        }
+
+        /// The report as a file in the app's temporary folder, so that it travels under a name. The
+        /// page proposes the name, and only a plain one is taken. The system clears that folder.
+        private static func reportFile(_ text: String, named name: String) -> URL? {
+            guard name.range(of: "^[a-z0-9-]{1,60}\\.json$", options: .regularExpression) != nil else { return nil }
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Report", isDirectory: true)
+            let file = folder.appendingPathComponent(name)
+            do {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try Data(text.utf8).write(to: file, options: .atomic)
+            } catch {
+                return nil
+            }
+            return file
         }
 
         /// The extensions this build carries, by bundle identifier, so the page never explains how to

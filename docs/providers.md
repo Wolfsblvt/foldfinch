@@ -159,10 +159,28 @@ Not a compatibility source, not in the provider registry, and not a network call
 - **Not tested here:** what the model answers. The hosted build has no such model, so its photographs show the fallback. Apple updates the model with the system, so its answers can change without a change here.
 - **Off in one line:** `Switches.modelReadsSentences`. Off, the model is never asked or loaded.
 
+## What a report says in a source's own words
+
+A person's own observation becomes a report they can hand a community; its shape is in [the report format](report-format.md). Where a source publishes a word for how an app uses the display, a report written for that source gives the word beside the person's own. It is the table above for that source, turned around, and it is the adapter's own table in code, not a second copy.
+
+| The person saw | WorksOnDuo `status` | DuoKits `tier` |
+| --- | --- | --- |
+| Black bars | `letterboxed` | `compatible` |
+| Fills the display | `fullscreen` | `adapted` |
+| Made for the Duo | `optimized` | `built` |
+| Stretched or blurry, cut off or covered, crashes or freezes | no word | no word |
+
+- A word is given only when exactly one of the source's words is read as that thing. DuoKits' `claimed` and `pending` are both read as "no statement", and no report uses either.
+- WorksOnDuo's `partial` is not offered for anything, because what it covers is not established.
+- Is it Duo-ready? and Fits Duo have no vocabulary recorded here, so a report for them is in the person's words alone.
+- The app's page for each source shows this, and that source's words against what the app shows for them, so a maintainer can check how they are read.
+
+Nothing is sent to any source. The report is text the person copies or shares, and the form is the source's own.
+
 ## Rules for adding or changing a provider
 
 - Use a documented feed or export. No scraping, and no undocumented frontend endpoints.
 - Do not ship a prefill parameter that the provider has not documented or does not use in its own links.
 - Keep each provider's licence statement and attribution with its data.
-- Every provider is one entry in the registry in `compat-core`, with or without a feed.
+- Every provider is one entry in the registry in `compat-core`, with or without a feed. The entry carries what the app says about it: what is read, its reuse terms, and what reporting there is like. Change them here and there together.
 - A provider that fails or changes shape must not affect the others, and must never turn a known app into "unsupported".

@@ -10,7 +10,8 @@
  * and whatever cannot be answered is `null`.
  */
 import { findApps, openLibrary, plainAnswer } from "../../../../packages/plain-answer/src/index.js";
-import { SIGHTINGS, placeWords, readSeen, reportText, sightingSaid } from "../../../../packages/plain-answer/src/sightings.js";
+import { reportText } from "../../../../packages/plain-answer/src/report.js";
+import { SIGHTINGS, placeWords, readSeen, sightingSaid } from "../../../../packages/plain-answer/src/sightings.js";
 import { PROVIDERS } from "../../../../packages/compat-core/src/providers/registry.js";
 import { PlainURL } from "./url.js";
 
@@ -84,9 +85,13 @@ function answer(work) {
   said: (sentence) => answer(() => sightingSaid(sentence)),
   /** What else each of the fixed list answers to when said: its phrases, and its place in the list. */
   phrases: () => answer(() => Object.fromEntries(SIGHTINGS.map((item, index) => [item.id, [...item.phrases, ...placeWords(index)]]))),
-  /** A kept observation as a report to paste. @param {string} seen  JSON of the observation. */
-  report: (seen) => answer(() => {
-    const read = readSeen(JSON.parse(seen));
-    return read ? reportText(read) : null;
+  /**
+   * A kept observation as a report to paste, written for no community in particular.
+   * @param {string} seen   JSON of the observation.
+   * @param {string} about  JSON: the app's own `version` and `build`, as the app says them.
+   */
+  report: (seen, about) => answer(() => {
+    const read = readSeen(JSON.parse(seen)), build = JSON.parse(about || "{}");
+    return read ? reportText(read, { client: { name: "Foldfinch", version: build.version, build: build.build } }) : null;
   }),
 };

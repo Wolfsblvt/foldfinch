@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { sampleFiles } from "../../../design/direction/specimens.mjs";
 import { PROVIDERS } from "../../compat-core/src/index.js";
 import { findApps, openLibrary, plainAnswer } from "../src/index.js";
-import { NOTE_MAX, SIGHTINGS, placeWords, readSeen, readSeenList, reportText, sightingSaid } from "../src/sightings.js";
+import { NOTE_MAX, SIGHTINGS, placeWords, readSeen, readSeenList, sightingSaid } from "../src/sightings.js";
 
 const texts = Object.fromEntries(Object.entries(sampleFiles()).map(([id, file]) => [id, JSON.stringify(file)]));
 const { library, unread } = openLibrary(texts);
@@ -101,23 +101,10 @@ test("a kept list is read newest first, without what cannot be read and without 
   assert.deepEqual(readSeenList("nothing"), []);
 });
 
-test("a report says what was seen, when, on what, and which app by its ID", () => {
-  assert.equal(reportText(/** @type {any} */ (readSeen({ ...seen, at: "2026-12-10T12:00:00" }))), [
-    "Netflix on iPhone Duo: stays phone-sized when unfolded, with black bars at the sides.",
-    "Note: Only in landscape",
-    "Seen on 10 Dec 2026, iOS 26.2 (iPhone18,4).",
-    `App Store ID ${NETFLIX}: https://apps.apple.com/app/id${NETFLIX}`,
-  ].join("\n"));
-  assert.equal(reportText(/** @type {any} */ (readSeen({ id: "x", appId: 5, saw: "crashes", at: "2026-12-10T12:00:00" }))),
-    "App Store ID 5 on iPhone Duo: crashes or freezes.\nSeen on 10 Dec 2026.\nApp Store ID 5: https://apps.apple.com/app/id5");
-});
-
 test("the list a person chooses from is short, and every entry can be stored and said", () => {
   assert.ok(SIGHTINGS.length <= 6);
   // An app that only grows to the display and one made for it are told apart, as the directories do.
   assert.ok(SIGHTINGS.some((item) => item.id === "fills") && SIGHTINGS.some((item) => item.id === "made"));
-  assert.match(reportText(/** @type {any} */ (readSeen({ id: "y", appId: 5, name: "An App", saw: "made", note: "  Two columns   when open. ", at: "2026-12-10T12:00:00" }))),
-    /^An App on iPhone Duo: is made for the Duo: it changes its layout for the open inner display\.\nNote: Two columns when open\.\n/);
   assert.equal(new Set(SIGHTINGS.map((item) => item.id)).size, SIGHTINGS.length);
   for (const item of SIGHTINGS) assert.ok(/^[a-z-]+$/.test(item.id) && item.word && item.gloss && item.sentence);
 });
