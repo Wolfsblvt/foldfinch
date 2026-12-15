@@ -15,7 +15,8 @@ import { mountSection, sectionState } from "../../packages/web-section/src/secti
 import { shelfFor } from "./icons.js";
 import { FILTERS, blankApp, buildLibrary, nameFromLink, searchApps } from "./library.js";
 import { BASIS_WORDS, PRESENTATION_WORDS, readApp } from "./reading.js";
-import { NOTE_MAX, SIGHTINGS, readSeenList, reportText, seenOn, sightingById } from "../../packages/plain-answer/src/sightings.js";
+import { report, reportJson, reportLines, sourceWords } from "../../packages/plain-answer/src/report.js";
+import { NOTE_MAX, SIGHTINGS, readSeenList, seenOn, sightingById } from "../../packages/plain-answer/src/sightings.js";
 
 /** @type {any} Injected by build.mjs: the sample, normalized by compat-core from the fixtures. */
 const data = /** @type {any} */ (globalThis).DATA;
@@ -111,8 +112,8 @@ export function useDirectories(held) {
  * the person's own take their place.
  */
 const EXAMPLE_SEEN = readSeenList([
-  { id: "example-1", appId: 6776621908, name: "Petit Planet", saw: "bars", note: "Only when turned sideways.", at: "2026-12-09T18:20:00", system: "iOS 27.1" },
-  { id: "example-2", appId: 363590051, name: "Netflix", saw: "fills", at: "2026-12-07T09:05:00", system: "iOS 27.1" },
+  { id: "example-1", appId: 6776621908, name: "Petit Planet", saw: "bars", note: "Only when turned sideways.", at: "2026-12-09T18:20:00", system: "iOS 27.1", device: "iPhone18,4" },
+  { id: "example-2", appId: 363590051, name: "Netflix", saw: "fills", at: "2026-12-07T09:05:00", system: "iOS 27.1", device: "iPhone18,4" },
 ]);
 
 /** @param {number} id @returns {App} */
@@ -174,12 +175,17 @@ export function mount(container, options = {}) {
     seen: EXAMPLE_SEEN,
     // Set by a host that keeps them: adds or removes one, and resolves to the whole list as it is then.
     onSeen: /** @type {((change: { add?: object, remove?: string, note?: { id: string, note: string } }) => Promise<Seen[]>) | null} */ (null),
+    // Set by a host that can show the system's share sheet: hands it text, or a named file, from where
+    // the button is. Resolves to "shared", "closed" or "none". A browser may have a share sheet of its own.
+    onShare: /** @type {((what: { text: string, file: string | null, from: { x: number, y: number, width: number, height: number } }) => Promise<unknown>) | null} */ (null),
     // Set by a host that can ask Apple's App Store search for a name. Asked only when the person says so.
     onStore: /** @type {((name: string) => Promise<{ id: number, name: string, developer: string | null }[]>) | null} */ (null),
     ...options,
   };
   // A scene can ask for the "What do you see?" sheet already open.
   const openSeenFirst = options.seenSheet === true;
+  // Or for "Your report" open over the app's first kept observation, for one source and in one form.
+  const myReportFirst = typeof options.myReport === "object" && options.myReport !== null ? options.myReport : null;
   // Or for the sheet that chooses the app first, with this already typed.
   const pickSeenFirst = typeof options.seenPick === "string" ? options.seenPick : null;
   // A scene can ask for the page section already opened.
@@ -430,12 +436,6 @@ export function mount(container, options = {}) {
   }
 
   /** @param {Seen} seen */
-  function copyReport(seen) {
-    navigator.clipboard?.writeText(reportText(seen)).catch(() => {});
-    say("Report copied");
-  }
-
-  /** @param {Seen} seen */
   const seenLine = (seen) => [seenOn(seen), seen.system].filter(Boolean).join(" · ");
 
   /**
@@ -452,8 +452,7 @@ export function mount(container, options = {}) {
         seen.note ? h("p", { class: "mine-note" }, seen.note) : null,
         h("p", { class: "foot" }, seenLine(seen)),
         h("div", { class: "route-actions" },
-          h("button", { class: "btn btn-soft", onclick: () => openReport(app, "tried", seen) }, icon("flag"), "Report it"),
-          h("button", { class: "btn btn-plain", onclick: () => copyReport(seen) }, "Copy report"),
+          h("button", { class: "btn btn-soft", onclick: () => openMyReport(app, seen) }, icon("flag"), "Your report"),
           h("button", { class: "btn btn-plain", onclick: () => openNote(app, seen) }, seen.note ? "Edit note" : "Add a note"),
           h("button", { class: "btn btn-plain", onclick: () => { changeSeen({ remove: seen.id }); say("Removed"); } }, "Remove"))));
     }
@@ -644,28 +643,55 @@ export function mount(container, options = {}) {
         h("div", {}, h("h2", { class: "app-name" }, provider.name), h("p", { class: "foot" }, hostOf(provider.homepage)),
           h("p", { class: "cap" }, provider.ownerReports ? "Owner reports" : "Directory"))),
       h("div", { class: "card", style: "margin-top:16px" }, h("div", { class: "row" }, h("p", { class: "row-main" }, provider.collects))));
+    /** One fact about the community: a title, and what there is to say under it. @param {string} title @param {...(Node | string | null)} body */
+    const fact = (title, ...body) => h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, title), ...body));
+    /** @param {string} words */
+    const line = (words) => h("p", { class: "row-sub" }, words);
     const about = h("div", { class: "card" });
-    if (provider.feed) {
+    const feed = provider.feed;
+    if (feed) {
       const source = copies[provider.id];
       const ok = status(provider.id) === "ok" && Boolean(source);
       // The sample is a handful of records, so its counts are the survey's of the full file. The real file counts itself.
       const survey = sample ? data.survey[provider.id] : ok ? source : null;
       about.append(
-        h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, `What ${APP} uses`),
-          h("p", { class: "row-sub" }, sample && ok
-            ? `Their public app list. ${source.records} apps in this sample, ${survey.records.toLocaleString("en")} in the full list on ${fmtDate(data.survey.date)}.`
-            : ok ? `Their public app list, ${source.records.toLocaleString("en")} apps. ${currentLine(provider)}` : `Their public app list. ${currentLine(provider)}`))),
-        h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, "Tested on a Duo"),
-          h("p", { class: "row-sub" }, survey
-            ? `${survey.deviceTested} of ${survey.records.toLocaleString("en")} apps. The rest comes from listings, developers and build data.`
-            : "Not loaded yet."))),
-        h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, "Licence and credit"),
-          h("p", { class: "row-sub" }, provider.feed.attribution))));
+        fact(`What ${APP} reads`, line(provider.reads),
+          line(sample && ok
+            ? `${source.records} apps in this sample, ${survey.records.toLocaleString("en")} in the full list on ${fmtDate(data.survey.date)}.`
+            : ok ? `${source.records.toLocaleString("en")} apps. ${currentLine(provider)}` : currentLine(provider))),
+        fact("Tested on a Duo", line(survey
+          ? `${survey.deviceTested} of ${survey.records.toLocaleString("en")} apps. The rest comes from listings, developers and build data.`
+          : "Not loaded yet.")),
+        fact("Licence and credit", line(provider.reuse), line(`Beside every answer from them: “${feed.attribution}”, with a link to their page for the app.`),
+          ext(feed.licenseUrl, `Read ${feed.licenseName}`, "btn btn-plain")));
     } else {
-      about.append(h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, "Links only, for now"),
-        h("p", { class: "row-sub" }, `${provider.name} doesn't share its reports with other apps yet, so ${APP} links to them instead of showing them.`))));
+      about.append(
+        fact(`What ${APP} reads`, line(provider.reads)),
+        fact("Licence and credit", line(provider.reuse), line(`So ${APP} shows none of their reports. It sends you to them.`)));
     }
-    inner.append(h("div", { style: "height:12px" }), about,
+    inner.append(h("div", { style: "height:12px" }), about);
+
+    // Their own words, and what each is shown as here: so a community can check how it is read.
+    if (feed) {
+      const theirs = h("div", { class: "card" });
+      for (const [word, presentation] of Object.entries(feed.words.presentation)) {
+        theirs.append(h("div", { class: "row words-row" }, h("code", { class: "their-word" }, word),
+          h("span", { class: "row-main" }, PRESENTATION_WORDS[presentation]?.word ?? "No word on the display")));
+      }
+      inner.append(h("h3", { class: "section-title" }, `Their “${feed.words.field}”, and how ${APP} shows it`), theirs,
+        h("p", { class: "cap", style: "margin:8px 4px 0" }, `A word of theirs that ${APP} doesn't know is shown as they wrote it, never as the nearest guess.`));
+    }
+
+    // Reporting there: where, what it is like, and what a report from here says in their words.
+    const known = sourceWords(provider.id);
+    const given = known?.words.filter((item) => item.value) ?? [];
+    inner.append(h("h3", { class: "section-title" }, "Reporting there"),
+      h("div", { class: "card" },
+        provider.reportUrl ? fact(hostOf(provider.reportUrl) + new URL(provider.reportUrl).pathname, line(provider.reportHow ?? "")) : fact("No way to report is known", line("Their site may say more.")),
+        fact("Your report there", line(given.length
+          ? `Where they have a word for what you saw, your report gives it too: ${given.map((item) => `${item.label} is “${item.value}”`).join(", ")}. Anything else stays in your words.`
+          : `It is in your own words. ${provider.name} publishes no list of words to put it in.`),
+          line("You take it there yourself. Nothing is sent for you."))),
       h("div", { class: "route-actions", style: "margin-top:14px" },
         provider.reportUrl ? ext(provider.reportUrl, provider.ownerReports ? "Report there" : "Suggest a change", "btn btn-primary") : null,
         ext(provider.homepage, `Visit ${provider.name}`, "btn btn-soft")));
@@ -991,7 +1017,7 @@ export function mount(container, options = {}) {
         h("span", { class: "chev" }, icon("chevron"))));
     }
     frag.append(head, card,
-      h("p", { class: "cap", style: "margin:10px 4px 0" }, "Your own, not a directory's. Open one to report it or remove it."));
+      h("p", { class: "cap", style: "margin:10px 4px 0" }, "Your own, not a directory's. Open one to see your report, or to remove it."));
     return frag;
   }
 
@@ -1112,24 +1138,86 @@ export function mount(container, options = {}) {
 
   // ───────────── Report sheet ─────────────
 
-  /**
-   * @param {App} app @param {"tried" | "wrong" | "missing"} focus
-   * @param {Seen | null} [seen]  The person's own observation to report. Its text is what gets copied.
-   */
-  function openReport(app, focus, seen = null) {
+  /** @param {App} app @param {"tried" | "wrong" | "missing"} focus */
+  function openReport(app, focus) {
     const sheet = h("div", { class: "sheet glass", role: "dialog", "aria-modal": "true", "aria-label": `Report on ${appName(app)}` },
       h("div", { class: "sheet-grab", "aria-hidden": "true" }),
       h("div", { class: "sheet-head" }, h("h2", { class: "sheet-title" }, `Report on ${appName(app)}`),
         h("button", { class: "tool", style: "background:var(--surface-2)", "aria-label": "Close", onclick: closeSheet }, icon("close"))),
-      h("p", { class: "foot", style: "margin:4px 0 2px" }, "Reports go to the communities, on their own sites."),
-      // What will be copied is shown, so nobody pastes something they have not read.
-      seen ? h("p", { class: "report-text" }, reportText(seen)) : null);
+      h("p", { class: "foot", style: "margin:4px 0 2px" }, "Reports go to the communities, on their own sites."));
     sheet.append(reportBody(app, focus, {
-      copyLink: seen ? () => copyReport(seen) : copyLink, defaultSite: st.defaultSite,
-      onDefault: (id) => { set({ defaultSite: id }); openReport(app, focus, seen); },
-      ...(seen ? { copyLabel: "Copy report and open", note: "Your report is copied, so you can paste it into their form. Nothing is sent for you." } : {}),
+      copyLink, defaultSite: st.defaultSite,
+      onDefault: (id) => { set({ defaultSite: id }); openReport(app, focus); },
     }));
     showSheet(sheet, { appId: app.id, focus });
+  }
+
+  // ───────────── Your report ─────────────
+
+  /** Which community "Your report" was last written for, and in which form, while the page lives. */
+  const myReport = { source: /** @type {string | null} */ (null), form: /** @type {"text" | "json"} */ ("text") };
+
+  /**
+   * The person's own observation as the report a community would be handed: for one community at a
+   * time, as text for their form or as JSON, to copy or to share. It shows exactly what would leave
+   * the device, so nobody hands over something they have not read, and nothing here sends it.
+   *
+   * @param {App} app @param {Seen} seen
+   */
+  function openMyReport(app, seen) {
+    // Where owners report comes first, and the person's own default before the rest.
+    const order = [...PROVIDERS].filter((provider) => provider.reportUrl)
+      .sort((x, y) => Number(y.id === st.defaultSite) - Number(x.id === st.defaultSite) || Number(y.ownerReports) - Number(x.ownerReports));
+    const provider = order.find((item) => item.id === myReport.source) ?? order[0];
+    const listing = app.observations.find((item) => item.provider === provider.id)?.recordUrl ?? null;
+    const made = report(seen, { source: provider.id, listing, client: { name: APP, version: st.about?.version, build: st.about?.build } });
+    const json = myReport.form === "json";
+    const shown = json ? reportJson(made) : reportLines(made);
+    const again = (/** @type {Partial<typeof myReport>} */ change) => { Object.assign(myReport, change); openMyReport(app, seen); };
+    const copy = () => { navigator.clipboard?.writeText(shown).catch(() => {}); say(json ? "JSON copied" : "Report copied"); };
+
+    const term = made.source?.term;
+    const words = term?.value ? `${provider.name} calls this “${term.value}”, so your report says so in their word too.`
+      : term ? `${provider.name} has no word of its own for this, so your report keeps yours.`
+      : `${provider.name} publishes no list of words for this, so your report keeps yours.`;
+
+    /** The system's share sheet where the app offers it, and a browser's own where it has one. */
+    const canShare = Boolean(st.onShare) || typeof navigator.share === "function";
+    const share = (/** @type {Event} */ event) => {
+      const box = /** @type {HTMLElement} */ (event.currentTarget).getBoundingClientRect();
+      const what = { text: shown, file: json ? `report-${made.app.appStoreId}.json` : null, from: { x: box.x, y: box.y, width: box.width, height: box.height } };
+      if (st.onShare) st.onShare(what).then((went) => { if (went === "none") say("Sharing isn't available here"); }).catch(() => {});
+      else navigator.share?.({ text: shown }).catch(() => {});
+    };
+
+    const sheet = h("div", { class: "sheet glass", role: "dialog", "aria-modal": "true", "aria-label": `Your report on ${appName(app)}` },
+      h("div", { class: "sheet-grab", "aria-hidden": "true" }),
+      h("div", { class: "sheet-head" }, h("h2", { class: "sheet-title" }, "Your report"),
+        h("button", { class: "tool", style: "background:var(--surface-2)", "aria-label": "Close", onclick: closeSheet }, icon("close"))),
+      h("p", { class: "foot", style: "margin:4px 0 2px" }, "Nothing is sent. You take it to a community yourself, and this is all they would get."),
+      h("div", { class: "filters", role: "radiogroup", "aria-label": "Written for" },
+        ...order.map((item) => h("button", { class: "filter filter-text", role: "radio", "aria-checked": String(item.id === provider.id), onclick: () => again({ source: item.id }) }, item.name))),
+      h("div", { class: "report-head" },
+        h("p", { class: "cap" }, `What ${provider.name} would get`),
+        h("div", { class: "pick2", role: "radiogroup", "aria-label": "Shown as" },
+          h("button", { role: "radio", "aria-checked": String(!json), onclick: () => again({ form: "text" }) }, "Text"),
+          h("button", { role: "radio", "aria-checked": String(json), onclick: () => again({ form: "json" }) }, "JSON"))),
+      h("pre", { class: `report-text ${json ? "is-json" : ""}`, tabindex: "0", "aria-label": json ? "Your report as JSON" : "Your report as text" }, shown),
+      h("p", { class: "cap", style: "margin:8px 4px 0" }, words),
+      h("div", { class: "route-actions" },
+        h("button", { class: "btn btn-primary", onclick: copy }, icon("paste"), "Copy"),
+        canShare ? h("button", { class: "btn btn-soft", onclick: share }, icon("share"), "Share") : null),
+      h("h3", { class: "section-title", style: "margin-top:18px" }, `Take it to ${provider.name}`),
+      h("div", { class: "card" }, h("div", { class: "route" },
+        h("p", { class: "strong" }, provider.name, st.defaultSite === provider.id ? h("span", { class: "badge" }, "Your default") : null),
+        h("p", { class: "foot" }, provider.reportHow),
+        h("div", { class: "route-actions" },
+          h("a", { class: "btn btn-soft", href: provider.reportUrl, target: "_blank", rel: "noopener noreferrer", onclick: copy }, icon("paste"), "Copy and open their form"),
+          listing ? ext(listing, "Their listing", "btn btn-plain") : null,
+          provider.ownerReports && st.defaultSite !== provider.id
+            ? h("button", { class: "btn btn-plain", onclick: () => { set({ defaultSite: provider.id }); again({ source: provider.id }); } }, "Make my default") : null))),
+      h("p", { class: "cap", style: "margin:12px 4px 0" }, `Their form opens in your browser. You paste your report and send it there yourself.`));
+    showSheet(sheet, { appId: app.id, myReport: provider.id, form: myReport.form });
   }
   /** @param {HTMLElement} sheet @param {object} what  What is open, for whoever asks. */
   function showSheet(sheet, what) {
@@ -1309,6 +1397,11 @@ export function mount(container, options = {}) {
   render();
   if (options.report && st.surface !== "share") openReport(getApp(st.appId), options.report);
   if (openSeenFirst && st.surface === "app") openSeen(getApp(st.appId));
+  if (myReportFirst && st.surface === "app") {
+    const first = st.seen.find((item) => item.appId === st.appId);
+    Object.assign(myReport, { source: myReportFirst.source ?? null, form: myReportFirst.form === "json" ? "json" : "text" });
+    if (first) openMyReport(getApp(st.appId), first);
+  }
   if (pickSeenFirst !== null && st.surface === "app") openAddSeen(pickSeenFirst);
 
   // Swipe back. In the single-column layout a drag to the right on the answer pulls it aside; let go past a

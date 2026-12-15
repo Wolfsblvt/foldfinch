@@ -4,7 +4,7 @@
  *
  * An observation here is the person's own: what they saw an app do on their Duo, kept on their
  * device. It is never a source's statement and is never joined into one. It is shown as theirs, and
- * it becomes a report only when they take it to a community themselves.
+ * it becomes a report only when they take it to a community themselves. `report.js` writes that report.
  *
  * The list is short on purpose. It is what can be told at a glance with the Duo unfolded, said the
  * way a person would say it, and anything finer goes in the note. "Fills the display" and "Made for
@@ -190,27 +190,7 @@ export function readSeenList(list) {
 
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
-/** The day an observation was kept, on this device's clock. @param {Seen} seen */
+/** The day an observation was kept, on this device's clock. @param {{ at: string }} seen */
 export function seenOn(seen) {
   return DAY.format(Date.parse(seen.at));
-}
-
-/**
- * An observation as a report a person can paste into a community's form. Plain text, in their own
- * voice, with what a community needs to place it: the app's App Store ID and link, what was seen,
- * when, and on what. It says only what the person said and what the device knows about itself.
- *
- * @param {Seen} seen
- * @returns {string}
- */
-export function reportText(seen) {
-  const sighting = sightingById(seen.saw);
-  const name = seen.name ?? `App Store ID ${seen.appId}`;
-  const lines = [
-    `${name} on iPhone Duo: ${sighting ? sighting.sentence : seen.saw}.`,
-    seen.note ? `Note: ${seen.note}` : null,
-    `Seen on ${seenOn(seen)}${seen.system ? ", " + seen.system : ""}${seen.device ? " (" + seen.device + ")" : ""}.`,
-    `App Store ID ${seen.appId}: https://apps.apple.com/app/id${seen.appId}`,
-  ];
-  return lines.filter(Boolean).join("\n");
 }

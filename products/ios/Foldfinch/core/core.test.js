@@ -81,6 +81,9 @@ test("a kept observation becomes a report, and anything else does not", () => {
   const core = bare();
   const seen = { id: "one", appId: 363590051, name: "Netflix", saw: "bars", note: null, at: "2026-12-10T12:00:00Z", system: "iOS 26.2", device: null };
   assert.match(core("report", JSON.stringify(seen)), /^Netflix on iPhone Duo: stays phone-sized when unfolded, with black bars at the sides\.\n/);
+  // The app says which build it is, and the report's last line carries it.
+  assert.match(core("report", JSON.stringify(seen), JSON.stringify({ version: "0.1.0", build: "45" })), /\nWritten with Foldfinch 0\.1\.0 \(45\), report format 1\.$/);
+  assert.match(core("report", JSON.stringify(seen)), /\nWritten with Foldfinch, report format 1\.$/);
   assert.equal(core("report", JSON.stringify({ ...seen, saw: "fine" })), null);
   assert.equal(core("report", "not json"), null);
 });

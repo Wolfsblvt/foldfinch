@@ -31,6 +31,30 @@ test("every feed normalizes its own specimen through the registry", () => {
   }
 });
 
+test("every provider says what is read from it, on what terms, and what reporting there is like", () => {
+  for (const provider of PROVIDERS) {
+    assert.ok(provider.reads.length > 20 && provider.reuse.length > 10, provider.id);
+    // A route to report and a line about it come together.
+    assert.equal(Boolean(provider.reportUrl), Boolean(provider.reportHow), provider.id);
+    // Nothing is read from a provider without a feed, and its entry says so.
+    if (!provider.feed) assert.match(provider.reads, /^Nothing\./, provider.id);
+  }
+});
+
+test("a feed names its licence, and its own words are the table its adapter reads by", () => {
+  for (const provider of PROVIDERS.filter((item) => item.feed)) {
+    const feed = /** @type {NonNullable<typeof provider.feed>} */ (provider.feed);
+    assert.ok(feed.licenseUrl.startsWith("https://") && feed.licenseName && feed.attribution.includes(feed.licenseName), provider.id);
+    assert.ok(feed.words.field && Object.keys(feed.words.presentation).length > 0, provider.id);
+    // Every word in the table is one the adapter does not call unrecognized.
+    for (const word of Object.keys(feed.words.presentation)) {
+      const key = feed.words.field;
+      const snapshot = feed.normalize({ apps: [{ id: 5, appStoreUrl: "https://apps.apple.com/us/app/x/id5", [key]: word }] });
+      assert.ok(!snapshot.unrecognized.some((item) => item.startsWith(`${key}:`)), `${provider.id} does not read its own word ${word}`);
+    }
+  }
+});
+
 test("providerById returns null for an unknown id", () => {
   assert.equal(providerById("worksonduo")?.name, "WorksOnDuo");
   assert.equal(providerById("nope"), null);

@@ -7,6 +7,7 @@ import { glyph } from "../../packages/web-section/src/draw.js";
 import { EXAMPLES, mount, useDirectories } from "./app.js";
 import { followDirectories, hostPort } from "./live.js";
 import { PRESENTATION_WORDS } from "./reading.js";
+import { PROVIDERS } from "../../packages/compat-core/src/providers/registry.js";
 import { readSeenList } from "../../packages/plain-answer/src/sightings.js";
 
 /** @param {string} tag @param {Record<string, any> | null} [props] @param {...(Node | string | null | false)} kids @returns {any} */
@@ -204,8 +205,12 @@ function scene() {
       ...(asked.get("detail") === "1" ? { detail: true } : {}), ...(asked.get("open") === "1" ? { sectionOpen: true } : {}),
       // `guide=safari`, `guide=share` or `guide=siri` opens that setup screen.
       ...(["safari", "share", "siri"].includes(asked.get("guide") ?? "") ? { selected: { type: "guide", id: asked.get("guide") } } : {}),
+      // `source=<provider id>` opens that community's own page.
+      ...(PROVIDERS.some((provider) => provider.id === asked.get("source")) ? { selected: { type: "provider", id: asked.get("source") } } : {}),
       // `seen=add` opens the "What do you see?" sheet over the app.
       ...(asked.get("seen") === "add" ? { seenSheet: true } : {}),
+      // `myreport=<source id>` opens "Your report" over the app's kept observation; `as=json` shows it as JSON.
+      ...(asked.has("myreport") ? { myReport: { source: (asked.get("myreport") ?? "").slice(0, 40), form: asked.get("as") === "json" ? "json" : "text" } } : {}),
       // `pick=<words>` opens the sheet that chooses the app first, with the words typed.
       ...(asked.has("pick") ? { seenPick: (asked.get("pick") ?? "").replace(/_/g, " ").slice(0, 60) } : {}) },
     end: asked.get("end") === "1",
@@ -242,7 +247,11 @@ function solo(host = null) {
   let seen = readSeenList(host?.seen);
   /** @returns {Record<string, any>} */
   // Apple's App Store search, through the app, for an app no directory lists. Its answer is input like any other.
-  const store = ports?.store ? { onStore: (/** @type {string} */ name) => ports.store.postMessage({ name }).then(readStore) } : {};
+  const store = {
+    ...(ports?.store ? { onStore: (/** @type {string} */ name) => ports.store.postMessage({ name }).then(readStore) } : {}),
+    // The system's share sheet, through the app, for the person's own report. Asked only when they tap Share.
+    ...(ports?.share ? { onShare: (/** @type {object} */ what) => ports.share.postMessage(what) } : {}),
+  };
   const realOptions = () => !real ? store : {
     ...store,
     saved: new Set(kept.saved), defaultSite: kept.defaultSite, intro: kept.intro,
