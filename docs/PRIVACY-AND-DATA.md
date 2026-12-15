@@ -32,7 +32,8 @@ The name search is the one place where something you typed or said leaves the de
 
 | What | Where | How long |
 | --- | --- | --- |
-| Your shortlist, your default report site, and whether you dismissed the first-use cards | The app's own settings | Until you change them or delete the app |
+| Your shortlist, your default report site, whether the colour code is on, and whether you dismissed the first-use cards | The app's own settings | Until you change them or delete the app |
+| Which of the three app icons you chose | The system keeps it with the app | Until you change it or delete the app |
 | What you saw yourself: the app, which of six things you saw, your note, the date, the iOS version and the device's model code | The app's own storage. It is part of a device backup, because it is yours and worth keeping | Until you remove an observation or delete the app. At most 500 are kept |
 | The names of apps you asked Siri or Shortcuts about, so they can be named and so Siri can offer them | The app's own settings; Siri is given the names on the device | The last 40 you asked about and up to 300 names found through Apple's search |
 | A copy of each directory's public data | The app's own storage, left out of backups | Until a newer copy replaces it |
