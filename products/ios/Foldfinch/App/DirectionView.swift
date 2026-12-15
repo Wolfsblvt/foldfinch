@@ -115,9 +115,17 @@ struct DirectionView: UIViewRepresentable {
                     // Which build this is, so a person can read it out or copy it when something is wrong.
                     "version": Self.orNull(about?["CFBundleShortVersionString"] as? String),
                     "build": Self.orNull(about?["CFBundleVersion"] as? String),
+                    // The system and the model, for the diagnostics a tester copies. Neither names a device.
+                    "system": Device.system, "device": Self.orNull(Device.model),
                 ]
                 return (reply, nil)
             case "system":
+                // Whether the Safari section is turned on, for the diagnostics screen. The system tells
+                // an app that from iOS 26.2, and tells it nothing about a Share Sheet action.
+                if body["ask"] as? String == "safari-extension" {
+                    if sample { return ("unknown", nil) }
+                    return (await Self.safariExtensionState(), nil)
+                }
                 // The two places the page may ask to be taken. A photograph stays where it is.
                 let place = body["open"] as? String
                 guard place == "safari-extensions" || place == "shortcuts" else { return (nil, "not understood") }
@@ -244,6 +252,20 @@ struct DirectionView: UIViewRepresentable {
             }
             guard let settings = URL(string: UIApplication.openSettingsURLString) else { return "none" }
             return await UIApplication.shared.open(settings) ? "settings" : "none"
+        }
+
+        /// Whether the Safari section is turned on in Safari's settings: "on", "off", or "unknown" where
+        /// the system does not say, which is every system before iOS 26.2.
+        private static func safariExtensionState() async -> String {
+            guard #available(iOS 26.2, *) else { return "unknown" }
+            let enabled: Bool? = await withCheckedContinuation { continuation in
+                // Sendable, so the answer may come back on any thread without this class's isolation.
+                SFSafariExtensionManager.getStateOfExtension(withIdentifier: safariExtension) { @Sendable state, _ in
+                    continuation.resume(returning: state?.isEnabled)
+                }
+            }
+            guard let enabled else { return "unknown" }
+            return enabled ? "on" : "off"
         }
 
         /// The page reads a missing value as `null`.

@@ -20,6 +20,8 @@ npm test
 
 This runs every `*.test.js` file in the repository with Node's built-in test runner. Success ends with `fail 0`.
 
+There is no Swift toolchain here, so one test reads the app's Swift sources as text: `products/ios/privacy.test.js` holds each target's privacy manifest to the APIs that target uses, and the export compliance answer to there being no cryptography in the code. When it fails after a Swift change, the manifest or [Privacy and data](PRIVACY-AND-DATA.md) is what needs changing, not the test.
+
 To run one package:
 
 ```sh
@@ -92,7 +94,7 @@ The app builds in the [`iOS app` workflow](../.github/workflows/ios-build.yml) o
 1. runs `npm test`;
 2. writes what the app and its two extensions bundle with `node products/ios/resources.mjs`: the design direction, the list of provider feeds from the registry, one small sample file per provider from the fixtures, the Safari extension's manifest and scripts, with the page script built into one file, the Share Sheet lookup as one page, and `core.js`, the core as one script for the actions for Siri and Shortcuts;
 3. generates the Xcode project from [`products/ios/project.yml`](../products/ios/project.yml) with a digest-pinned XcodeGen;
-4. builds the Release device app unsigned, checks that it holds both extensions whole under their fixed identifiers, that the Share Sheet action is offered for links and text and nothing wider, and that it holds `core.js` and both actions in its App Intents metadata, and uploads it as `foldfinch-unsigned`, with its SHA-256 in the run summary;
+4. builds the Release device app unsigned, checks that it holds both extensions whole under their fixed identifiers, that the Share Sheet action is offered for links and text and nothing wider, that it holds `core.js` and both actions in its App Intents metadata, and that the app and each extension carry a privacy manifest and the app its export compliance answer, and uploads it as `foldfinch-unsigned`, with its SHA-256 in the run summary;
 5. builds for the simulator and uploads photographs of the app on the Duo simulator as `foldfinch-screenshots`: each screen folded, and a shorter set folded and turned, unfolded, and unfolded and upright, with what each action for Siri and Shortcuts finds, says and shows. A run started by hand can add an iPhone and an iPad. Unfolding and turning the simulator rely on a private interface, described in the [app's README](../products/ios/README.md#photographs); if it stops working, only the folded pose is photographed. Every photograph is taken from a launch that names a scene, which makes the app read its bundled sample: a run sends nothing to the communities' servers. The photographs are evidence for people; a failure there does not fail the run.
 
 The workflow holds no secrets and signs nothing. An unsigned build cannot be installed; signing and delivery to test devices happen outside this repository. What the app is today is in [its README](../products/ios/README.md).

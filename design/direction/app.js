@@ -12,6 +12,7 @@ import { answerBlocks, appName, storeUrl } from "../../packages/web-section/src/
 import { ext, fmtDate, glyph, h, hostOf, icon } from "../../packages/web-section/src/draw.js";
 import { lookupState, mountLookup } from "../../packages/web-section/src/lookup.js";
 import { mountSection, sectionState } from "../../packages/web-section/src/section.js";
+import { diagnostics, diagnosticsText } from "./diagnostics.js";
 import { shelfFor } from "./icons.js";
 import { FILTERS, blankApp, buildLibrary, nameFromLink, searchApps } from "./library.js";
 import { BASIS_WORDS, PRESENTATION_WORDS, readApp } from "./reading.js";
@@ -82,7 +83,7 @@ let library = SAMPLE;
 let sample = true;
 /** @type {Record<string, Source>} */
 let copies = Object.fromEntries(Object.entries(data.feeds).map(([id, feed]) =>
-  [id, { state: "ok", ...facts(/** @type {any} */ (feed)), savedAt: data.cutOn, problem: null }]));
+  [id, { state: "ok", ...facts(/** @type {any} */ (feed)), savedAt: data.cutOn, checkedAt: null, problem: null }]));
 /** @type {unknown[]} */ let loaded = [];
 /** @type {Set<() => void>} */ const watchers = new Set();
 /** Names read out of pasted links, for apps no directory names. Display only. @type {Map<number, string>} */
@@ -102,7 +103,7 @@ export function useDirectories(held) {
   }
   if (sample) addAbsent(library);
   copies = Object.fromEntries(entries.map(([id, entry]) =>
-    [id, { state: entry.state, ...facts(entry.snapshot), savedAt: entry.savedAt ?? (entry.sample ? data.cutOn : null), problem: entry.problem }]));
+    [id, { state: entry.state, ...facts(entry.snapshot), savedAt: entry.savedAt ?? (entry.sample ? data.cutOn : null), checkedAt: entry.checkedAt ?? null, problem: entry.problem }]));
   for (const watcher of watchers) watcher();
 }
 
@@ -128,6 +129,8 @@ export const EXAMPLES = [6776621908, 363590051, 1232780281, 922103212, ABSENT?.a
 
 // What the app calls itself in its own sentences, and what Settings lists its extensions under.
 const APP = "Foldfinch";
+/** The privacy page in the public repository: what leaves the device and what stays. */
+const PRIVACY_PAGE = "https://github.com/Wolfsblvt/foldfinch/blob/main/docs/PRIVACY-AND-DATA.md";
 
 const TABS = /** @type {const} */ ([
   { id: "lookup", label: "Look Up", icon: "search" },
@@ -171,6 +174,10 @@ export function mount(container, options = {}) {
     onIcons: /** @type {import("./icons.js").AskIcons | null} */ (null),
     // Which build of the app this is, when a host says: its version, and its build number or null.
     about: /** @type {{ version: string, build: string | null } | null} */ (null),
+    // The system and the model, as the app says them, for the diagnostics a tester copies.
+    device: /** @type {{ system: string | null, model: string | null } | null} */ (null),
+    // Asks the app one thing about the system. "safari-extension" resolves to "on", "off" or "unknown".
+    onAsk: /** @type {((what: string) => Promise<unknown>) | null} */ (null),
     // What the person saw themselves, newest first. Theirs, and never part of what a source says.
     seen: EXAMPLE_SEEN,
     // Set by a host that keeps them: adds or removes one, and resolves to the whole list as it is then.
@@ -797,6 +804,41 @@ export function mount(container, options = {}) {
           h("div", { class: "route-actions" }, h("button", { class: "btn btn-soft", onclick: openShortcuts }, "Open Shortcuts")))));
   }
 
+  // Whether the Safari section is on, as the system last said. Asked when the diagnostics open.
+  /** @type {"on" | "off" | "unknown"} */ let safariOn = "unknown";
+  let safariAsked = false;
+
+  /** What a tester sends when something is off. Facts about the app and its data, and nothing about them. */
+  function diagnosticsDetail() {
+    if (st.onAsk && !safariAsked) {
+      safariAsked = true;
+      st.onAsk("safari-extension").then((answer) => {
+        const next = answer === "on" || answer === "off" ? answer : "unknown";
+        if (next !== safariOn) { safariOn = next; if (st.selected?.type === "diagnostics") renderDetail(); }
+      }, () => {});
+    }
+    const rows = diagnostics({
+      app: APP, about: st.about, device: st.device, sample,
+      directories: feeds.map((provider) => {
+        const source = copies[provider.id];
+        const state = status(provider.id);
+        return {
+          name: provider.name, state, records: state === "ok" && source ? source.records : null,
+          updated: source?.providerUpdatedAt ?? null, saved: source?.savedAt ?? null, checked: source?.checkedAt ?? null, problem: source?.problem ?? null,
+        };
+      }),
+      built: st.built ? { safari: built("safari"), share: built("share") } : null,
+      safariOn,
+    });
+    const copy = () => { navigator.clipboard?.writeText(diagnosticsText(rows, new Date().toISOString())).catch(() => {}); say("Diagnostics copied"); };
+    return h("div", { class: "pane-inner" }, h("h2", { class: "large-title" }, "Version and diagnostics"),
+      h("p", { class: "foot", style: "margin:6px 0 14px" }, "When something is off, copy this and send it with what you saw. It says which build and system this is and how fresh the directory data is. Nothing in it is about you or the apps you looked up."),
+      h("div", { class: "card" }, ...rows.map((item) => h("div", { class: "row" }, h("div", { class: "row-main" },
+        h("p", { class: "row-title" }, item.title), h("p", { class: "row-sub", style: "user-select:text;-webkit-user-select:text" }, item.value))))),
+      h("div", { class: "route-actions", style: "margin-top:14px" }, h("button", { class: "btn btn-primary", onclick: copy }, icon("paste"), "Copy diagnostics")),
+      h("p", { class: "cap", style: "margin:8px 4px 0" }, "Nothing is sent. Copy puts it on the clipboard, and you choose where it goes."));
+  }
+
   function renderDetail() {
     const top = detailPane.scrollTop;
     const item = st.selected;
@@ -804,6 +846,7 @@ export function mount(container, options = {}) {
     if (item?.type === "app") content = appDetail(getApp(item.id));
     else if (item?.type === "provider" && providerById(item.id)) content = providerDetail(/** @type {any} */ (providerById(item.id)));
     else if (item?.type === "guide") content = item.id === "siri" ? siriDetail() : guideDetail(item.id === "share" ? "share" : "safari");
+    else if (item?.type === "diagnostics") content = diagnosticsDetail();
     else content = legendDetail();
     detailPane.replaceChildren(content);
     detailPane.scrollTop = detailPane.dataset.key === JSON.stringify(item) ? top : 0;
@@ -1049,14 +1092,11 @@ export function mount(container, options = {}) {
       h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, title), h("span", { class: "row-sub" }, sub)),
       action ? h("span", { class: "chev" }, icon("chevron")) : null);
     const later = "Not in this build yet. See how it will work.";
-    // The version can be read and copied, for saying which build something happened in.
+    // The version leads to the diagnostics: what to copy and send when something is off.
     /** @param {{ version: string, build: string | null }} about */
-    const versionRow = (about) => {
-      const words = about.build ? `${about.version} (${about.build})` : about.version;
-      return h("button", { class: "row", "aria-label": `Version ${words}. Copy`, onclick: () => { navigator.clipboard?.writeText(`${APP} ${words}`).catch(() => {}); say("Version copied"); } },
-        h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, "Version"), h("span", { class: "row-sub", style: "user-select:text;-webkit-user-select:text" }, words)),
-        h("span", { class: "row-act" }, "Copy"));
-    };
+    const versionRow = (about) => row("Version and diagnostics",
+      `${about.build ? `${about.version} (${about.build})` : about.version}. What to send us when something is off.`,
+      () => select({ type: "diagnostics" }), "diagnostics:");
     const inner = h("div", { class: "pane-inner" }, h("h1", { class: "large-title" }, "Settings"),
       h("h3", { class: "section-title" }, "From anywhere"),
       h("div", { class: "card" },
@@ -1074,6 +1114,7 @@ export function mount(container, options = {}) {
         row("Private", shelf ?
           `What you look up is never sent to us; ${APP} has no server. It downloads the public directories, and asks Apple for the icons of the apps on screen and for its App Store badge. When you ask Siri or Shortcuts about an app the directories don't have, or tap “Look in the App Store” when adding what you see, the name you gave goes to Apple's App Store search. What you saw yourself stays on this device, and so do the names of the apps you asked about, which Siri is given so it knows them. When you tell Siri what you see in your own words, ${APP} reads your sentence on this device, with Apple's on-device model where the device has one, and sends it nowhere.` :
           `Lookups stay on your device. ${APP} only downloads the public directories.`),
+        h("div", { class: "row" }, h("span", { class: "row-main" }, ext(PRIVACY_PAGE, "Privacy, in full", "btn btn-plain"))),
         row("Open source", "AGPL-3.0-or-later. Community data keeps its own licence and credit."),
         row("Independent", "Not affiliated with Apple or the communities. App names belong to their owners."),
         row("Support this project", "Optional. Everything stays free."),

@@ -32,6 +32,7 @@ A screen can be opened directly by adding a scene to the address, as in `#solo?t
 | `seen` | `add` opens the "What do you see?" sheet over the answer |
 | `myreport` | a provider id opens "Your report" over the answer, written for that source; with `as=json`, as JSON |
 | `source` | a provider id opens that community's page |
+| `diag` | `1` opens Settings' "Version and diagnostics" |
 | `scenario` | `fresh`, `loading`, `down`, `offline`, `first` |
 | `icons` | `1` draws stand-in app icons, to show where icons go without showing anyone's |
 | `theme`, `text` | `light` or `dark`; `default` or `large` |
@@ -107,7 +108,8 @@ An app's own icon makes a list of thousands quicker to scan. It never carries me
 - **Only what is on screen is asked about**, from the top down, the app someone opened before the rows around it. A row that scrolls away unanswered is not asked about, and neither is a row put away by a filter, a search or another tab.
 - **In an answer, Apple's badge sits under the name** and opens the app's store page. Apple's terms treat an icon as promotion for its app and ask for the badge beside it. The app fetches the badge from Apple and sends it to the page with the icons; the badge is shown when the icon is, and no real icon is shown without it. Rows carry no badge: a badge on every row would turn the list into a wall of them.
 - **The app sets the pace.** It answers with what it holds and says when to ask again, so the page works the same whether icons come one at a time or a screen at a time.
-- **Settings → About → Private** says that Apple is asked for the icons of the apps on screen and for its App Store badge.
+- **Settings → About → Private** says that Apple is asked for the icons of the apps on screen and for its App Store badge. Under it, **Privacy, in full** opens the repository's privacy page in the browser.
+- **Settings → About → Version and diagnostics** is what a tester sends when something is off: which build and system, the model code, how many apps each directory's copy lists, when it was downloaded and why the last check failed if it did, and whether the extensions are in the build and turned on. What the system does not say is shown as not known. **Copy diagnostics** puts the same rows on the clipboard as text, with times in UTC so they read the same for whoever receives them. It holds nothing about the person and is sent nowhere. `diagnostics.js` writes the rows, and its test holds the words.
 
 The asking and remembering are in [`icons.js`](icons.js), with tests. The fetching is the app's, in `IconStore`; this page never holds a real icon.
 

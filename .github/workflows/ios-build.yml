@@ -108,6 +108,13 @@ jobs:
           case "$rule" in *'"public.url"'*'"public.plain-text"'*'"public.file-url"'*) ;; *) exit 1 ;; esac
           case "$rule" in *TRUEPREDICATE*) exit 1 ;; esac
           test "$(find build/device/Build/Products/Release-iphoneos/Foldfinch.app/PlugIns -maxdepth 1 -name '*.appex' | wc -l | tr -d ' ')" = 2
+          # What a tester's build must carry: a privacy manifest at the top of each bundle, declaring no
+          # tracking, and the export compliance answer in the app.
+          for bundle in "$app" "$extension" "$action"; do
+            plutil -lint "$bundle/PrivacyInfo.xcprivacy"
+            test "$(/usr/libexec/PlistBuddy -c 'Print :NSPrivacyTracking' "$bundle/PrivacyInfo.xcprivacy")" = false
+          done
+          test "$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "$app/Info.plist")" = false
           mkdir -p build/ipa/Payload
           cp -R build/device/Build/Products/Release-iphoneos/Foldfinch.app build/ipa/Payload/
           (cd build/ipa && zip --quiet --recurse-paths -X ../Foldfinch-unsigned.ipa Payload)

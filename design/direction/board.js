@@ -205,6 +205,8 @@ function scene() {
       ...(asked.get("detail") === "1" ? { detail: true } : {}), ...(asked.get("open") === "1" ? { sectionOpen: true } : {}),
       // `guide=safari`, `guide=share` or `guide=siri` opens that setup screen.
       ...(["safari", "share", "siri"].includes(asked.get("guide") ?? "") ? { selected: { type: "guide", id: asked.get("guide") } } : {}),
+      // `diag=1` opens Settings' "Version and diagnostics".
+      ...(asked.get("diag") === "1" ? { selected: { type: "diagnostics" } } : {}),
       // `source=<provider id>` opens that community's own page.
       ...(PROVIDERS.some((provider) => provider.id === asked.get("source")) ? { selected: { type: "provider", id: asked.get("source") } } : {}),
       // `seen=add` opens the "What do you see?" sheet over the app.
@@ -219,7 +221,7 @@ function scene() {
 }
 
 /**
- * @param {{ sample: boolean, extensions?: unknown, seen?: unknown, version?: unknown, build?: unknown, kept: { saved?: unknown, defaultSite?: unknown, intro?: unknown } } | null} [host]
+ * @param {{ sample: boolean, extensions?: unknown, seen?: unknown, version?: unknown, build?: unknown, system?: unknown, device?: unknown, kept: { saved?: unknown, defaultSite?: unknown, intro?: unknown } } | null} [host]
  *   What the app said when asked, or nothing in a browser.
  */
 function solo(host = null) {
@@ -244,6 +246,9 @@ function solo(host = null) {
   // Which build of the app this is, as the app says it. A browser has none.
   const about = typeof host?.version === "string" && host.version.length < 40
     ? { version: host.version, build: typeof host.build === "string" && host.build.length < 40 ? host.build : null } : null;
+  // The system and the model, as the app says them. Short plain strings, or not known.
+  const plain = (/** @type {unknown} */ value) => typeof value === "string" && value.length > 0 && value.length < 40 ? value : null;
+  const device = host ? { system: plain(host.system), model: plain(host.device) } : null;
   let seen = readSeenList(host?.seen);
   /** @returns {Record<string, any>} */
   // Apple's App Store search, through the app, for an app no directory lists. Its answer is input like any other.
@@ -282,7 +287,12 @@ function solo(host = null) {
   const remount = (extra = {}) => {
     live?.destroy();
     live = mount(holder, { ...view, ...(real && view.surface === "app" ? { appId: 0 } : {}), auto: true, insets: insets(), status: Boolean(asked.insets),
-      onPrototype: () => { panel.hidden = false; }, about, ...realOptions(), ...extra });
+      onPrototype: () => { panel.hidden = false; }, about, device,
+      // One question about the system, through the app: whether the Safari section is on.
+      ...(system ? { onAsk: (/** @type {string} */ what) => system.postMessage({ ask: what }) } : {}),
+      // A sample launch says which extensions the build carries too, so the diagnostics can be photographed.
+      ...(host?.sample && Array.isArray(host.extensions) ? { built: host.extensions.filter((id) => typeof id === "string") } : {}),
+      ...realOptions(), ...extra });
     button.hidden = view.surface === "app";
     paint();
   };
@@ -350,7 +360,7 @@ function start() {
   keeper.postMessage({ load: true }).then((/** @type {any} */ reply) => {
     let saved = {};
     try { saved = JSON.parse(reply?.kept ?? "{}") ?? {}; } catch { /* nothing usable was kept */ }
-    const host = { sample: reply?.sample === true, extensions: reply?.extensions, kept: typeof saved === "object" ? saved : {}, version: reply?.version, build: reply?.build };
+    const host = { sample: reply?.sample === true, extensions: reply?.extensions, kept: typeof saved === "object" ? saved : {}, version: reply?.version, build: reply?.build, system: reply?.system, device: reply?.device };
     const mine = /** @type {any} */ (globalThis).webkit?.messageHandlers?.mine;
     if (!mine || host.sample) return solo(host);
     // And what they saw themselves, which the app keeps apart from everything else.

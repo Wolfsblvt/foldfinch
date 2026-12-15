@@ -73,6 +73,8 @@ parseAppStoreUrl("https://apps.apple.com/de/app/netflix/id363590051");
 
 Everything is looked up and stored on your device. The app makes two kinds of request: to the community sources above, to download their public data, and to Apple, for the icons of the apps on screen and for Apple's App Store badge shown beside them. The icon requests go to `itunes.apple.com` and to Apple's image host, `mzstatic.com`, and name apps by their App Store IDs, so Apple sees which apps' icons your device asked for. The badge request goes to `toolbox.marketingtools.apple.com` and names no app. When you ask Siri or Shortcuts about an app by name and the directories on your device do not have exactly one app called that, the name goes to Apple's App Store search at `itunes.apple.com`, with your device's region. None of them carries an account, cookie or device identifier. What you say you saw stays on your device until you copy it or take it to a community yourself. The project collects nothing and has nowhere to send it. A full privacy statement will ship with the first release.
 
+[Privacy and data](docs/PRIVACY-AND-DATA.md) lists every request the app makes and everything it keeps.
+
 ## Contributing
 
 Outside contributions are not being accepted yet; that opens with the first public release. [CONTRIBUTING.md](CONTRIBUTING.md) explains how, and the one extra permission this project asks for so the app can be distributed through app stores.
@@ -82,6 +84,7 @@ Outside contributions are not being accepted yet; that opens with the first publ
 - [Vision](docs/VISION.md): what this is for and where it is going
 - [Architecture](docs/ARCHITECTURE.md): how it fits together
 - [Providers](docs/providers.md): what each community source publishes
+- [Privacy and data](docs/PRIVACY-AND-DATA.md): what leaves your device and what stays
 - [Project map](docs/PROJECT-MAP.md): what lives where
 
 ## License

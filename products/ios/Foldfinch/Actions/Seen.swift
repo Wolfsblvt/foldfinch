@@ -61,12 +61,10 @@ actor SeenStore {
     }
 
     func add(appId: Int, name: String?, developer: String?, saw: String, note: String?) -> Seen {
-        let version = ProcessInfo.processInfo.operatingSystemVersion
         let seen = Seen(
             id: UUID().uuidString, appId: appId, name: Self.words(name, 120), developer: Self.words(developer, 120), saw: saw,
             note: Self.words(note, Self.longestNote), at: Date().formatted(.iso8601),
-            system: "iOS \(version.majorVersion).\(version.minorVersion)" + (version.patchVersion > 0 ? ".\(version.patchVersion)" : ""),
-            device: Self.model)
+            system: Device.system, device: Device.model)
         list = Array(([seen] + all()).prefix(Self.most))
         write()
         // An app the person has an observation about is one they can name in a single sentence.
@@ -101,16 +99,5 @@ actor SeenStore {
         guard let value else { return nil }
         let trimmed = value.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         return trimmed.isEmpty ? nil : String(trimmed.prefix(most))
-    }
-
-    /// The device's model code, as in "iPhone18,4". It names a model, not a device.
-    private static var model: String? {
-        if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] { return simulated }
-        var info = utsname()
-        uname(&info)
-        let code = withUnsafeBytes(of: info.machine) { bytes in
-            String(decoding: bytes.prefix(while: { $0 != 0 }), as: UTF8.self)
-        }
-        return code.isEmpty ? nil : code
     }
 }

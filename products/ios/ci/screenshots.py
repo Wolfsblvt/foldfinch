@@ -38,6 +38,8 @@ SCENES = [
     ("your-report-json", "detail=1&myreport=isitduoready&as=json", "light"),
     ("source", "tab=communities&source=worksonduo", "light"),
     ("source-owners", "tab=communities&source=isitduoready", "light"),
+    # What a tester copies and sends when something is off.
+    ("diagnostics", "tab=settings&diag=1", "light"),
     # A scene that starts with "@" is an action: the app shows what Siri or Shortcuts would be answered.
     ("action-check", "@app=netflix", "light"),
     ("action-report", "@app=petit&saw=bars&note=Only_when_turned_sideways", "light"),
