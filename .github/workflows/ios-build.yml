@@ -90,6 +90,12 @@ jobs:
           test -s "$app/core.js"
           test -d "$app/Metadata.appintents"
           for action in ReportApp CheckApp; do grep -rq "$action" "$app/Metadata.appintents"; done
+          # The app carries its icon and the two a person can choose instead. Without them in the list the
+          # system reads, choosing one in Settings would do nothing and say nothing.
+          test -s "$app/Assets.car"
+          icons=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIcons' "$app/Info.plist")
+          echo "$icons"
+          for icon in AppIcon AppIconGold AppIconPaper; do grep -q "CFBundleIconName = $icon\$" <<< "$icons"; done
           # The Safari extension is in the app, whole, under the identifier it is fixed to.
           extension=build/device/Build/Products/Release-iphoneos/Foldfinch.app/PlugIns/SafariExtension.appex
           for file in manifest.json content.js background.js feeds.json; do test -s "$extension/$file"; done
