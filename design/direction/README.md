@@ -200,6 +200,8 @@ Not checked: anything on a physical Duo, including the real fold, the real safe 
 
 ## Open choices
 
+Choices 2 and 8 were settled on 15 December 2026 in the [design direction sheet](../sheet/README.md): the picture leads the answer, and the look has more character than this prototype shows. The others stand as written.
+
 For the owner's taste:
 
 1. **The words.** Especially "Designed for Duo", "Fills the display", "Mixed" and "Support mentioned".

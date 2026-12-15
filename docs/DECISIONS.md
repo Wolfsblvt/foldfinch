@@ -8,6 +8,21 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 
 ## Decided
 
+### The finch, the icon and the colours are chosen, on one sheet
+
+- **Date:** 2026-12-15 · **By:** Wolf, in co-design with Mira. The Lead placed the work.
+- **Decision:** the app is built to the [design direction sheet](../design/sheet/README.md). It holds nine choices, each with Wolf's words beside it.
+- **The mark** is a folded finch, perched, in gold, with a second pose that lifts its wing. Wolf: "B, with C as second pose." **Set aside:** a third candidate, a bird in flight.
+- **The app icon** is the finch on a night-teal tile. Gold and Paper tiles can be picked in Settings. Wolf: "I always like when apps give users options for the icons, to make them fit more to their phone home screen style. So default is Night, but in settings you can choose one of the three?"
+- **Gold belongs to Foldfinch, to what is yours and to the one main action.** It never marks an answer. **Why:** a gold answer would read as a medal, and the product gives no scores.
+- **A light colour code.** Green for designed for Duo, blue for fills the display, orange for letterboxed, violet for mixed, red only for something a person saw go wrong, and no colour where nothing is known about the display. Only the lines of the drawing take the colour; words stay in ink. It is on when the app arrives and can be turned off. Wolf: "Maybe we should lightly color-code them? Not like heavy color tinting, as that would distract."
+  - **Why this does not break the rule above it:** a colour says how the app uses the open display, which is the same thing the drawing and the word say. It is not a grade, and where nothing is known there is none.
+  - **Rejected:** a setting that colours the words too. Wolf: "it makes the app too "colorful" and provides little value."
+  - **Rejected:** red for letterboxed. The app runs; red is kept for what is broken.
+- **Day is the app's light ground; Paper is the website's light mode.** Wolf: "Day reads better for the app."
+- **The picture leads the answer,** large and at the display's own proportions. Wolf: "We want to use the Duo space :D"
+- **Limits:** chosen on a desktop screen, not on a Duo. The colour values are the sheet's and are to be checked on the device. The wordmark's typeface, the identity's own files and the icons' dark, tinted and clear looks are not made; the sheet lists what is left.
+
 ### An app can be checked and reported from anywhere, and what a person sees is kept as theirs
 
 - **Date:** 2026-12-10 · **By:** Wolf chose the outcome; the Lead placed it; Mira built it and chose the shape below
@@ -175,7 +190,7 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 - **Whether the Duo's Safari can be shown an App Store page at all.** Seen on an iPhone Duo on 10 December 2026: App Store links open the App Store app. Measured the same day from a desktop: asked as an iPhone or as an iPad's mobile Safari, `apps.apple.com` answers an app's address with a redirect into the App Store app, and no page. Asked as a Mac, which is what an iPad's Safari says by default and what "Request Desktop Website" says, it answers with the page. Whether "Request Desktop Website" works on the Duo has not been tried. The extension stays in the build either way.
 - **Where the reading rules and the words live.** `packages/web-section` imports them from `design/direction/`, which is still a proposal. Once the direction is accepted they belong in a package; until then a shared package leans on a proposal folder.
 - **Store presentation.** Recommended and not yet ratified: app name "Foldfinch", subtitle "Compatibility for iPhone Duo". Wolf wants "compatibility" and "for iPhone Duo" prominent in the title and presentation.
-- **Identity.** A stylized folded finch in yellow-gold is the direction Wolf likes. No mark is designed or approved.
+- **The wordmark and the identity's files.** The finch and its colours are chosen, above. The typeface for the name is not, and the mark does not yet exist as files of its own, only as the drawing on the sheet.
 - **Domain.** Not acquired. Buying one is Wolf's decision.
 - **Merge policy and the compact vocabulary shown to users.** Belongs to the Lead and the experience worker together, after the first rendered design direction. A proposal now exists in [`design/direction/`](../design/direction/README.md); it is not accepted until the owner has reacted to the rendered direction.
 - **What the App Store app hands to the Share Sheet, and whether it offers the action at all.** The action asks to be offered for a link or text, and reads the App Store ID from whichever it gets. Nothing found says what the App Store app shares. Only a Duo can show it.

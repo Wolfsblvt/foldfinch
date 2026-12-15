@@ -35,6 +35,14 @@ npm run design:build
 
 This writes one self-contained HTML file to `artifacts/design-direction/index.html`: a clickable prototype of the proposed experience, drawn from the fixtures through the core. What it is and how to read it is in the [direction's own README](../design/direction/README.md).
 
+## Build the design direction sheet
+
+```sh
+npm run design:sheet
+```
+
+This writes one self-contained HTML file to `artifacts/design-sheet/index.html`: the chosen look of the app, its icon and its colours, with the app's screens drawn folded and unfolded. What Wolf chose and what is left for the builders is in the [sheet's own README](../design/sheet/README.md).
+
 ## Check the adapters against live feeds
 
 The tests use small specimens in `fixtures/`. To see how the adapters handle what providers publish right now, download the feeds into the ignored `artifacts/` folder and normalize them:
