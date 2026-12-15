@@ -108,10 +108,18 @@ struct DirectionView: UIViewRepresentable {
                     if !sample { UserDefaults.standard.set(save, forKey: Self.keptKey) }
                     return (true, nil)
                 }
+                // The app's own icon, of the three it carries. A photograph shows the choice and changes nothing.
+                if let asked = body["icon"] as? String {
+                    guard let icon = AppIcon(rawValue: asked) else { return (nil, "not understood") }
+                    if sample { return (["icon": icon.rawValue], nil) }
+                    let now = await AppIcon.choose(icon)
+                    return (["icon": now.rawValue], nil)
+                }
                 let kept = sample ? nil : UserDefaults.standard.string(forKey: Self.keptKey)
                 let about = Bundle.main.infoDictionary
                 let reply: [String: Any] = [
                     "sample": sample, "kept": Self.orNull(kept), "extensions": Self.extensions,
+                    "icon": (sample ? AppIcon.night : AppIcon.current).rawValue,
                     // Which build this is, so a person can read it out or copy it when something is wrong.
                     "version": Self.orNull(about?["CFBundleShortVersionString"] as? String),
                     "build": Self.orNull(about?["CFBundleVersion"] as? String),

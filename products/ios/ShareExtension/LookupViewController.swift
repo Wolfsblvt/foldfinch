@@ -34,7 +34,12 @@ final class LookupViewController: UIViewController, WKNavigationDelegate, WKScri
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemGroupedBackground
+        // The page's own ground, by day and by night, so nothing else shows where the page ends.
+        view.backgroundColor = UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 0x0C / 255.0, green: 0x1B / 255.0, blue: 0x20 / 255.0, alpha: 1)
+                : UIColor(red: 0xF2 / 255.0, green: 0xF5 / 255.0, blue: 0xF4 / 255.0, alpha: 1)
+        }
 
         let configuration = WKWebViewConfiguration()
         for name in Self.ports {

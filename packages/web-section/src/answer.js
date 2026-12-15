@@ -10,7 +10,7 @@
  */
 import { PROVIDERS, providerById, providerLinks } from "../../compat-core/src/providers/registry.js";
 import { BASIS_WORDS, PRESENTATION_WORDS, deviceLine, readApp, reportRoutes, statementKind } from "../../../design/direction/reading.js";
-import { ext, fmtDate, glyph, h, hostOf, icon } from "./draw.js";
+import { ext, fmtDate, glyph, h, hostOf, icon, plate } from "./draw.js";
 
 /** @typedef {import("../../../design/direction/library.js").App} App */
 /** @typedef {"tried" | "wrong" | "missing"} Intent */
@@ -56,7 +56,7 @@ export function answerBlocks(context) {
     if (failed.length && !observations.length) {
       const names = failed.map((provider) => provider.name).join(" and ");
       return h("section", { class: "reading reading-enter k-nothing" }, h("p", { class: "eyebrow" }, "On iPhone Duo"),
-        h("div", { class: "reading-top" }, glyph("nothing", false, "hero"),
+        h("div", { class: "reading-top" }, plate("nothing", false, { named: false, cls: "hero" }),
           h("div", {}, h("p", { class: "reading-word" }, "Couldn't check"),
             h("p", { class: "reading-gloss" }, `Couldn't reach ${names}. Try again in a moment.`))),
         h("button", { class: "btn btn-soft", style: "margin-top:12px", onclick: retry }, "Try again"));
@@ -66,17 +66,16 @@ export function answerBlocks(context) {
     const section = h("section", { class: `reading reading-enter k-${reading.kind}` }, h("p", { class: "eyebrow" }, "On iPhone Duo"));
 
     if (reading.kind === "disagree") {
-      section.append(h("p", { class: "reading-word", style: "margin-top:10px" }, words.word));
       const versus = h("div", { class: "versus" });
       reading.sides.forEach((side) => {
         const tested = side.observations.some((/** @type {any} */ item) => item.deviceTested === true);
-        versus.append(h("div", { class: "side" }, glyph(side.kind, tested),
-          h("span", {}, PRESENTATION_WORDS[side.kind].word,
+        versus.append(h("figure", { class: `side k-${side.kind}` }, plate(side.kind, tested),
+          h("figcaption", {}, PRESENTATION_WORDS[side.kind].word,
             h("span", { class: "cap", style: "display:block" }, side.observations.map((/** @type {any} */ item) => providerById(item.provider)?.name).join(", ")))));
       });
-      section.append(versus, h("p", { class: "reading-gloss" }, words.gloss));
+      section.append(versus, h("p", { class: "reading-word", style: "margin-top:16px" }, words.word), h("p", { class: "reading-gloss" }, words.gloss));
     } else {
-      section.append(h("div", { class: "reading-top" }, glyph(reading.kind, reading.tested, "hero"),
+      section.append(h("div", { class: "reading-top" }, plate(reading.kind, reading.tested, { cls: "hero" }),
         h("div", {}, h("p", { class: "reading-word" }, words.word), h("p", { class: "reading-gloss" }, words.gloss))));
     }
 

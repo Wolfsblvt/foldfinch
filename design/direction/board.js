@@ -196,7 +196,8 @@ function scene() {
   const inset = (asked.get("inset") ?? "").split(",").map(Number);
   return {
     view: { ...one("surface", Object.keys(SURFACES)), ...one("scenario", Object.keys(SCENARIOS)), ...one("theme", ["light", "dark"]),
-      ...one("text", ["default", "large"]), ...(Number.isSafeInteger(app) && app > 0 ? { appId: app } : {}),
+      // `colour=none` draws every drawing in ink, as with the colour code turned off.
+      ...one("text", ["default", "large"]), ...one("colour", ["light", "none"]), ...(Number.isSafeInteger(app) && app > 0 ? { appId: app } : {}),
       // `icons=1` draws stand-in icons, for a photograph. Inside the app with real data, the app's own win.
       ...(asked.get("icons") === "1" ? { onIcons: standInIcons } : {}),
       // `shared=other` shows the Share Sheet lookup's answer to a link that is not an app's page.
@@ -207,6 +208,8 @@ function scene() {
       ...(["safari", "share", "siri"].includes(asked.get("guide") ?? "") ? { selected: { type: "guide", id: asked.get("guide") } } : {}),
       // `diag=1` opens Settings' "Version and diagnostics".
       ...(asked.get("diag") === "1" ? { selected: { type: "diagnostics" } } : {}),
+      // `guide=look` opens Appearance: the app's icon and the answer colours.
+      ...(asked.get("guide") === "look" ? { selected: { type: "look" } } : {}),
       // `source=<provider id>` opens that community's own page.
       ...(PROVIDERS.some((provider) => provider.id === asked.get("source")) ? { selected: { type: "provider", id: asked.get("source") } } : {}),
       // `seen=add` opens the "What do you see?" sheet over the app.
@@ -221,7 +224,7 @@ function scene() {
 }
 
 /**
- * @param {{ sample: boolean, extensions?: unknown, seen?: unknown, version?: unknown, build?: unknown, system?: unknown, device?: unknown, kept: { saved?: unknown, defaultSite?: unknown, intro?: unknown } } | null} [host]
+ * @param {{ sample: boolean, extensions?: unknown, seen?: unknown, version?: unknown, build?: unknown, system?: unknown, device?: unknown, icon?: unknown, kept: { saved?: unknown, defaultSite?: unknown, intro?: unknown, colour?: unknown } } | null} [host]
  *   What the app said when asked, or nothing in a browser.
  */
 function solo(host = null) {
@@ -238,7 +241,12 @@ function solo(host = null) {
     saved: Array.isArray(host?.kept.saved) ? host.kept.saved.filter((id) => Number.isSafeInteger(id) && id > 0) : [],
     defaultSite: typeof host?.kept.defaultSite === "string" ? host.kept.defaultSite : null,
     intro: host?.kept.intro !== false,
+    // The colour code on drawings stays on unless the person turned it off.
+    colour: host?.kept.colour === "none" ? "none" : "light",
   };
+  // The app's own icon, as the app says it is now. The app changes it; the page only asks.
+  const ICONS = ["night", "gold", "paper"];
+  const iconNow = (/** @type {unknown} */ id) => typeof id === "string" && ICONS.includes(id) ? id : null;
   /** @type {ReturnType<typeof followDirectories> | null} */ let directories = null;
   // What the person saw themselves is kept by the app. An action can add to it while the page is not
   // looking, so the page asks again each time it comes back into view.
@@ -259,7 +267,9 @@ function solo(host = null) {
   };
   const realOptions = () => !real ? store : {
     ...store,
-    saved: new Set(kept.saved), defaultSite: kept.defaultSite, intro: kept.intro,
+    saved: new Set(kept.saved), defaultSite: kept.defaultSite, intro: kept.intro, colour: kept.colour,
+    appIcon: iconNow(host?.icon) ?? "night",
+    onAppIcon: (/** @type {string} */ id) => keeper?.postMessage({ icon: id }).then((/** @type {any} */ reply) => iconNow(reply?.icon)) ?? Promise.resolve(null),
     onRefresh: () => directories?.refresh(),
     onKeep: (/** @type {typeof kept} */ next) => { Object.assign(kept, next); keeper?.postMessage({ save: JSON.stringify(next) }).catch(() => {}); },
     built: Array.isArray(host?.extensions) ? host.extensions.filter((id) => typeof id === "string") : [],
@@ -360,7 +370,7 @@ function start() {
   keeper.postMessage({ load: true }).then((/** @type {any} */ reply) => {
     let saved = {};
     try { saved = JSON.parse(reply?.kept ?? "{}") ?? {}; } catch { /* nothing usable was kept */ }
-    const host = { sample: reply?.sample === true, extensions: reply?.extensions, kept: typeof saved === "object" ? saved : {}, version: reply?.version, build: reply?.build, system: reply?.system, device: reply?.device };
+    const host = { sample: reply?.sample === true, extensions: reply?.extensions, kept: typeof saved === "object" ? saved : {}, version: reply?.version, build: reply?.build, system: reply?.system, device: reply?.device, icon: reply?.icon };
     const mine = /** @type {any} */ (globalThis).webkit?.messageHandlers?.mine;
     if (!mine || host.sample) return solo(host);
     // And what they saw themselves, which the app keeps apart from everything else.

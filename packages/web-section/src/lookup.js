@@ -12,7 +12,7 @@
 import { findAppStoreListing, parseAppStoreUrl } from "../../compat-core/src/app-store-url.js";
 import { PROVIDERS } from "../../compat-core/src/providers/registry.js";
 import { answerBlocks, appName, storeUrl } from "./answer.js";
-import { glyph, h } from "./draw.js";
+import { h, plate } from "./draw.js";
 import { followApp } from "./follow.js";
 
 /** @typedef {import("../../../design/direction/library.js").App} App */
@@ -86,6 +86,7 @@ export function readShared(shared) {
  * @param {"light" | "dark" | null} [options.theme]  A fixed appearance. Without one it follows the system's.
  * @param {string} [options.text]                   `large` for the larger text size.
  * @param {string} [options.motion]                 `reduced` to draw without movement.
+ * @param {string} [options.colour]                 `none` to draw every drawing in ink, without the colour code.
  * @param {LookupState} [options.state]
  * @param {(() => void) | null} [options.done]      Closes the lookup, where it draws its own way out.
  * @param {((url: string, carry: string | null) => Promise<Went>) | null} [options.open]
@@ -109,6 +110,7 @@ export function mountLookup(host, options = {}) {
   const root = h("div", { class: "app ff lk" });
   if (options.text) root.dataset.text = options.text;
   if (options.motion) root.dataset.motion = options.motion;
+  if (options.colour) root.dataset.colour = options.colour;
   const body = h("div", { class: "lk-body" });
   const toast = h("p", { class: "lk-toast", role: "status" });
   root.append(
@@ -191,12 +193,8 @@ export function mountLookup(host, options = {}) {
     if (!view) return;
     const { app } = view;
     if (!app) {
-      const mark = glyph("nothing", false, "hero");
-      mark.removeAttribute("role");
-      mark.removeAttribute("aria-label");
-      mark.setAttribute("aria-hidden", "true");
       body.replaceChildren(h("section", { class: "reading k-nothing" },
-        h("div", { class: "reading-top" }, mark,
+        h("div", { class: "reading-top" }, plate("nothing", false, { named: false, cls: "hero" }),
           h("div", {}, h("p", { class: "reading-word" }, "Nothing to check here"),
             h("p", { class: "reading-gloss" }, "This isn't an app's App Store page. Share an app from the App Store to check it."))),
         h("p", { class: "foot", style: "margin-top:12px" }, view.sharedHost ? `The shared link goes to ${view.sharedHost}.` : "No link was shared.")));

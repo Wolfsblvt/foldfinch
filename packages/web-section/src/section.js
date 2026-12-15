@@ -45,6 +45,7 @@ export function sectionState() {
  * @param {"light" | "dark" | null} [options.theme]  A fixed appearance. Without one it follows the system's.
  * @param {string} [options.text]                   `large` for the larger text size.
  * @param {string} [options.motion]                 `reduced` to draw without movement.
+ * @param {string} [options.colour]                 `none` to draw every drawing in ink, without the colour code.
  * @param {SectionState} [options.state]
  * @returns {{ show(view: SectionView): void, remove(): void }}
  */
@@ -65,6 +66,7 @@ export function mountSection(host, options = {}) {
   const root = h("div", { class: "app ff" });
   if (options.text) root.dataset.text = options.text;
   if (options.motion) root.dataset.motion = options.motion;
+  if (options.colour) root.dataset.colour = options.colour;
   shadow.append(root);
 
   const dark = options.theme ? null : globalThis.matchMedia?.("(prefers-color-scheme: dark)") ?? null;
