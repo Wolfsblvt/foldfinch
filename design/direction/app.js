@@ -9,7 +9,7 @@
 import { findAppStoreListing } from "../../packages/compat-core/src/app-store-url.js";
 import { PROVIDERS, providerById } from "../../packages/compat-core/src/providers/registry.js";
 import { answerBlocks, appName, storeUrl } from "../../packages/web-section/src/answer.js";
-import { ext, fmtDate, glyph, h, hostOf, icon } from "../../packages/web-section/src/draw.js";
+import { ext, fmtDate, glyph, h, hostOf, icon, seenGlyph } from "../../packages/web-section/src/draw.js";
 import { lookupState, mountLookup } from "../../packages/web-section/src/lookup.js";
 import { mountSection, sectionState } from "../../packages/web-section/src/section.js";
 import { diagnostics, diagnosticsText } from "./diagnostics.js";
@@ -132,6 +132,16 @@ const APP = "Foldfinch";
 /** The privacy page in the public repository: what leaves the device and what stays. */
 const PRIVACY_PAGE = "https://github.com/Wolfsblvt/foldfinch/blob/main/docs/PRIVACY-AND-DATA.md";
 
+// The three app icons, as the identity's own drawings. The build hands them in from `brand/bundle/`.
+const APP_ICONS = /** @type {Record<string, string>} */ (/** @type {any} */ (globalThis).APP_ICONS ?? {});
+// Night is the icon the app comes with. The names are the ones the app's own code knows them by.
+const APP_ICON_CHOICES = /** @type {const} */ ([{ id: "night", name: "Night" }, { id: "gold", name: "Gold" }, { id: "paper", name: "Paper" }]);
+// Whether a drawing's lines take the colour code, or every drawing stays in ink.
+const COLOUR_CHOICES = /** @type {const} */ ([
+  { id: "light", name: "Light", sub: "The drawing takes a colour. Words stay in ink." },
+  { id: "none", name: "None", sub: "Drawings and words in ink." },
+]);
+
 const TABS = /** @type {const} */ ([
   { id: "lookup", label: "Look Up", icon: "search" },
   { id: "shortlist", label: "Shortlist", icon: "bookmark" },
@@ -163,7 +173,13 @@ export function mount(container, options = {}) {
     onPrototype: /** @type {(() => void) | null} */ (null),
     // Set by a host that reads the real directories: check them again, and keep what the person chose.
     onRefresh: /** @type {(() => void) | null} */ (null),
-    onKeep: /** @type {((kept: { saved: number[], defaultSite: string | null, intro: boolean }) => void) | null} */ (null),
+    onKeep: /** @type {((kept: { saved: number[], defaultSite: string | null, intro: boolean, colour: string }) => void) | null} */ (null),
+    // The colour code on a drawing's lines: "light", or "none" for every drawing in ink. Words are ink either way.
+    colour: "light",
+    // The app icon the person chose: "night", "gold" or "paper".
+    appIcon: "night",
+    // Set by a host that can change the app's own icon. Resolves to the icon the app has afterwards.
+    onAppIcon: /** @type {((id: string) => Promise<string | null>) | null} */ (null),
     // The extensions this build of the app carries, by bundle identifier. Nothing means a browser or the
     // sample, where the setup screens are shown as they are meant to be.
     built: /** @type {string[] | null} */ (null),
@@ -326,6 +342,7 @@ export function mount(container, options = {}) {
     }
     root.dataset.view = st.view;
     root.dataset.theme = st.theme;
+    root.dataset.colour = st.colour;
     root.dataset.text = st.text;
     root.dataset.motion = st.motion;
     root.dataset.glass = st.glass;
@@ -349,7 +366,7 @@ export function mount(container, options = {}) {
     st.onRefresh();
   }
   function keep() {
-    st.onKeep?.({ saved: [...st.saved], defaultSite: st.defaultSite, intro: st.intro });
+    st.onKeep?.({ saved: [...st.saved], defaultSite: st.defaultSite, intro: st.intro, colour: st.colour });
   }
   /** How current one directory's copy is, as a sentence or two. @param {(typeof PROVIDERS)[number]} provider */
   function currentLine(provider) {
@@ -455,7 +472,7 @@ export function mount(container, options = {}) {
     const card = h("div", { class: "card mine" });
     for (const seen of mine) {
       card.append(h("div", { class: "route" },
-        h("p", { class: "strong" }, sightingById(seen.saw)?.word ?? seen.saw, h("span", { class: "badge" }, "Yours")),
+        h("p", { class: "strong mine-saw" }, seenGlyph(seen.saw), h("span", {}, sightingById(seen.saw)?.word ?? seen.saw, h("span", { class: "badge" }, "Yours"))),
         seen.note ? h("p", { class: "mine-note" }, seen.note) : null,
         h("p", { class: "foot" }, seenLine(seen)),
         h("div", { class: "route-actions" },
@@ -590,7 +607,7 @@ export function mount(container, options = {}) {
         for (const other of choices.children) other.setAttribute("aria-checked", String(other === choice));
         keepButton.disabled = false;
       } },
-        h("span", { class: "choice-mark", "aria-hidden": "true" }),
+        h("span", { class: "choice-mark", "aria-hidden": "true" }), seenGlyph(sighting.id),
         h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, sighting.word), h("span", { class: "row-sub" }, sighting.gloss)));
       choices.append(choice);
     }
@@ -629,6 +646,41 @@ export function mount(container, options = {}) {
       h("div", { class: "card" }, h("div", { class: "row" }, h("div", { class: "row-main" },
         h("p", { class: "row-sub" }, stands)))),
       h("button", { class: "btn btn-soft btn-wide", style: "margin-top:12px", onclick: () => set({ tab: "communities" }) }, "Where to report"));
+  }
+
+  /** Changes the app's own icon where a host can, and shows the choice either way. @param {string} id */
+  async function chooseIcon(id) {
+    if (id === st.appIcon) return;
+    // A browser and a photograph have no icon to change: the choice only shows.
+    if (!st.onAppIcon) return set({ appIcon: id });
+    const now = await st.onAppIcon(id).catch(() => null);
+    if (!now) return say("Couldn't change the icon. Try again.");
+    set({ appIcon: now });
+  }
+
+  /** How the app looks, as the person's own choice: which of its three icons, and whether drawings take a colour. */
+  function lookDetail() {
+    const icons = h("div", { class: "icon-choices", role: "radiogroup", "aria-label": "App icon" });
+    for (const choice of APP_ICON_CHOICES) {
+      const tile = h("span", { class: "icon-tile", "aria-hidden": "true" });
+      tile.innerHTML = APP_ICONS[choice.id] ?? "";
+      icons.append(h("button", { class: "icon-choice", role: "radio", "aria-checked": String(st.appIcon === choice.id), onclick: () => chooseIcon(choice.id) },
+        tile, h("span", { class: "icon-name" }, choice.name), h("span", { class: "radio", "aria-hidden": "true" })));
+    }
+    const colours = h("div", { class: "card", role: "radiogroup", "aria-label": "Answer colours" });
+    for (const choice of COLOUR_CHOICES) {
+      colours.append(h("button", { class: "row", role: "radio", "aria-checked": String(st.colour === choice.id), onclick: () => set({ colour: choice.id }) },
+        h("span", { class: "radio", "aria-hidden": "true" }),
+        h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, choice.name), h("span", { class: "row-sub" }, choice.sub))));
+    }
+    // One drawing of each colour, so the choice shows what it changes right where it is made.
+    const shown = h("div", { class: "tally" });
+    for (const kind of ["duo-specific", "fills-display", "letterboxed", "partial"]) shown.append(h("div", {}, glyph(kind, false), PRESENTATION_WORDS[kind].word));
+    return h("div", { class: "pane-inner" }, h("h2", { class: "large-title" }, "Appearance"),
+      h("h3", { class: "section-title" }, "App icon"), icons,
+      h("p", { class: "cap", style: "margin:10px 4px 0" }, `Night is the one ${APP} comes with. iOS confirms a change once.`),
+      h("h3", { class: "section-title" }, "Answer colours"), colours, shown,
+      h("p", { class: "cap", style: "margin:10px 4px 0" }, "Colour is extra. The drawing and the word always say it too."));
   }
 
   function defaultSiteCard() {
@@ -847,6 +899,7 @@ export function mount(container, options = {}) {
     else if (item?.type === "provider" && providerById(item.id)) content = providerDetail(/** @type {any} */ (providerById(item.id)));
     else if (item?.type === "guide") content = item.id === "siri" ? siriDetail() : guideDetail(item.id === "share" ? "share" : "safari");
     else if (item?.type === "diagnostics") content = diagnosticsDetail();
+    else if (item?.type === "look") content = lookDetail();
     else content = legendDetail();
     detailPane.replaceChildren(content);
     detailPane.scrollTop = detailPane.dataset.key === JSON.stringify(item) ? top : 0;
@@ -1055,7 +1108,7 @@ export function mount(container, options = {}) {
       const app = getApp(seen.appId);
       card.append(h("button", { class: "row", "data-item": `app:${app.id}`, onclick: () => select({ type: "app", id: app.id }) }, appIcon(app),
         h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, appName(app)),
-          h("span", { class: "row-sub" }, `${sightingById(seen.saw)?.word ?? seen.saw} · ${seenOn(seen)}`),
+          h("span", { class: "row-sub seen-sub" }, seenGlyph(seen.saw), h("span", {}, `${sightingById(seen.saw)?.word ?? seen.saw} · ${seenOn(seen)}`)),
           seen.note ? h("span", { class: "row-sub row-note" }, seen.note) : null),
         h("span", { class: "chev" }, icon("chevron"))));
     }
@@ -1101,6 +1154,8 @@ export function mount(container, options = {}) {
       h("h3", { class: "section-title" }, "From anywhere"),
       h("div", { class: "card" },
         row("Siri and Shortcuts", "Check an app, or keep what you see, without opening the app.", () => select({ type: "guide", id: "siri" }), "guide:siri")),
+      h("h3", { class: "section-title" }, "Look"),
+      h("div", { class: "card" }, row("Appearance", "App icon and answer colours.", () => select({ type: "look" }), "look:")),
       h("h3", { class: "section-title" }, "In the App Store and Safari"),
       h("div", { class: "card" },
         row("Share Sheet", built("share") ? "Check an app without leaving the App Store." : later, () => select({ type: "guide", id: "share" }), "guide:share"),
@@ -1339,7 +1394,7 @@ export function mount(container, options = {}) {
    */
   function safariSection(app) {
     const host = h("div", { class: "sec-host" });
-    mountSection(host, { label: APP, theme: /** @type {any} */ (st.theme), text: st.text, motion: st.motion, state: st.section })
+    mountSection(host, { label: APP, theme: /** @type {any} */ (st.theme), text: st.text, motion: st.motion, colour: st.colour, state: st.section })
       .show({ app, status, retry });
     return host;
   }
@@ -1358,10 +1413,10 @@ export function mount(container, options = {}) {
     }
     // The lookup as the Share Sheet extension draws it, from the same module, fed by what the app has loaded.
     // The sheet is kept across redraws, so it rises once and keeps its place while the directories arrive.
-    const look = [st.theme, st.text, st.motion].join(" ");
+    const look = [st.theme, st.text, st.motion, st.colour].join(" ");
     if (!shareSheet || shareSheet.look !== look || !shareSheet.sheet.isConnected) {
       const holder = h("div", {});
-      const lookup = mountLookup(holder, { label: APP, theme: /** @type {any} */ (st.theme), text: st.text, motion: st.motion, state: st.lookup, done: () => {} });
+      const lookup = mountLookup(holder, { label: APP, theme: /** @type {any} */ (st.theme), text: st.text, motion: st.motion, colour: st.colour, state: st.lookup, done: () => {} });
       shareSheet = { look, lookup, sheet: h("div", { class: "share-sheet", role: "dialog", "aria-label": "Check Duo compatibility" }, h("div", { class: "share-scroll" }, holder)) };
     }
     shareSheet.lookup.show(st.sharedOther ? { app: null, sharedHost: st.sharedOther } : { app, status, retry });
@@ -1408,7 +1463,7 @@ export function mount(container, options = {}) {
     const pickOnly = keys.length > 0 && keys.every((key) => ["selected", "picked", "view"].includes(key));
     const tabChanged = "tab" in patch && patch.tab !== st.tab;
     Object.assign(st, patch);
-    if ("saved" in patch || "defaultSite" in patch) keep();
+    if ("saved" in patch || "defaultSite" in patch || "colour" in patch) keep();
     if ("scenario" in patch) startScenario();
     if ("appId" in patch && st.surface === "app") Object.assign(st, { selected: { type: "app", id: patch.appId }, tab: st.tab === "shortlist" ? "shortlist" : "lookup" });
     if (tabChanged) Object.assign(st, { selected: defaultSelection(), picked: false, view: "list" });

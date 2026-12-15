@@ -75,8 +75,11 @@ const GLYPH_BODY = {
   unrecognized: '<circle cx="17" cy="17" r="1.8" fill="currentColor"/><circle cx="24" cy="17" r="1.8" fill="currentColor"/><circle cx="31" cy="17" r="1.8" fill="currentColor"/>',
   nothing: '<text x="24" y="22.5">?</text>',
   disagree: '<text x="24" y="22.5">≠</text>',
+  // Not an answer a source gives: something an owner saw go wrong. Only a person's own observation draws it.
+  trouble: '<path class="g-line" d="M24 9v9.5"/><circle cx="24" cy="24" r="1.9" fill="currentColor"/>',
 };
 const DASHED = new Set(["mentioned", "listed", "unrecognized", "nothing"]);
+const NO_HINGE = new Set(["disagree", "nothing", "trouble"]);
 
 /**
  * The pictogram: the Duo's unfolded display, and how the app sits on it. Solid when someone ran it
@@ -88,9 +91,108 @@ export function glyph(kind, tested, cls = "") {
   svg.setAttribute("viewBox", "0 0 48 34");
   svg.setAttribute("class", `glyph k-${kind} ${tested ? "is-tested" : ""} ${cls}`);
   svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", `${PRESENTATION_WORDS[kind].word}, ${tested ? "tested on a Duo" : "not tested on a device"}`);
+  svg.setAttribute("aria-label", spoken(kind, tested));
   svg.innerHTML = `<rect class="g-frame ${DASHED.has(kind) ? "g-dash" : ""}" x="1" y="1" width="46" height="32" rx="7"/>`
-    + (kind === "disagree" || kind === "nothing" ? "" : '<path class="g-hinge" d="M24 2v30"/>') + GLYPH_BODY[kind];
+    + (NO_HINGE.has(kind) ? "" : '<path class="g-hinge" d="M24 2v30"/>') + GLYPH_BODY[/** @type {keyof typeof GLYPH_BODY} */ (kind)];
+  return svg;
+}
+
+/** @param {string} kind @param {boolean} tested */
+const spoken = (kind, tested) => `${PRESENTATION_WORDS[kind].word}, ${tested ? "tested on a Duo" : "not tested on a device"}`;
+
+/**
+ * The drawing for what a person saw themselves. Three of the things they can say are also answers
+ * and take the answer's drawing; anything that went wrong takes the trouble mark. The word is always
+ * written beside it, so the drawing itself says nothing to a screen reader.
+ */
+const SEEN_DRAWN = /** @type {Record<string, string>} */ ({ bars: "letterboxed", fills: "fills-display", made: "duo-specific" });
+
+/** @param {string} saw  A sighting's id. */
+export const seenKind = (saw) => SEEN_DRAWN[saw] ?? "trouble";
+
+/** @param {string} saw  A sighting's id. @param {string} [cls] */
+export const seenGlyph = (saw, cls = "") => glyphOf(seenKind(saw), cls);
+
+/** A pictogram that is only decoration, for a kind that may not be an answer. @param {string} kind @param {string} cls */
+function glyphOf(kind, cls) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 48 34");
+  svg.setAttribute("class", `glyph k-${kind} ${cls}`);
+  svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = `<rect class="g-frame" x="1" y="1" width="46" height="32" rx="7"/>`
+    + (NO_HINGE.has(kind) ? "" : '<path class="g-hinge" d="M24 2v30"/>') + GLYPH_BODY[/** @type {keyof typeof GLYPH_BODY} */ (kind)];
+  return svg;
+}
+
+const PLATE_W = 284, PLATE_H = 200;
+
+/**
+ * The markup of the picture that leads an answer: the Duo unfolded, large, with a plain sketch of an
+ * app's layout where the app sits. Filled in when someone ran it on a device. Its lines take the
+ * current colour; what is filled in stays in ink.
+ * @param {string} kind @param {boolean} [tested]
+ */
+export function plateMarkup(kind, tested = false) {
+  const W = PLATE_W, H = PLATE_H, half = W / 2, id = `plate-${kind}-${tested ? "t" : "h"}`;
+  const paneFill = tested ? 'fill="var(--label)"' : 'fill="currentColor" fill-opacity=".07"';
+  const line = tested ? 'stroke="var(--surface)" stroke-opacity=".9"' : 'stroke="currentColor" stroke-opacity=".34"';
+  const block = tested ? 'fill="var(--surface)" fill-opacity=".92"' : 'fill="currentColor" fill-opacity=".2"';
+  const edge = 'stroke="currentColor" stroke-width="2.2"';
+  /** One part of the display the app takes. @param {number} x @param {number} w */
+  const pane = (x, w) => `<rect x="${x}" y="14" width="${w}" height="${H - 28}" rx="13" ${paneFill} ${edge}/>`;
+  /** A plain sketch of a layout in a pane: a tile, a heading and lines. @param {number} x @param {number} w */
+  const sketch = (x, w) => {
+    let out = `<rect x="${x + 12}" y="28" width="22" height="22" rx="6" ${block}/>`
+      + `<path d="M${x + 42} 34h${Math.min(w - 58, 70)}M${x + 42} 44h${Math.min(w - 70, 44)}" ${line} stroke-width="5" stroke-linecap="round"/>`;
+    for (let row = 0; row < 5; row += 1) out += `<path d="M${x + 12} ${70 + row * 22}h${w - 24 - (row % 2 ? 26 : 0)}" ${line} stroke-width="5" stroke-linecap="round"/>`;
+    return out;
+  };
+  const hatch = `<defs><pattern id="${id}" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-58)"><path d="M0 0v9" stroke="var(--hatch)" stroke-width="3"/></pattern></defs>`;
+  const dashed = DASHED.has(kind);
+  const frame = `<rect x="2" y="2" width="${W - 4}" height="${H - 4}" rx="24" fill="none" ${edge}${dashed ? ' stroke-dasharray="6 6"' : ""}/>`;
+  let hinge = `<path d="M${half} 3v${H - 6}" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 5" stroke-opacity=".5"/>`;
+  let inner = "";
+  if (kind === "duo-specific") {
+    const w = half - 21, right = half + 7;
+    inner = pane(14, w) + sketch(14, w) + pane(right, w) + `<rect x="${right + 12}" y="28" width="${w - 24}" height="62" rx="8" ${block}/>`
+      + [0, 1, 2].map((row) => `<path d="M${right + 12} ${106 + row * 22}h${w - 24 - (row === 2 ? 40 : 0)}" ${line} stroke-width="5" stroke-linecap="round"/>`).join("");
+  } else if (kind === "fills-display") {
+    inner = pane(14, W - 28) + sketch(14, W - 28);
+  } else if (kind === "letterboxed") {
+    // The app keeps the shape of the folded phone, in the middle, with the unused display either side.
+    const w = Math.round((W - 28) * 466 / 951), x = Math.round((W - w) / 2);
+    inner = hatch + `<rect x="14" y="14" width="${x - 20}" height="${H - 28}" rx="11" fill="url(#${id})"/><rect x="${x + w + 6}" y="14" width="${x - 20}" height="${H - 28}" rx="11" fill="url(#${id})"/>`
+      + pane(x, w) + sketch(x, w);
+  } else if (kind === "partial") {
+    inner = hatch + pane(14, half - 21) + sketch(14, half - 21)
+      + `<rect x="${half + 7}" y="14" width="${half - 21}" height="${H - 28}" rx="13" fill="url(#${id})" ${edge} stroke-dasharray="5 5"/>`;
+  } else if (kind === "mentioned") {
+    inner = `<path d="M92 62h100a14 14 0 0 1 14 14v36a14 14 0 0 1-14 14h-48l-26 22v-22H92a14 14 0 0 1-14-14V76a14 14 0 0 1 14-14z" fill="none" ${edge} stroke-linejoin="round"/>`;
+    hinge = "";
+  } else if (kind === "listed") {
+    inner = '<path d="M70 82h144M70 108h92" stroke="currentColor" stroke-opacity=".4" stroke-width="6" stroke-linecap="round"/>';
+    hinge = "";
+  } else if (kind === "unrecognized") {
+    inner = [0, 1, 2].map((dot) => `<circle cx="${half - 26 + dot * 26}" cy="${H / 2}" r="6" fill="currentColor" fill-opacity=".7"/>`).join("");
+    hinge = "";
+  } else if (kind === "nothing") {
+    inner = `<text x="${half}" y="${H / 2 + 20}" fill="currentColor" fill-opacity=".7" font-size="56" font-weight="700" text-anchor="middle">?</text>`;
+    hinge = "";
+  }
+  return frame + hinge + inner;
+}
+
+/**
+ * The picture that leads an answer, as an element. Without `named` it is decoration beside words
+ * that already say it.
+ * @param {string} kind @param {boolean} tested @param {{ named?: boolean, cls?: string }} [how]
+ */
+export function plate(kind, tested, { named = true, cls = "" } = {}) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", `0 0 ${PLATE_W} ${PLATE_H}`);
+  svg.setAttribute("class", `plate k-${kind} ${cls}`);
+  if (named) { svg.setAttribute("role", "img"); svg.setAttribute("aria-label", spoken(kind, tested)); } else svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = plateMarkup(kind, tested);
   return svg;
 }
 

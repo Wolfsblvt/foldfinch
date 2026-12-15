@@ -2,26 +2,32 @@
 
 .app {
   --ts: 1;
-  --bg: #f2f2f7;
+  /* Day: a cool, near-white ground, with words in ink. */
+  --bg: #f2f5f4;
   --surface: #ffffff;
-  --surface-2: #f6f6fa;
-  --label: #0b0b10;
-  --label-2: rgba(40, 40, 50, 0.74);
-  --label-3: rgba(40, 40, 50, 0.52);
-  --sep: rgba(60, 60, 67, 0.15);
-  --tint: #0a5fd8;
-  --tint-soft: rgba(10, 95, 216, 0.1);
+  --surface-2: #e7ecea;
+  --label: #152c34;
+  --label-2: #4c5e64;
+  --label-3: #52666e;
+  --sep: rgba(21, 44, 52, 0.13);
+  --tint: #0a5a6c;
+  --tint-soft: rgba(10, 90, 108, 0.1);
+  /* Gold is Foldfinch's own: the one main action on a screen, and what is the person's. Never an answer. */
+  --gold: #ffc32a;
+  --on-gold: #152c34;
   --warn: #9a5200;
   --warn-soft: rgba(184, 110, 0, 0.12);
-  --glass: rgba(255, 255, 255, 0.58);
-  --glass-edge: rgba(255, 255, 255, 0.85);
-  --glass-shadow: 0 8px 28px rgba(20, 20, 40, 0.16), 0 1px 2px rgba(20, 20, 40, 0.1);
-  --k-duo-specific: #5d43dd;
-  --k-fills-display: #087f7a;
-  --k-letterboxed: #a45f00;
-  --k-partial: #97408f;
-  --k-mentioned: #4b5f80;
-  --k-quiet: #6c6c78;
+  --glass: rgba(255, 255, 255, 0.74);
+  --glass-edge: rgba(255, 255, 255, 0.95);
+  --glass-shadow: 0 8px 22px rgba(21, 44, 52, 0.15), 0 1px 3px rgba(21, 44, 52, 0.12);
+  --hatch: rgba(21, 44, 52, 0.2);
+  /* The colour code. Only a drawing's lines take it; the words beside a drawing stay in ink. Support
+     that was only mentioned, a listing, nothing known and sources that disagree have no colour. */
+  --k-duo-specific: #1f7a4d;
+  --k-fills-display: #2b5fd0;
+  --k-letterboxed: #a64a1a;
+  --k-partial: #7a4bb5;
+  --k-trouble: #be2a2a;
   --ease: cubic-bezier(0.22, 0.9, 0.24, 1);
   --t-fast: 150ms;
   --t-mid: 260ms;
@@ -47,40 +53,50 @@
 }
 
 .app[data-theme="dark"] {
-  --bg: #000000;
-  --surface: #1a1a1e;
-  --surface-2: #242429;
-  --label: #f7f7fa;
-  --label-2: rgba(235, 235, 245, 0.72);
-  --label-3: rgba(235, 235, 245, 0.5);
-  --sep: rgba(120, 120, 130, 0.32);
-  --tint: #5ea2ff;
-  --tint-soft: rgba(94, 162, 255, 0.16);
+  /* Night: the ink becomes the ground, and gold is what links and choices are drawn in. */
+  --bg: #0c1b20;
+  --surface: #152c34;
+  --surface-2: #1d3a44;
+  --label: #f7f4ea;
+  --label-2: #b4c2c4;
+  --label-3: #9aacaf;
+  --sep: rgba(247, 244, 234, 0.13);
+  --tint: #ffcc46;
+  --tint-soft: rgba(255, 204, 70, 0.15);
   --warn: #ffb24d;
   --warn-soft: rgba(255, 178, 77, 0.16);
-  --glass: rgba(52, 52, 60, 0.56);
-  --glass-edge: rgba(255, 255, 255, 0.2);
-  --glass-shadow: 0 8px 28px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.4);
-  --k-duo-specific: #a596ff;
-  --k-fills-display: #45d0c8;
-  --k-letterboxed: #ffb340;
-  --k-partial: #e58ddc;
-  --k-mentioned: #9db4dc;
-  --k-quiet: #9c9ca8;
+  --glass: rgba(38, 68, 78, 0.68);
+  --glass-edge: rgba(255, 255, 255, 0.16);
+  --glass-shadow: 0 8px 22px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --hatch: rgba(247, 244, 234, 0.24);
+  --k-duo-specific: #7fd6a4;
+  --k-fills-display: #9dbbff;
+  --k-letterboxed: #f5a27a;
+  --k-partial: #cdb0f7;
+  --k-trouble: #ff8e85;
   color-scheme: dark;
+}
+
+/* The colour code turned off: every drawing in ink, by day and by night. */
+.app[data-colour="none"] {
+  --k-duo-specific: var(--label);
+  --k-fills-display: var(--label);
+  --k-letterboxed: var(--label);
+  --k-partial: var(--label);
+  --k-trouble: var(--label);
 }
 
 .app[data-text="large"] { --ts: 1.3; }
 .app[data-motion="reduced"] { --t-fast: 1ms; --t-mid: 1ms; --t-big: 1ms; }
 @media (prefers-reduced-motion: reduce) { .app { --t-fast: 1ms; --t-mid: 1ms; --t-big: 1ms; } }
 
-.k-duo-specific { color: var(--k-duo-specific); }
-.k-fills-display { color: var(--k-fills-display); }
-.k-letterboxed { color: var(--k-letterboxed); }
-.k-partial { color: var(--k-partial); }
-.k-mentioned { color: var(--k-mentioned); }
-.k-listed, .k-nothing, .k-unrecognized { color: var(--k-quiet); }
-.k-disagree { color: var(--label); }
+/* What an answer's drawing is drawn in. It reaches the drawing only: see `.glyph` and `.plate`. */
+.k-duo-specific { --kc: var(--k-duo-specific); }
+.k-fills-display { --kc: var(--k-fills-display); }
+.k-letterboxed { --kc: var(--k-letterboxed); }
+.k-partial { --kc: var(--k-partial); }
+.k-trouble { --kc: var(--k-trouble); }
+.k-mentioned, .k-listed, .k-nothing, .k-unrecognized, .k-disagree { --kc: var(--label); }
 
 .app a { text-decoration: none; }
 .app :focus-visible { outline: 2.5px solid var(--tint); outline-offset: 2px; border-radius: 10px; }

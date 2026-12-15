@@ -187,8 +187,22 @@ body {
 .note-soon { background: var(--surface); color: var(--label-2); }
 
 /* The person's own observations: marked as theirs, and kept apart from what a source says. */
-.mine { box-shadow: inset 3px 0 0 var(--tint); }
+.mine { box-shadow: inset 3px 0 0 var(--gold); }
 .mine-note { margin-top: 4px; font-size: calc(15px * var(--ts)); }
+/* What they saw is drawn too, the same way an answer is. */
+.mine-saw, .seen-sub { display: flex; align-items: center; gap: 8px; }
+.mine-saw .glyph { width: 34px; height: 24px; flex: none; }
+.seen-sub .glyph { width: 30px; height: 22px; flex: none; }
+.seen-sub > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.choice .glyph { width: 34px; height: 24px; flex: none; }
+
+/* Appearance: the app's three icons to choose from. */
+.icon-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.icon-choice { display: grid; justify-items: center; gap: 8px; padding: 14px 8px 12px; border-radius: 20px; background: var(--surface); font-weight: 600; font-size: calc(15px * var(--ts)); transition: background var(--t-fast) ease, transform var(--t-fast) ease; }
+.icon-choice:active { transform: scale(0.97); }
+.icon-choice[aria-checked="true"] { background: var(--tint-soft); }
+.icon-tile { display: block; width: min(100%, 92px); aspect-ratio: 1; border-radius: 22.37%; overflow: hidden; box-shadow: 0 0 0 0.5px var(--sep), 0 6px 14px -8px rgba(12, 27, 32, 0.5); }
+.icon-tile svg { display: block; width: 100%; height: 100%; }
 .filter-text, .filter-text:first-child { padding-left: 14px; padding-right: 14px; }
 .filter[aria-checked="true"] { background: var(--label); color: var(--bg); }
 .words-row { align-items: baseline; gap: 12px; }

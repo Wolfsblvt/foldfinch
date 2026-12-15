@@ -34,6 +34,7 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 - **Day is the app's light ground; Paper is the website's light mode.** Wolf: "Day reads better for the app."
 - **The picture leads the answer,** large and at the display's own proportions. Wolf: "We want to use the Duo space :D"
 - **Limits:** chosen on a desktop screen, not on a Duo. The colour values are the sheet's and are to be checked on the device. The wordmark's typeface, the identity's own files and the icons' dark, tinted and clear looks are not made; the sheet lists what is left.
+- **Since, 2026-12-15:** the finch and the three icons exist as [files of their own](../brand/README.md), and the app's current screens wear the chosen look: the grounds, gold's one job, words in ink, the picture leading the answer and the colour code with its setting. Still judged on a desktop screen only.
 
 ### An app can be checked and reported from anywhere, and what a person sees is kept as theirs
 
@@ -202,7 +203,7 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 - **Whether the Duo's Safari can be shown an App Store page at all.** Seen on an iPhone Duo on 10 December 2026: App Store links open the App Store app. Measured the same day from a desktop: asked as an iPhone or as an iPad's mobile Safari, `apps.apple.com` answers an app's address with a redirect into the App Store app, and no page. Asked as a Mac, which is what an iPad's Safari says by default and what "Request Desktop Website" says, it answers with the page. Whether "Request Desktop Website" works on the Duo has not been tried. The extension stays in the build either way.
 - **Where the reading rules and the words live.** `packages/web-section` imports them from `design/direction/`, which is still a proposal. Once the direction is accepted they belong in a package; until then a shared package leans on a proposal folder.
 - **Store presentation.** Recommended and not yet ratified: app name "Foldfinch", subtitle "Compatibility for iPhone Duo". Wolf wants "compatibility" and "for iPhone Duo" prominent in the title and presentation.
-- **The wordmark and the identity's files.** The finch and its colours are chosen, above. The typeface for the name is not, and the mark does not yet exist as files of its own, only as the drawing on the sheet.
+- **The wordmark.** The finch and its colours are chosen, above, and exist as [files](../brand/README.md). The typeface for the name is not chosen and its rights are not settled, so there is no file of the name or of the lockup: the name is set in the system face.
 - **Domain.** Not acquired. Buying one is Wolf's decision.
 - **Merge policy and the compact vocabulary shown to users.** Belongs to the Lead and the experience worker together, after the first rendered design direction. A proposal now exists in [`design/direction/`](../design/direction/README.md); it is not accepted until the owner has reacted to the rendered direction.
 - **What the App Store app hands to the Share Sheet, and whether it offers the action at all.** The action asks to be offered for a link or text, and reads the App Store ID from whichever it gets. Nothing found says what the App Store app shares. Only a Duo can show it.

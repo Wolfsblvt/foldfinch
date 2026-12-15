@@ -82,12 +82,12 @@ The finch's geometry and its gold and ink colourings are in [`lib.mjs`](lib.mjs)
 
 Checked in a desktop browser on 15 December 2026: every frame by day and by night, both poses, the three tiles, both grounds, the colour code on and off, no sideways scroll down to 390 points wide, and no console errors. The first draft went through the design studio's detector once and its real findings were fixed: one text colour too faint, a coloured glow under the gold button.
 
-Not checked: anything on a device. Colour contrast was worked out by hand for the text colours, not measured for the colour code. The detector was not run again on the final sheet. No screen reader, no keyboard pass, no larger text.
+Not checked: anything on a device. Colour contrast was worked out by hand for the text colours. For the colour code it was computed afterwards, when the app took the look: every colour is at least 4.4 to 1 against each ground it is drawn on, by day and by night. The detector was not run again on the final sheet. No screen reader, no keyboard pass, no larger text.
 
 ## Left open for the builders
 
 - The wordmark's typeface and its rights. The name is set in the system face on the sheet.
-- The identity's own files: the finch, the lockup and the three icons as drawn masters, for light and dark grounds, as SVG and PNG.
+- The lockup as a file. The finch and the three icons now exist as [files of their own](../../brand/README.md), and this sheet draws its finch from that master. The lockup waits for the wordmark's typeface.
 - Icon Composer layers and the real default, dark, tinted and clear looks, judged on a device, for each of the three icons.
 - SF Symbols for every stand-in symbol, and the system's real glass.
 - The upright unfolded pose, the iPad and an ordinary iPhone. They follow the prototype's rules and are not redrawn on the sheet.

@@ -12,6 +12,7 @@ Rules and commands that apply to this repository only: Foldfinch, a community-po
 | Verify the core only | `npm test` in `packages/compat-core` |
 | Build the design direction | `npm run design:build` |
 | Build the design direction sheet | `npm run design:sheet` |
+| Write the identity's files and the app's icons | `npm run brand:export` |
 
 Node.js 22 or newer. No install step: the core has no dependencies. The iOS app builds only in the `iOS app` workflow, unsigned; there is no local Swift toolchain. Details in [Development](docs/DEVELOPMENT.md).
 

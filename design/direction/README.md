@@ -28,7 +28,7 @@ A screen can be opened directly by adding a scene to the address, as in `#solo?t
 | `surface` | `app`, `safari`, `share` |
 | `shared` | `other` shows the Share Sheet lookup's answer to a link that is not an app's page |
 | `open` | `1` opens the Safari section |
-| `guide` | `share`, `safari` or `siri` opens that setup screen |
+| `guide` | `share`, `safari` or `siri` opens that setup screen; `look` opens Appearance |
 | `seen` | `add` opens the "What do you see?" sheet over the answer |
 | `myreport` | a provider id opens "Your report" over the answer, written for that source; with `as=json`, as JSON |
 | `source` | a provider id opens that community's page |
@@ -36,6 +36,7 @@ A screen can be opened directly by adding a scene to the address, as in `#solo?t
 | `scenario` | `fresh`, `loading`, `down`, `offline`, `first` |
 | `icons` | `1` draws stand-in app icons, to show where icons go without showing anyone's |
 | `theme`, `text` | `light` or `dark`; `default` or `large` |
+| `colour` | `none` draws every drawing in ink, as with the colour code turned off |
 | `inset` | `top,right,bottom,left` in points: previews a device's safe areas in a desktop browser, with a stand-in clock |
 
 A Duo's safe areas, measured on a device: `inset=0,84,34,0` at 466 × 678 folded, at 678 × 466 folded and turned, and at 951 × 669 unfolded; `inset=82,0,34,0` at 669 × 951 unfolded and upright.

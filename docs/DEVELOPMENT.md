@@ -45,6 +45,14 @@ npm run design:sheet
 
 This writes one self-contained HTML file to `artifacts/design-sheet/index.html`: the chosen look of the app, its icon and its colours, with the app's screens drawn folded and unfolded. What Wolf chose and what is left for the builders is in the [sheet's own README](../design/sheet/README.md).
 
+## Write the identity's files
+
+```sh
+npm run brand:export
+```
+
+This writes the finch and the three app icons, as SVG and PNG, into `brand/bundle/foldfinch/`, and the icons into the iOS app's asset catalog. Both are committed, so run it only after changing the master in `brand/source/foldfinch/finch.mjs`, and commit what it writes. It draws every picture itself and takes about half a minute. Which file is which is in the [identity's own README](../brand/README.md).
+
 ## Check the adapters against live feeds
 
 The tests use small specimens in `fixtures/`. To see how the adapters handle what providers publish right now, download the feeds into the ignored `artifacts/` folder and normalize them:

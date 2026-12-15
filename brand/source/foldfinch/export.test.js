@@ -1,0 +1,51 @@
+// @ts-check
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { ICON_COPIES, drawings } from "./export.mjs";
+import { draw, pathPoints, png, rgb } from "./raster.mjs";
+
+const root = resolve(fileURLToPath(import.meta.url), "../../../..");
+const read = (/** @type {string} */ path) => readFileSync(resolve(root, path));
+
+test("the committed drawings are the ones the master writes", () => {
+  for (const [path, svg] of drawings()) assert.equal(read(path).toString("utf8"), svg, path);
+});
+
+test("a drawing carries nothing from outside itself", () => {
+  for (const [path, svg] of drawings()) {
+    assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="[-\d. ]+"/, path);
+    assert.doesNotMatch(svg, /<script|<image|<use|<style|<text|href=|\son\w+=|url\((?!#foldfinch-)/, path);
+  }
+});
+
+test("each app icon in the app is the bundle's, 1024 square, with no alpha", () => {
+  for (const [bundled, inApp] of ICON_COPIES) {
+    const picture = read(bundled);
+    assert.ok(picture.equals(read(inApp)), inApp);
+    assert.deepEqual([...picture.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+    assert.equal(picture.readUInt32BE(16), 1024);
+    assert.equal(picture.readUInt32BE(20), 1024);
+    // Colour type 2 is red, green and blue with no alpha, which an app icon must not have.
+    assert.equal(picture[25], 2);
+  }
+});
+
+test("a shape fills what it covers, half-fills an edge it halves, and the topmost shape wins", () => {
+  const red = rgb("#FF0000"), blue = rgb("#0000FF");
+  const pixels = draw(4, 2, [{ points: pathPoints("M0 0L2.5 0 2.5 2 0 2Z"), color: red }, { points: pathPoints("M0 0L1 0 1 2 0 2Z"), color: blue }], null);
+  const at = (/** @type {number} */ x) => [...pixels.subarray(x * 4, x * 4 + 4)];
+  assert.deepEqual(at(0), [0, 0, 255, 255]);
+  assert.deepEqual(at(1), [255, 0, 0, 255]);
+  // Half covered: the colour is the shape's, and the alpha says half.
+  assert.deepEqual(at(2), [255, 0, 0, 128]);
+  assert.deepEqual(at(3), [0, 0, 0, 0]);
+  assert.equal(png(4, 2, pixels).readUInt32BE(16), 4);
+});
+
+test("only straight closed paths are read", () => {
+  assert.deepEqual(pathPoints("M1 2L3 4 5.5 -6Z"), [[1, 2], [3, 4], [5.5, -6]]);
+  assert.throws(() => pathPoints("M1 2C3 4 5 6 7 8Z"));
+});

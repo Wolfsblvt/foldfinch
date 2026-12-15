@@ -61,6 +61,10 @@ SCENES = [
     # Stand-in icons, drawn by the page. No real icon is fetched for a photograph.
     ("icons", f"detail=1&icons=1&app={NETFLIX}", "light"),
     ("lookup-dark", "tab=lookup", "dark"),
+    # The look by night, and the screen where the icon and the colour code are chosen.
+    ("answer-dark", "detail=1", "dark"),
+    ("appearance", "tab=settings&guide=look", "light"),
+    ("shortlist-dark", "tab=shortlist", "dark"),
     ("disagree-dark", f"detail=1&app={NOTION}", "dark"),
 ]
 # Enough to judge the layout in a pose, or on another device, without repeating every screen.

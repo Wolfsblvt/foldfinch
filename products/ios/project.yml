@@ -33,8 +33,10 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.wolfsblvt.foldfinch
         GENERATE_INFOPLIST_FILE: NO
-        # No mark is designed or approved yet, so the build asks for no app icon.
-        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        # Night is the icon the app comes with. Gold and Paper are the two a person can choose instead,
+        # in Settings. All three are written into the asset catalog by brand/source/foldfinch/export.mjs.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIconGold AppIconPaper
     dependencies:
       # Embedded in the app as PlugIns/SafariExtension.appex and PlugIns/ShareExtension.appex.
       - target: SafariExtension

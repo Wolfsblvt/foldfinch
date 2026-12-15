@@ -10,6 +10,7 @@
   "scripts": {
     "test": "node --test",
     "design:build": "node design/direction/build.mjs",
-    "design:sheet": "node design/sheet/build.mjs"
+    "design:sheet": "node design/sheet/build.mjs",
+    "brand:export": "node brand/source/foldfinch/export.mjs"
   }
 }

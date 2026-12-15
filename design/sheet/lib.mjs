@@ -1,36 +1,14 @@
 // Drawing primitives for the design direction sheet: the finch, stand-in symbols and the answer drawing.
+import { PERCHED, WING_UP, finchSvg } from "../../brand/source/foldfinch/finch.mjs";
 
 /* ---------- marks ---------- */
 
-const TONES = {
-  gold: { deep: "#D98117", body: "#F5A61B", head: "#FFDC65", cap: "#EA9317", beak: "#F08C1A", wing: "#FFC32A", hi: "#FFE882", lo: "#DF8216", eye: "#152C34" },
-  ink: { deep: "#0C1B20", body: "#152C34", head: "#1F4450", cap: "#152C34", beak: "#152C34", wing: "#FFF9E9", hi: "#FFFFFF", lo: "#E6DCC2", eye: "#FFC32A" },
-};
-const MONO = { deep: .42, body: .6, head: .9, cap: .58, beak: .7, wing: .8, hi: 1, lo: .5 };
-
-/** B: perched. A stout finch at rest, six planes, one diagonal. */
-const MARK_B = { box: "-6 2 124 112", eye: [82, 34, 3.4], facets: [
-  ["deep", "M34 56L4 86 4 100 48 82Z"], ["body", "M60 30L34 56 48 82 67 90 84 73 91 49 74 50Z"], ["head", "M68 22L78 22 91 35 91 49 74 52 60 30Z"],
-  ["beak", "M91 35L108 42 91 49Z"], ["wing", "M60 30L76 64 40 78 28 62Z"], ["hi", "M60 30L76 64 50 56Z"]] };
-/** C: wing up. The same finch with its wing lifting, the way the display opens. */
-const MARK_C = { box: "-6 2 124 112", eye: [83, 33, 3.4], facets: [
-  ["deep", "M36 58L6 88 6 100 50 82Z"], ["body", "M62 26L36 58 50 82 68 90 86 72 92 48Z"], ["head", "M66 22L80 22 92 34 92 48 72 54 60 30Z"],
-  ["beak", "M92 34L110 41 92 48Z"], ["wing", "M60 30L20 26 36 58 50 82 72 54Z"], ["hi", "M60 30L20 26 46 48Z"], ["lo", "M46 48L72 54 50 82Z"]] };
-const MARKS = { b: MARK_B, c: MARK_C };
-
 /**
- * One mark. `tone` is "gold", "ink" or "mono"; mono draws in the current colour for tinted and clear icons.
+ * One pose of the finch, from the identity's master. `tone` is "gold", "ink" or "mono"; mono draws
+ * in the current colour, as a tinted or clear icon does.
  * @param {"b" | "c"} id @param {"gold" | "ink" | "mono"} [tone] @param {string} [cls]
  */
-export function mark(id, tone = "gold", cls = "") {
-  const m = MARKS[id];
-  const paths = m.facets.map(([t, d]) => tone === "mono"
-    ? `<path fill="currentColor" fill-opacity="${MONO[t]}" d="${d}"/>`
-    : `<path fill="${TONES[tone][t]}" d="${d}"/>`).join("");
-  const [cx, cy, r] = m.eye;
-  const eye = tone === "mono" ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#0C1418"/>` : `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${TONES[tone].eye}"/>`;
-  return `<svg class="${cls}" viewBox="${m.box}" aria-hidden="true">${paths}${eye}</svg>`;
-}
+export const mark = (id, tone = "gold", cls = "") => finchSvg(id === "b" ? PERCHED : WING_UP, tone, cls);
 /** The finch in both poses, so the sheet's switch can show one. */
 export const marks = (tone = "gold") => ["b", "c"].map((id) => mark(id, tone, `mk-${id}`)).join("");
 

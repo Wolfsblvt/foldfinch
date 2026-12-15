@@ -30,9 +30,13 @@ const data = {
   absent: { url: "https://apps.apple.com/de/app/targobank-banking/id1441312370", name: "TARGOBANK Banking" },
 };
 
+// The app's three icons, for the screen that chooses between them: the identity's own exported drawings.
+const appIcon = (/** @type {string} */ role) => readFileSync(resolve(root, `brand/bundle/foldfinch/assets/${role}/universal.svg`), "utf8").trim();
+const appIcons = { night: appIcon("icon-application"), gold: appIcon("icon-alternate-gold"), paper: appIcon("icon-alternate-paper") };
+
 // The page runs the same modules the tests do, bundled into one script.
 // The Safari and Share Sheet scenes mount what the extensions draw, so they need those stylesheets too.
-const script = bundleScript(resolve(here, "board.js"), { DATA: data, SECTION_CSS: sectionStyles(), LOOKUP_CSS: lookupStyles() }).replaceAll("</script", "<\/script");
+const script = bundleScript(resolve(here, "board.js"), { DATA: data, APP_ICONS: appIcons, SECTION_CSS: sectionStyles(), LOOKUP_CSS: lookupStyles() }).replaceAll("</script", "<\/script");
 
 const html = readFileSync(resolve(here, "template.html"), "utf8")
   .replace("/*STYLES*/", () => stylesheet(resolve(here, "styles.css")))
