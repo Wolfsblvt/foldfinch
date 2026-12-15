@@ -7,6 +7,10 @@ With no kind named, only the Duo is photographed: booting a simulator for the fi
 The pictures are how a build is checked without a device in hand: they show how each screen sits on each
 display. The app opens a named screen when it is launched with `-scene`, and shows what an action says
 and shows when it is launched with `-action`; see products/ios/README.md.
+
+The showcase pictures are made from these photographs. Whatever products/ios/showcase/shots.json asks for
+that is not photographed anyway is photographed too, and `photographs.json` in the output directory says
+which file shows which scene, in which pose and appearance.
 Nothing here reaches a network.
 """
 
@@ -19,6 +23,7 @@ import sys
 import time
 
 BUNDLE = "com.wolfsblvt.foldfinch"
+SHOTS = Path(__file__).resolve().parent.parent / "showcase" / "shots.json"
 NOTION, NETFLIX = 1232780281, 363590051
 
 # Each scene: its name, what the app is asked to open, and the system appearance it is photographed in.
@@ -82,6 +87,27 @@ POSES = [
 LIVE_BYTES = 40_000
 # Which display showed the app while folded and while open, and how long its longer side is in pixels.
 found: dict[bool, tuple[str, int]] = {}
+# One entry per photograph taken: its file, the kind of device, the pose, the scene and the appearance.
+taken_photographs: list[dict] = []
+
+
+def showcase_wants(shots: list[dict], scenes: list[tuple]) -> tuple[list[tuple], dict[str, set[str]]]:
+    """What the showcase needs beyond the scenes above: the scenes to add, and per pose the scenes it wants.
+
+    A photograph the showcase asks for is the same as one taken anyway when the scene and the appearance
+    are the same. Each added scene costs the run about half a minute.
+    """
+    names = {(scene, appearance): name for name, scene, appearance in scenes}
+    added: list[tuple] = []
+    poses: dict[str, set[str]] = {}
+    for shot in shots:
+        for index, photograph in enumerate(shot["photographs"]):
+            key = (photograph["scene"], photograph.get("appearance", "light"))
+            if key not in names:
+                names[key] = f"showcase-{shot['id']}" + (f"-{index + 1}" if len(shot["photographs"]) > 1 else "")
+                added.append((names[key], *key))
+            poses.setdefault(photograph.get("pose", "folded"), set()).add(names[key])
+    return added, poses
 
 
 def run(*command: str) -> subprocess.CompletedProcess:
@@ -160,10 +186,11 @@ def photograph_duo(udid: str, target: Path, unfolded: bool) -> bool:
     return True
 
 
-def photograph_scenes(udid: str, destination: Path, prefix: str, names: tuple | None, unfolded: bool | None) -> None:
+def photograph_scenes(udid: str, destination: Path, prefix: str, scenes: list[tuple], names: set | None,
+                      unfolded: bool | None) -> None:
     appearance = None
-    for name, scene, wanted in SCENES:
-        if names and name not in names:
+    for name, scene, wanted in scenes:
+        if names is not None and name not in names:
             continue
         if wanted != appearance:
             simctl("ui", udid, "appearance", wanted)
@@ -183,6 +210,12 @@ def photograph_scenes(udid: str, destination: Path, prefix: str, names: tuple | 
         else:
             taken = photograph_duo(udid, target, unfolded)
         print(target.name if taken else f"{target.name}: not taken", flush=True)
+        if taken:
+            kind, _, pose = prefix.partition("-")
+            taken_photographs.append({"file": target.name, "kind": kind, "pose": pose or None,
+                                      "scene": scene, "appearance": wanted})
+    # Written after every pose, so a run that is stopped for time still says what it photographed.
+    (destination / "photographs.json").write_text(json.dumps(taken_photographs, indent=1) + "\n", encoding="utf-8")
 
 
 def main(app: str, output: str, kinds: list[str]) -> None:
@@ -198,6 +231,9 @@ def main(app: str, output: str, kinds: list[str]) -> None:
               "tablet": pick(devices, "iPad Pro 13", "iPad Pro", "iPad")}
     destination = Path(output)
     destination.mkdir(parents=True, exist_ok=True)
+    added, wanted_in = showcase_wants(json.loads(SHOTS.read_text(encoding="utf-8"))["shots"], SCENES)
+    scenes = SCENES + added
+    print(f"showcase: {len(added)} more to photograph:", ", ".join(name for name, _, _ in added) or "none", flush=True)
     for kind in kinds or ["duo"]:
         device = chosen[kind]
         if device is None:
@@ -213,7 +249,7 @@ def main(app: str, output: str, kinds: list[str]) -> None:
         simctl("launch", udid, BUNDLE, "-scene", "tab=lookup")
         time.sleep(12)
         if kind != "duo":
-            photograph_scenes(udid, destination, kind, BRIEF, None)
+            photograph_scenes(udid, destination, kind, scenes, set(BRIEF), None)
             simctl("shutdown", udid, check=False)
             continue
         hinge = build_hinge(destination.parent)
@@ -227,7 +263,8 @@ def main(app: str, output: str, kinds: list[str]) -> None:
                 # The displays take a few seconds to follow the hinge.
                 time.sleep(8)
             print(f"pose: {pose}", flush=True)
-            photograph_scenes(udid, destination, f"duo-{pose}", None if pose == "folded" else BRIEF, wanted_angle > 0)
+            names = None if pose == "folded" else set(BRIEF) | wanted_in.get(pose, set())
+            photograph_scenes(udid, destination, f"duo-{pose}", scenes, names, wanted_angle > 0)
         simctl("shutdown", udid, check=False)
     if not any(destination.glob("*.png")):
         raise SystemExit("No screenshot was taken")

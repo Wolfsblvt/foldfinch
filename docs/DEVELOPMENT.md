@@ -53,6 +53,15 @@ npm run brand:export
 
 This writes the finch and the three app icons, as SVG and PNG, into `brand/bundle/foldfinch/`, and the icons into the iOS app's asset catalog. Both are committed, so run it only after changing the master in `brand/source/foldfinch/finch.mjs`, and commit what it writes. It draws every picture itself and takes about half a minute. Which file is which is in the [identity's own README](../brand/README.md).
 
+## Make the showcase pictures
+
+```sh
+gh run download <run> --name foldfinch-screenshots --dir artifacts/photographs
+npm run showcase
+```
+
+This turns the photographs one hosted run took into captioned pictures under `artifacts/showcase/`: `index.html` to look through, each picture as a PNG, and the captions to paste. The photographs come from a run because there is no simulator here. The PNGs need Chrome, Edge or Chromium; without one the pages are still written. Which pictures there are and what each says is one file, described in the [showcase's own README](../products/ios/showcase/README.md).
+
 ## Check the adapters against live feeds
 
 The tests use small specimens in `fixtures/`. To see how the adapters handle what providers publish right now, download the feeds into the ignored `artifacts/` folder and normalize them:
@@ -104,6 +113,7 @@ The app builds in the [`iOS app` workflow](../.github/workflows/ios-build.yml) o
 3. generates the Xcode project from [`products/ios/project.yml`](../products/ios/project.yml) with a digest-pinned XcodeGen;
 4. builds the Release device app unsigned, checks that it holds both extensions whole under their fixed identifiers, that the Share Sheet action is offered for links and text and nothing wider, that it holds `core.js` and both actions in its App Intents metadata, that its icon and the two a person can choose are in the icon list the system reads, and that the app and each extension carry a privacy manifest and the app its export compliance answer, and uploads it as `foldfinch-unsigned`, with its SHA-256 in the run summary;
 5. builds for the simulator and uploads photographs of the app on the Duo simulator as `foldfinch-screenshots`: each screen folded, and a shorter set folded and turned, unfolded, and unfolded and upright, with what each action for Siri and Shortcuts finds, says and shows. A run started by hand can add an iPhone and an iPad. Unfolding and turning the simulator rely on a private interface, described in the [app's README](../products/ios/README.md#photographs); if it stops working, only the folded pose is photographed. Every photograph is taken from a launch that names a scene, which makes the app read its bundled sample: a run sends nothing to the communities' servers. The photographs are evidence for people; a failure there does not fail the run.
+6. makes the [showcase pictures](../products/ios/showcase/README.md) from those photographs and the written list of shots, and uploads them as `foldfinch-showcase`: a captioned set that shows someone outside the project what the app does, with one picture for each source. The runner's own Chrome draws them, headless. If a photograph the list asks for was not taken, that picture is left out and the step says which; it does not fail the run.
 
 The workflow holds no secrets and signs nothing. An unsigned build cannot be installed; signing and delivery to test devices happen outside this repository. What the app is today is in [its README](../products/ios/README.md).
 

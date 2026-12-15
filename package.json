@@ -11,6 +11,7 @@
     "test": "node --test",
     "design:build": "node design/direction/build.mjs",
     "design:sheet": "node design/sheet/build.mjs",
-    "brand:export": "node brand/source/foldfinch/export.mjs"
+    "brand:export": "node brand/source/foldfinch/export.mjs",
+    "showcase": "node products/ios/showcase/build.mjs"
   }
 }
