@@ -17,6 +17,7 @@ What lives where in this repository and why it is arranged that way, so a newcom
 | `docs/providers.md` | What each community source publishes and how we map it | Provider knowledge sits in one maintained place |
 | `docs/report-format.md` | The report a person can hand a community, field by field, as text and as JSON | What a maintainer reads to judge it; a test holds it to the code |
 | `docs/PRIVACY-AND-DATA.md` | Every request the app makes and everything it keeps, for a tester and for whoever reviews the app | One page to point at; it changes in the same commit as the code it describes |
+| `docs/testflight.md` | What Apple asks for before a build goes to outside testers, with the text to paste and what Apple's pages leave open | One page for whoever does the first upload; it names no person |
 | `docs/reference/` | Dated evidence, never rewritten | Evidence keeps its date |
 | `fixtures/` | Conformance corpus and real provider specimens | Shared by every implementation, in any language, so it sits above any one package |
 | `packages/compat-core/` | Portable core: listing recognition and provider adapters | Reused by every surface |
