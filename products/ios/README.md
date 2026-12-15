@@ -11,7 +11,8 @@ The Foldfinch app for iPhone and iPad, its Safari Web Extension, its Share Sheet
 - **Shows app icons.** They are behind a build switch, `Switches.iconsInApp` in [`Foldfinch/App/Switches.swift`](Foldfinch/App/Switches.swift), on by default; the list Siri offers has its own, off. Icons come from [Apple's lookup](../../docs/providers.md#apples-lookup-for-app-icons) by App Store ID, up to twenty apps per request and no faster than Apple's stated pace, so a screen of rows fills from one request and then stays: each icon is kept on the device for 30 days. Several apps in one request is [not a form Apple documents](../../docs/providers.md#the-list-form-used-and-not-documented-for-id); it is used by the owner's decision. Apple sees which App Store IDs were asked for, and nothing else. An icon appears in a row, and in an answer beside Apple's "Download on the App Store" badge, which opens the app's store page. An app without an icon keeps its lettered tile. **The badge is not in this repository.** The app fetches it from [the address Apple's own embed uses](../../docs/providers.md#apples-badge) and keeps it as long as Apple's answer allows; while it holds no badge it shows no icons and asks for none.
 - The page itself cannot reach the network. It asks the app for a directory's file by provider id, and for icons by App Store ID; the addresses come from the registry in `compat-core`, written into the bundle at build time, and from `IconStore`.
 - Keeps the shortlist and the default report site on the device.
-- Tells the page its version and build number, which **Settings → About → Version** shows and copies.
+- Tells the page its version and build number, the system's version and the device's model code. **Settings → About → Version and diagnostics** shows them with each directory's copy and the extensions, and copies them as text for a tester to send. From iOS 26.2 the system says whether the Safari section is turned on, and the screen says so; it never says whether a Share Sheet action is on, and the screen says that instead of guessing.
+- **Declares what it uses.** The app and each extension carry a privacy manifest, `PrivacyInfo.xcprivacy`: no tracking, no collected data, and for the app the two APIs it uses that Apple asks a reason for, its own settings (`CA92.1`) and the age of its cached icon files (`C617.1`). The extensions use neither. [`privacy.test.js`](privacy.test.js) holds the manifests, and the export compliance answer in `project.yml`, to the Swift sources. [Privacy and data](../../docs/PRIVACY-AND-DATA.md) says the same in words.
 - Tells the page which extensions this build carries, and opens Safari's extension settings when the setup screen asks. A build without one of them says so on that extension's setup screen.
 - Opens a web link in the browser. Nothing else can leave the page by itself.
 - **Shares the person's own report.** "Your report" on a kept observation shows all a community would get. Its Share button asks the app for the system's share sheet, with the text, or with the JSON as a file named for the App Store ID. Where it goes from there is the person's choice in that sheet; the app sends nothing. Not seen on a device yet.
@@ -87,11 +88,13 @@ Two App Intents in the app itself, in [`Foldfinch/Actions/`](Foldfinch/Actions).
 
 ```text
 Foldfinch/
-  App/               the app entry, the view that shows the page, and FeedStore, which fetches and keeps the feeds
+  App/               the app entry, the view that shows the page, FeedStore, which fetches and keeps the feeds,
+                     and Device, the system version and model code
   Actions/           the two actions for Siri and Shortcuts, the core they run, the search by name,
                      what a person saw, and the cards they show
   core/              the entry of the script the actions run, its URL stand-in, and their tests; not compiled
   Assets.xcassets/   the launch background
+  PrivacyInfo.xcprivacy   the app's privacy manifest; each extension has its own beside its sources
   Resources/         generated, not committed: the built page, core.js, feeds.json, one sample file per provider
 SafariExtension/
   SafariWebExtensionHandler.swift   answers the extension's scripts from FeedStore, one app at a time
@@ -106,6 +109,7 @@ ShareExtension/
 Shared/              what both extensions compile: AppRecords, one provider's records about one app
 ci/                  runner tools, the simulator photographs and the helper that moves the simulator's hinge
 resources.mjs        writes the three Resources/ folders
+privacy.test.js      holds the privacy manifests and the export compliance answer to the Swift sources
 project.yml          XcodeGen project; no Xcode project is committed
 ```
 

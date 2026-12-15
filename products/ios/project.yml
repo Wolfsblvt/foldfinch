@@ -20,6 +20,11 @@ targets:
           - "Resources/**"
           # The core as the actions run it, before it is bundled into Resources/core.js.
           - "core/**"
+          - "PrivacyInfo.xcprivacy"
+      # The privacy manifest: what this target uses of the APIs Apple asks a reason for. Each bundle
+      # carries its own. Named as a resource so that it lands at the top of the bundle.
+      - path: Foldfinch/PrivacyInfo.xcprivacy
+        buildPhase: resources
       # Built from design/direction before the project is generated; see the README.
       - path: Foldfinch/Resources
         buildPhase: resources
@@ -44,6 +49,8 @@ targets:
         INAlternativeAppNames:
           - INAlternativeAppName: Fold Finch
         LSRequiresIPhoneOS: true
+        # Export compliance: the only encryption is the system's own, for HTTPS through URLSession.
+        # The app has no cryptography of its own and links no library that has. See docs/DEVELOPMENT.md.
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen:
           UIColorName: LaunchBackground
@@ -70,6 +77,9 @@ targets:
         excludes:
           - "Resources/**"
           - "web/**"
+          - "PrivacyInfo.xcprivacy"
+      - path: SafariExtension/PrivacyInfo.xcprivacy
+        buildPhase: resources
       # The same store the app uses, so both read a provider's file the same way.
       - path: Foldfinch/App/FeedStore.swift
       # What both extensions hand their page: one provider's records about one app.
@@ -101,6 +111,9 @@ targets:
         excludes:
           - "Resources/**"
           - "web/**"
+          - "PrivacyInfo.xcprivacy"
+      - path: ShareExtension/PrivacyInfo.xcprivacy
+        buildPhase: resources
       - path: Foldfinch/App/FeedStore.swift
       - path: Shared
       # Built from ShareExtension/web and packages/web-section before the project is generated.
