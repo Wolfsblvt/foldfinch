@@ -19,6 +19,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { PROVIDERS } from "../../../packages/compat-core/src/index.js";
 import { loadSpecimens } from "../../../design/direction/specimens.mjs";
 import { canvasOf, captions, card, esc, fileName, footnote, heading, page, photographOf, problems, readShot } from "./lib.mjs";
+import { UNDRAWN, oneColourShare } from "./png.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../..");
@@ -53,13 +54,23 @@ for (const part of ["pages", "pictures", "photographs"]) mkdirSync(resolve(outpu
 const css = readFileSync(resolve(here, "showcase.css"), "utf8");
 const about = { names, stamp };
 /** @type {{ shot: import("./lib.mjs").Shot, name: string, whole: boolean }[]} */ const made = [];
+/** @type {Set<string>} */ const undrawn = new Set();
 for (const [index, shot] of shots.entries()) {
-  const files = shot.photographs.map((wanted) => photographOf(taken, wanted)?.file ?? null);
-  for (const file of files) if (file) copyFileSync(resolve(photographs, file), resolve(output, "photographs", file));
   const name = fileName(shot, index);
+  const files = shot.photographs.map((wanted) => {
+    const file = photographOf(taken, wanted)?.file ?? null;
+    if (!file || !existsSync(resolve(photographs, file))) return null;
+    // A screen photographed before its page had drawn would pass for a picture of the app, so it is refused.
+    const share = oneColourShare(readFileSync(resolve(photographs, file)));
+    if (share === null || share < UNDRAWN) return file;
+    console.warn(`${name}: ${file} is ${Math.round(share * 100)}% one colour; the screen had not drawn when it was photographed`);
+    undrawn.add(file);
+    return null;
+  });
+  for (const file of files) if (file) copyFileSync(resolve(photographs, file), resolve(output, "photographs", file));
   writeFileSync(resolve(output, "pages", `${name}.html`), page(card(shot, files.map((file) => file && `../photographs/${file}`), about), css));
   made.push({ shot, name, whole: files.every(Boolean) });
-  for (const [at, file] of files.entries()) if (!file) console.warn(`${name}: no photograph of "${shot.photographs[at].scene}" (${shot.photographs[at].pose}, ${shot.photographs[at].appearance})`);
+  for (const [at, file] of files.entries()) if (!file) console.warn(`${name}: no usable photograph of "${shot.photographs[at].scene}" (${shot.photographs[at].pose}, ${shot.photographs[at].appearance})`);
 }
 
 const BROWSERS = [
@@ -122,5 +133,5 @@ const sheet = "body{font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',sy
 writeFileSync(resolve(output, "index.html"), `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Foldfinch showcase pictures</title><style>${sheet}</style><body><main><h1>Foldfinch showcase pictures</h1><p>${made.length} pictures made from the photographs of one build${stamp ? `, ${esc(stamp)}` : ""}. The list of shots is <code>products/ios/showcase/shots.json</code>; the captions alone are in <a href="captions.md">captions.md</a>.</p>${body}</main></body></html>\n`);
 
 const missing = made.filter((item) => !item.whole).length;
-console.log(`${output}\n${made.length} pictures in the list · ${pictured.size} made as PNG${browser ? "" : " (no browser found; the pages under pages/ hold them)"} · ${missing} with a photograph missing`);
+console.log(`${output}\n${made.length} pictures in the list · ${pictured.size} made as PNG${browser ? "" : " (no browser found; the pages under pages/ hold them)"} · ${missing} with a photograph missing or undrawn`);
 if (missing || (browser && pictured.size < made.length - missing)) process.exit(1);
