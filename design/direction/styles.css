@@ -272,6 +272,10 @@ body {
 .tick[aria-checked="false"] .row-main { opacity: 0.55; }
 .card + .which, .which + .card { margin-top: 12px; }
 .which-head { min-height: 0; padding-bottom: 6px; }
+/* The app chosen for a name that was not certain says that it is a guess, until the person taps a choice. */
+.unsure { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: var(--on-gold); font-weight: 760; font-size: 15px; line-height: 1; animation: pop var(--t-mid) var(--ease) both; }
+.unsure .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .unsure { animation: none; } }
 .which-head + .row::before { display: none; }
 /* The one action of the review stays in reach while the list scrolls under it. */
 .app .pane-detail .shots-review { padding-bottom: 0; }

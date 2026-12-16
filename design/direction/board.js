@@ -33,8 +33,8 @@ const POSES = {
 const SURFACES = { app: "The app", safari: "Safari section", share: "Share Sheet" };
 const SCENARIOS = { fresh: "Up to date", loading: "Loading", down: "A source is down", offline: "Offline", first: "First use" };
 // The second place: the Library proposed for it, or the Shortlist the app ships.
-const YOURS = { library: "Library, proposed", shortlist: "Shortlist, as built" };
-const SHOTS = ["steps", "pick", "reading", "review", "asked", "blank", "done"];
+const YOURS = { library: "Library, chosen", shortlist: "Shortlist, as built" };
+const SHOTS = ["steps", "pick", "reading", "asking", "review", "offline", "blank", "done"];
 
 const PETIT = 6776621908, NETFLIX = 363590051, NOTION = 1232780281, MCD = 922103212, WHATSAPP = 310633997;
 const ABSENT = EXAMPLES.find((example) => example.label.includes("Nothing known"))?.id ?? PETIT;
@@ -61,13 +61,14 @@ const WALL = [
   { title: "Reporting", note: "Routes by what you want to say. A correction goes to its source.", pose: "outer", opts: { appId: PETIT, detail: true, report: "tried" } },
   { title: "Look Up, first use", note: "Three ways in, and the honest count.", pose: "outer", opts: { appId: PETIT, scenario: "first" } },
   { title: "Communities", note: "Owner communities first. Attribution and the default report site.", pose: "inner", opts: { appId: PETIT, tab: "communities" } },
-  { title: "Library", note: "Proposed, in the Shortlist's place: your apps, each with its answer, and what you saw yourself.", pose: "outer", opts: { appId: PETIT, tab: "shortlist", saved: MINE } },
+  { title: "Library", note: "In the Shortlist's place: your apps, each with its answer, and what you saw yourself.", pose: "outer", opts: { appId: PETIT, tab: "shortlist", saved: MINE } },
   { title: "Library, empty", note: "Nothing yet, and the two ways to fill it.", pose: "outer", opts: { appId: PETIT, tab: "shortlist", saved: new Set() } },
   { title: "From screenshots: the steps", note: "Leading to the list of apps in Settings is steps. The button opens the one page an app may open.", pose: "outer", opts: { appId: PETIT, tab: "shortlist", shotsAt: "steps" } },
-  { title: "From screenshots: what was found", note: "Unfolded, beside the library. One picture gave no names; two names need a choice; four no directory has.", pose: "inner", opts: { appId: PETIT, tab: "shortlist", shotsAt: "review" } },
-  { title: "From screenshots: after asking the App Store", note: "Asked only on a tap. A name that fits several offers up to five, and starts as left out.", pose: "outer", opts: { appId: PETIT, tab: "shortlist", shotsAt: "asked" } },
+  { title: "From screenshots: what was found", note: "Unfolded, beside the library. What needs a look comes first: the first app is chosen and marked as a guess.", pose: "inner", opts: { appId: PETIT, tab: "shortlist", shotsAt: "review" } },
+  { title: "From screenshots: found, folded", note: "Names no directory has were looked up in the App Store on the way. Apple's own apps have a section.", pose: "outer", opts: { appId: PETIT, tab: "shortlist", shotsAt: "review" } },
+  { title: "From screenshots: the App Store can't be reached", note: "What the directories know is still found. The other names wait, and say so.", pose: "outer", opts: { appId: PETIT, tab: "shortlist", shotsAt: "review", storeDown: true } },
   { title: "From screenshots: nothing readable", note: "Says what reads best, and offers to choose again.", pose: "outer", opts: { appId: PETIT, tab: "shortlist", shotsAt: "blank" } },
-  { title: "The Shortlist, as the app has it today", note: "Saved on the device, tallied by answer. The app keeps this until the Library is chosen and built.", pose: "outer", opts: { appId: PETIT, tab: "shortlist", yours: "shortlist" } },
+  { title: "The Shortlist, as the app has it today", note: "Saved on the device, tallied by answer. The app keeps this until the Library is built.", pose: "outer", opts: { appId: PETIT, tab: "shortlist", yours: "shortlist" } },
   { title: "Loading", note: "One directory in, one still coming. The answer says which.", pose: "outer", opts: { appId: WHATSAPP, detail: true, scenario: "loading", hold: true } },
   { title: "A source is down", note: "It says it couldn't check, and offers to try again.", pose: "outer", opts: { appId: WHATSAPP, detail: true, scenario: "down" } },
   { title: "With app icons", note: "Stand-ins here. In the app, Apple's badge sits under the name and opens the store page.", pose: "outer", opts: { appId: NOTION, detail: true, onIcons: standInIcons } },
@@ -222,7 +223,7 @@ function scene() {
     first: { ...one("tab", TAB_IDS), ...(asked.get("tab") === "library" ? { tab: "shortlist" } : {}), ...one("report", ["tried", "wrong", "missing"]),
       // `shots=<stage>` opens adding from screenshots at that stage; `part=seen` shows the Library's other half;
       // `have=none` empties the library.
-      ...(SHOTS.includes(asked.get("shots") ?? "") ? { tab: "shortlist", shotsAt: asked.get("shots") } : {}),
+      ...(SHOTS.includes(asked.get("shots") ?? "") ? { tab: "shortlist", shotsAt: asked.get("shots") === "offline" ? "review" : asked.get("shots"), storeDown: asked.get("shots") === "offline" } : {}),
       ...(asked.get("part") === "seen" ? { part: "seen" } : {}), ...(asked.get("have") === "none" ? { saved: new Set() } : {}),
       ...(asked.get("detail") === "1" ? { detail: true } : {}), ...(asked.get("open") === "1" ? { sectionOpen: true } : {}),
       // `guide=safari`, `guide=share` or `guide=siri` opens that setup screen.

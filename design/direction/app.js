@@ -18,7 +18,7 @@ import { FILTERS, blankApp, buildLibrary, nameFromLink, searchApps } from "./lib
 import { BASIS_WORDS, PRESENTATION_WORDS, readApp } from "./reading.js";
 import { report, reportJson, reportLines, sourceWords } from "../../packages/plain-answer/src/report.js";
 import { NOTE_MAX, SIGHTINGS, readSeenList, seenOn, sightingById } from "../../packages/plain-answer/src/sightings.js";
-import { EXAMPLE_PICTURES, exampleStore, placeNames, placeStoreAnswer, readNames } from "./shots.js";
+import { byApple, EXAMPLE_PICTURES, exampleStore, placeNames, placeStoreAnswer, readNames } from "./shots.js";
 
 /** @type {any} Injected by build.mjs: the sample, normalized by compat-core from the fixtures. */
 const data = /** @type {any} */ (globalThis).DATA;
@@ -220,8 +220,11 @@ export function mount(container, options = {}) {
     // Set by a host that can show the system's photo picker and read the chosen pictures on the device.
     // Resolves to what it read, or to nothing when the person chose no picture.
     onShots: /** @type {(() => Promise<import("./shots.js").Picture[] | null>) | null} */ (null),
-    // Set by a host that can ask Apple's App Store search for several names. Asked only when the person says so.
+    // Set by a host that can ask Apple's App Store search for several names. Asked for the names of a person's
+    // screenshots that no directory has: the screen says so before they choose the pictures.
     onStoreNames: /** @type {((names: string[]) => Promise<Record<string, { id: number, name: string, developer: string | null }[]>>) | null} */ (null),
+    // A scene of the App Store not answering.
+    storeDown: false,
     ...options,
   };
   // A scene can ask for the "What do you see?" sheet already open.
@@ -726,7 +729,7 @@ export function mount(container, options = {}) {
           fact("A request for the directories", "Each one's whole public file, so it says nothing about which app you look up."),
           fact("The IDs of the apps on screen", "To Apple, to show their icons. Apple's App Store badge is asked for too, with nothing else."),
           fact("A name you search for", "To Apple's App Store search, when you ask Siri or Shortcuts about an app the directories don't have, or tap “Look in the App Store” when adding what you see."),
-          inLibrary() ? fact("Names from your screenshots, if you ask", "To Apple's App Store search: only the names no directory has, and only when you tap “Look for these in the App Store”. The pictures themselves are read on this device and go nowhere.") : null),
+          inLibrary() ? fact("Names from your screenshots", "To Apple's App Store search, when you add apps from screenshots: only the names no directory has. The pictures themselves are read on this device and go nowhere.") : null),
         h("h3", { class: "section-title" }, "What stays on this device"),
         h("div", { class: "card" },
           fact(inLibrary() ? "Your library and what you saw" : "Your shortlist and what you saw", "A report leaves only when you copy or share it."),
@@ -1269,11 +1272,14 @@ export function mount(container, options = {}) {
     const shown = !st.mineFilter ? mine
       : mine.filter((app) => st.mineFilter === "tested" ? readings.get(app.id)?.tested : readings.get(app.id)?.kind === st.mineFilter);
     const word = st.mineFilter === "tested" ? "Tested on a Duo" : st.mineFilter ? PRESENTATION_WORDS[st.mineFilter].word : "Your apps";
-    const card = h("div", { class: "card" });
-    for (const app of shown) card.append(appRow(app, true));
-    inner.append(h("h3", { class: "section-title" }, `${word}, A to Z`));
+    // Apple's own apps are kept like any other, in a section of their own.
+    const others = shown.filter((app) => !byApple(app)), apple = shown.filter((app) => byApple(app));
+    /** @param {App[]} apps */
+    const cardOf = (apps) => { const card = h("div", { class: "card" }); for (const app of apps) card.append(appRow(app, true)); return card; };
+    if (others.length || !apple.length) inner.append(h("h3", { class: "section-title" }, `${word}, A to Z`));
     if (st.mineFilter === "nothing") inner.append(h("p", { class: "foot", style: "margin:0 4px 10px" }, "Open one on your Duo, unfold it, and keep what you see. From there you can take it to a community."));
-    inner.append(card);
+    if (others.length || !apple.length) inner.append(cardOf(others));
+    if (apple.length) inner.append(h("h3", { class: "section-title" }, "Apple's own"), cardOf(apple));
     return inner;
   }
 
@@ -1325,9 +1331,10 @@ export function mount(container, options = {}) {
    */
   async function chooseShots(into = null) {
     if (!st.onShots) return openShotsPicker(into);
-    shotsGo({ stage: "reading" });
+    shotsGo({ stage: "reading", step: "reading" });
+    const reading = st.shots;
     const pictures = await st.onShots().catch(() => null);
-    if (st.shots?.stage !== "reading") return;
+    if (st.shots !== reading) return;
     if (!pictures) return shotsGo(into ?? { stage: "steps" });
     foundShots([...(into?.pictures ?? []), ...pictures], into);
   }
@@ -1337,9 +1344,10 @@ export function mount(container, options = {}) {
     /** @param {import("./shots.js").Picture[]} pictures */
     const use = (pictures) => {
       closeSheet();
-      shotsGo({ stage: "reading" });
+      shotsGo({ stage: "reading", step: "reading" });
+      const reading = st.shots;
       // The stand-in for the time the reading takes on a device.
-      timers.push(window.setTimeout(() => { if (st.shots?.stage === "reading") foundShots([...(into?.pictures ?? []), ...pictures], into); }, st.hold ? 0 : 900));
+      timers.push(window.setTimeout(() => { if (st.shots === reading) foundShots([...(into?.pictures ?? []), ...pictures], into); }, st.hold ? 0 : 900));
     };
     const grid = h("div", { class: "shot-grid" }, ...EXAMPLE_PICTURES.map((picture) => shotThumb(picture)));
     const sheet = h("div", { class: "sheet glass", role: "dialog", "aria-modal": "true", "aria-label": "Choose screenshots" },
@@ -1354,47 +1362,99 @@ export function mount(container, options = {}) {
   }
 
   /**
-   * The pictures are read. Their names are placed by the directories on this device; nobody is asked anything yet.
+   * The pictures are read. Their names are placed by the directories on this device, and the names no
+   * directory has are looked up in Apple's App Store search at once: the screen said so before the
+   * pictures were chosen. What was found is shown only when both are done.
    * @param {import("./shots.js").Picture[]} pictures @param {Record<string, any> | null} [into]
+   * @param {boolean} [quick]  A scene, drawn as it stands: no waiting.
    */
-  function foundShots(pictures, into = null) {
+  async function foundShots(pictures, into = null, quick = false) {
     const read = readNames(pictures);
     if (!read.names.length) return shotsGo({ stage: "blank" });
-    shotsGo({ stage: "review", pictures, per: read.pictures, names: read.names.length, placed: placeNames(library, read.names, st.saved),
+    const placed = placeNames(library, read.names, st.saved);
+    const shots = { stage: "review", pictures, per: read.pictures, names: read.names.length, placed,
       // What the person changed: apps unticked, and the app chosen for a name that was not certain.
       off: into?.off ?? new Set(), picks: into?.picks ?? new Map(),
-      // Apple's answers for the names no directory has, once the person asked for them.
-      store: into?.store ?? "idle", stored: into?.stored ?? new Map() });
+      // Apple's answers, by name, and how the asking went: "asked", "failed", or "absent" where nobody can be asked.
+      store: "asked", stored: into?.stored ?? new Map() };
+    const ask = lookedUp(shots).filter((name) => !shots.stored.has(name));
+    if (ask.length) {
+      shotsGo({ stage: "reading", step: "asking", count: ask.length });
+      const reading = st.shots;
+      await askStore(shots, ask, quick);
+      // The person went somewhere else meanwhile.
+      if (st.shots !== reading) return;
+    }
+    shotsGo(shots);
   }
 
-  /** Every app that will be added as the review stands: ticked, or chosen. By App Store ID, each once. @param {Record<string, any>} shots */
+  /** The names Apple's search is asked for: the ones no directory has. @param {Record<string, any>} shots @returns {string[]} */
+  const lookedUp = (shots) => [...shots.placed.unplaced, ...shots.placed.builtIn];
+
+  /** Asks Apple's App Store search for names, and places its answers. @param {Record<string, any>} shots @param {string[]} names @param {boolean} [quick] */
+  async function askStore(shots, names, quick = false) {
+    const ask = st.storeDown ? null : st.onStoreNames ?? (sample ? exampleStore : null);
+    if (!ask) { shots.store = st.storeDown ? "failed" : "absent"; return; }
+    // The stand-in answers at once, so it is given the moment a real answer takes.
+    if (!st.onStoreNames && !quick) await new Promise((done) => { timers.push(window.setTimeout(done, 700)); });
+    const answers = await ask(names).catch(() => null);
+    shots.store = answers ? "asked" : "failed";
+    if (answers) for (const name of names) shots.stored.set(name, placeStoreAnswer(name, Array.isArray(answers[name]) ? answers[name] : []));
+  }
+
+  /**
+   * Every name that is not certain, from the directories and from Apple's answers alike, with the app
+   * chosen for it as things stand: the person's choice, or else the first pick.
+   * @param {Record<string, any>} shots
+   * @returns {{ name: string, cut: boolean, apps: any[], pick: any, chosen: number | null, untouched: boolean }[]}
+   */
+  function unsureShots(shots) {
+    /** @type {{ name: string, cut: boolean, apps: any[], pick: any }[]} */
+    const asks = shots.placed.choose.map((/** @type {any} */ item) => ({ ...item }));
+    for (const name of lookedUp(shots)) {
+      const answer = shots.stored.get(name);
+      if (answer?.kind === "choose") asks.push({ name, cut: false, apps: answer.apps, pick: answer.pick });
+    }
+    return asks.map((item) => {
+      const untouched = !shots.picks.has(item.name);
+      return { ...item, untouched, chosen: untouched ? item.pick?.id ?? null : shots.picks.get(item.name) };
+    });
+  }
+
+  /**
+   * Every app that will be added as the review stands: ticked, or chosen. By App Store ID, each once.
+   * @param {Record<string, any>} shots
+   * @returns {{ id: number, name: string | null, developer: string | null }[]}
+   */
   function chosenShots(shots) {
     /** @type {Map<number, { id: number, name: string | null, developer: string | null }>} */ const chosen = new Map();
-    /** @param {{ id: number, name: string | null, developer: string | null } | null | undefined} app */
-    const take = (app) => { if (app && !shots.off.has(app.id) && !st.saved.has(app.id)) chosen.set(app.id, app); };
-    for (const item of shots.placed.ready) take(item.app);
-    /** @param {string} name @param {{ id: number, name: string | null, developer: string | null }[]} offered */
-    const picked = (name, offered) => { const id = shots.picks.get(name); if (id) chosen.set(id, /** @type {any} */ (offered.find((app) => app.id === id))); };
-    for (const item of shots.placed.choose) picked(item.name, item.apps);
-    for (const [name, answer] of shots.stored) {
-      if (answer.kind === "ready") take(answer.app);
-      else if (answer.kind === "choose") picked(name, answer.apps);
-    }
-    for (const [id, app] of chosen) if (!app || st.saved.has(id)) chosen.delete(id);
+    /** @param {any} app */
+    const take = (app) => { if (app && !st.saved.has(app.id) && !chosen.has(app.id)) chosen.set(app.id, app); };
+    for (const { app } of readyShots(shots)) if (!shots.off.has(app.id)) take(app);
+    for (const item of unsureShots(shots)) take(item.apps.find((app) => app.id === item.chosen));
     return [...chosen.values()];
   }
 
-  /** Asks Apple's App Store search for the names no directory has. Only ever from the person's own tap. @param {Record<string, any>} shots */
-  async function askStoreFor(shots) {
-    const ask = st.onStoreNames ?? (sample ? exampleStore : null);
-    if (!ask) return;
-    shots.store = "asking";
-    renderDetail();
-    const answers = await ask([...shots.placed.unplaced]).catch(() => null);
-    if (st.shots !== shots) return;
-    shots.store = answers ? "asked" : "failed";
-    if (answers) for (const name of shots.placed.unplaced) shots.stored.set(name, placeStoreAnswer(name, Array.isArray(answers[name]) ? answers[name] : []));
-    renderDetail();
+  /**
+   * Every app a name led to for certain: from the directories, and from Apple's answers.
+   * @param {Record<string, any>} shots
+   * @returns {{ app: { id: number, name: string | null, developer: string | null }, listed: boolean }[]}  `listed`: a directory has it.
+   */
+  function readyShots(shots) {
+    const ready = shots.placed.ready.map((/** @type {any} */ item) => ({ app: item.app, listed: true }));
+    for (const name of lookedUp(shots)) {
+      const answer = shots.stored.get(name);
+      if (answer?.kind === "ready" && !st.saved.has(answer.app.id)) ready.push({ app: answer.app, listed: false });
+    }
+    return ready;
+  }
+
+  /** Adds what is ticked and chosen, and says so. @param {Record<string, any>} shots */
+  function addChosen(shots) {
+    const chosen = chosenShots(shots);
+    st.shots = { stage: "done", added: chosen.map((app) => app.id) };
+    st.selected = { type: "shots", id: "done" };
+    addToLibrary(chosen);
   }
 
   function shotsDetail() {
@@ -1405,16 +1465,18 @@ export function mount(container, options = {}) {
     const hint = (text) => h("p", { class: "row-sub" }, text);
 
     if (shots.stage === "reading") {
-      return h("div", { class: "pane-inner" }, h("h2", { class: "large-title" }, "Reading your screenshots"),
+      const asking = shots.step === "asking";
+      return h("div", { class: "pane-inner" }, h("h2", { class: "large-title" }, asking ? "Looking up names" : "Reading your screenshots"),
         h("div", { class: "truth", role: "status", style: "display:flex;gap:10px;align-items:center" }, h("span", { class: "spin", "aria-hidden": "true" }),
-          h("p", {}, "On this device. Nothing about them is sent anywhere.")));
+          h("p", {}, asking ? `No directory has ${shots.count === 1 ? "one name" : `${shots.count} names`}. Asking the App Store for ${shots.count === 1 ? "it" : "them"}.`
+            : "On this device. The pictures go nowhere.")));
     }
 
     if (shots.stage === "blank") {
       return h("div", { class: "pane-inner" }, h("h2", { class: "large-title" }, "No app names found"),
         h("p", { class: "foot", style: "margin:6px 0 14px" }, `${APP} looks for a list of app names, and these pictures gave it none.`),
         h("div", { class: "card" },
-          shotFact("The list in Settings reads best", "It shows each app's whole name, one to a line."),
+          shotFact("The list in Settings reads best", "It shows each app's name, one to a line."),
           shotFact("Whole screenshots", "Not cropped, not zoomed, nothing drawn over the names.")),
         h("div", { class: "route-actions", style: "margin-top:14px" },
           h("button", { class: "btn btn-primary", onclick: () => chooseShots() }, icon("picture"), "Choose other screenshots"),
@@ -1449,22 +1511,22 @@ export function mount(container, options = {}) {
       h("div", { class: "card" }, h("ol", { class: "steps" },
         step("Open your list of apps",
           h("button", { class: "btn btn-soft", onclick: openList }, icon("gear"), "Open Settings"),
-          hint(`Settings opens on ${APP}'s own page. Tap Apps at the top to step back to the list of all your apps.`),
+          hint(`Settings opens on ${APP}'s own page. Go back one step, and you are at the list of all your apps.`),
           hint("Or open Settings yourself and tap Apps.")),
-        step("Screenshot the whole list", hint("Take one, scroll on, take the next, to the end. A little overlap is fine. Unfolded, each one holds more.")),
+        step("Screenshot the whole list", hint("Take one, scroll on, take the next, to the end. Let them overlap a little.")),
         step("Come back and choose them",
           h("button", { class: "btn btn-primary", onclick: () => chooseShots() }, icon("picture"), "Choose screenshots"),
-          hint(`${APP} sees only the pictures you choose.`)))),
-      h("p", { class: "cap", style: "margin:10px 4px 0" }, "The All Apps page on your Home Screen works too. Long names are cut short there, so more apps will need you to say which one is meant."),
-      h("h3", { class: "section-title" }, "What happens to the pictures"),
+          hint(`${APP} sees only the pictures you choose. Names no directory knows are looked up in the App Store.`)))),
+      h("p", { class: "cap", style: "margin:10px 4px 0" }, "The list in your App Library works too. It also has apps that aren't downloaded right now."),
+      h("h3", { class: "section-title" }, "Good to know first"),
       h("div", { class: "card" },
-        shotFact("Read on this device", "Nothing about them is sent anywhere."),
-        shotFact("Not kept", `${APP} keeps the apps you add, not the pictures. They stay in Photos until you delete them.`)));
+        shotFact("The pictures are read on this device", `They go nowhere, and ${APP} doesn't keep them.`),
+        shotFact("What goes to Apple", "Only the names no directory has, to find the app. Not the pictures, and not the rest of your list.")));
   }
 
   /**
-   * What was found, before anything is added: the person sees every app, unticks what is wrong, and says
-   * which app is meant where a name was not certain. Nothing here has an icon, as in "Which app?".
+   * What was found, before anything is added: the person sees every app, unticks what is wrong, and can
+   * change the app chosen where a name was not certain. Nothing here has an icon, as in "Which app?".
    * @param {Record<string, any>} shots
    */
   function shotsReview(shots) {
@@ -1478,22 +1540,34 @@ export function mount(container, options = {}) {
     } }, h("span", { class: "tick-mark", "aria-hidden": "true" }, icon("check")),
       h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, app.name ?? `App Store ID ${app.id}`),
         h("span", { class: "row-sub" }, sub ?? app.developer ?? `App Store ID ${app.id}`)));
-    /** One name that is not certain: the apps it may be, and leaving it out, which is how it starts. */
-    /** @param {string} name @param {boolean} cut @param {{ id: number, name: string | null, developer: string | null }[]} offered */
-    const which = (name, cut, offered) => {
-      const card = h("div", { class: "card which", role: "radiogroup", "aria-label": `Which app is “${name}”?` },
-        h("div", { class: "row which-head" }, h("div", { class: "row-main" }, h("p", { class: "row-title wrap" }, `“${name}${cut ? "…" : ""}”`),
-          h("p", { class: "row-sub" }, cut ? "Cut short in the picture." : offered.length === 1 ? "Not called exactly that. Is this it?" : "More than one app fits."))));
+    /**
+     * One name that is not certain. The first app is chosen for the person and marked as a guess, until
+     * they tap a choice. Where nothing fits well, it starts as left out.
+     * @param {ReturnType<typeof unsureShots>[number]} item
+     */
+    const which = (item) => {
+      const guess = item.untouched && item.chosen !== null;
+      const says = !item.pick ? "Nothing fits well. Pick one, or leave it out."
+        : item.cut ? "Cut short in the picture. This is the closest."
+          : item.apps.length === 1 ? "Not called exactly that. Probably this one."
+            : "More than one app fits. This is the closest.";
+      const card = h("div", { class: "card which", role: "radiogroup", "aria-label": `Which app is “${item.name}”?` },
+        h("div", { class: "row which-head" }, h("div", { class: "row-main" }, h("p", { class: "row-title wrap" }, `“${item.name}${item.cut ? "…" : ""}”`),
+          h("p", { class: "row-sub" }, says))));
       /** @param {number | null} id @param {string} title @param {string | null} sub */
-      const option = (id, title, sub) => h("button", { class: "row", role: "radio", "aria-checked": String((shots.picks.get(name) ?? null) === id), onclick: () => {
-        shots.picks.set(name, id);
+      const option = (id, title, sub) => h("button", { class: "row", role: "radio", "aria-checked": String(item.chosen === id), onclick: () => {
+        shots.picks.set(item.name, id);
         renderDetail();
       } }, h("span", { class: "radio", "aria-hidden": "true" }),
-        h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, title), sub ? h("span", { class: "row-sub" }, sub) : null));
-      for (const app of offered) card.append(option(app.id, app.name ?? `App Store ID ${app.id}`, app.developer ?? `App Store ID ${app.id}`));
+        h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, title), sub ? h("span", { class: "row-sub" }, sub) : null),
+        // A guess says that it is one, until the person taps it or another.
+        guess && item.chosen === id ? h("span", { class: "unsure", title: "A guess. Tap to keep it." }, h("span", { "aria-hidden": "true" }, "?"), h("span", { class: "sr" }, "A guess")) : null);
+      for (const app of item.apps) card.append(option(app.id, app.name ?? `App Store ID ${app.id}`, app.developer ?? `App Store ID ${app.id}`));
       card.append(option(null, "Leave it out", null));
       return card;
     };
+    /** @param {string} title @param {(Node | null)[]} more */
+    const section = (title, ...more) => inner.append(h("h3", { class: "section-title" }, title), ...more.filter(Boolean));
 
     const inner = h("div", { class: "pane-inner shots-review" }, h("h2", { class: "large-title" }, "Found in your screenshots"),
       h("p", { class: "foot", style: "margin:6px 0 12px" }, `${countOf(shots.names, "name")} from ${blank ? `${read} of ${shots.per.length} screenshots` : countOf(shots.per.length, "screenshot")}.`),
@@ -1502,55 +1576,66 @@ export function mount(container, options = {}) {
         h("span", {}, `${blank === 1 ? "One screenshot" : blank + " screenshots"} gave no names. ${blank === 1 ? "It" : "They"} may be blurred or cut off. Take ${blank === 1 ? "it" : "them"} again and add ${blank === 1 ? "it" : "them"}.`,
           h("button", { class: "btn btn-plain", onclick: () => chooseShots(shots) }, "Add screenshots"))) : null);
 
-    if (placed.ready.length) {
+    /** The names Apple was asked for, by how it answered. @param {string[]} names @param {string} kind */
+    const answered = (names, kind) => names.filter((name) => (shots.stored.get(name)?.kind ?? "waiting") === kind);
+
+    // What needs a look comes first: a real list is long, and these would sit far below it.
+    const unsure = unsureShots(shots);
+    if (unsure.length) section(`Check ${unsure.length === 1 ? "this one" : "these"} · ${unsure.length}`, ...unsure.map(which));
+
+    // Apple's own apps run better or worse on the Duo like any other. They are added the same way, in a section of their own.
+    const ready = readyShots(shots);
+    /** @param {typeof ready} rows */
+    const ticks = (rows) => {
       const card = h("div", { class: "card" });
-      for (const item of placed.ready) card.append(tick(item.app));
-      inner.append(h("h3", { class: "section-title" }, `Found · ${placed.ready.length}`), card);
+      for (const { app, listed } of rows) card.append(tick(app, listed ? null : [app.developer, "No directory has it yet"].filter(Boolean).join(" · ")));
+      return card;
+    };
+    const others = ready.filter(({ app }) => !byApple(app)), apple = ready.filter(({ app }) => byApple(app));
+    if (others.length) section(`Found · ${others.length}`, ticks(others));
+    const noPage = answered(placed.builtIn, "none");
+    if (apple.length || noPage.length) {
+      section(`Apple's own${apple.length ? " · " + apple.length : ""}`, apple.length ? ticks(apple) : null,
+        noPage.length ? h("p", { class: "foot", style: `margin:${apple.length ? 8 : 0}px 4px 0` }, `${listOf(noPage)} ${noPage.length === 1 ? "has" : "have"} no page in the App Store, so no directory can list ${noPage.length === 1 ? "it" : "them"}. Left out.`) : null);
     }
-    if (placed.choose.length) {
-      inner.append(h("h3", { class: "section-title" }, `Which one? · ${placed.choose.length}`),
-        ...placed.choose.map((/** @type {any} */ item) => which(item.name, item.cut, item.apps)));
+
+    const missing = answered(placed.unplaced, "none");
+    if (missing.length) {
+      const card = h("div", { class: "card" });
+      for (const name of missing) card.append(h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, name))));
+      section(`Not found · ${missing.length}`, card,
+        h("p", { class: "cap", style: "margin:8px 4px 0" }, `No directory has ${missing.length === 1 ? "it" : "them"}, and neither does the App Store under that name. If ${missing.length === 1 ? "it's an app" : "one is an app"}, add it by its App Store link.`));
     }
-    if (placed.unplaced.length) {
-      const count = placed.unplaced.length;
-      inner.append(h("h3", { class: "section-title" }, `Not in the directories · ${count}`));
-      if (shots.store === "asked") {
-        const card = h("div", { class: "card" });
-        /** @type {Node[]} */ const asks = [];
-        for (const name of placed.unplaced) {
-          const answer = shots.stored.get(name) ?? { kind: "none" };
-          if (answer.kind === "ready") card.append(tick(answer.app, `From the App Store · ${answer.app.developer ?? "App Store ID " + answer.app.id}`));
-          else if (answer.kind === "choose") asks.push(which(name, false, answer.apps));
-          else card.append(h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, name),
-            h("p", { class: "row-sub" }, "Not found in the App Store. If it's an app, you can add it by its App Store link."))));
-        }
-        inner.append(...(card.childElementCount ? [card] : []), ...asks);
-      } else {
-        const card = h("div", { class: "card" });
-        for (const name of placed.unplaced) card.append(h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, name))));
-        const canAsk = Boolean(st.onStoreNames) || sample;
-        inner.append(h("div", {}, card,
-          canAsk ? h("button", { class: "btn btn-soft btn-wide", style: "margin-top:12px", disabled: shots.store === "asking", onclick: () => askStoreFor(shots) },
-            shots.store === "asking" ? h("span", { class: "spin", "aria-hidden": "true" }) : icon("search"),
-            shots.store === "asking" ? "Asking the App Store" : `Look for ${count === 1 ? "it" : "these " + count} in the App Store`) : null,
-          h("p", { class: "cap", style: "margin:8px 4px 0" }, shots.store === "failed" ? "Couldn't ask the App Store just now. Try again in a moment."
-            : canAsk ? `No directory has ${count === 1 ? "this name" : "these names"}. Looking sends ${count === 1 ? "it" : "them"} to Apple, and nothing else.`
-              : "No directory has these names. Add one by its App Store link, with “Add one by name”.")));
-      }
+
+    // Apple could not be asked: the names wait, and say so.
+    const waiting = answered(lookedUp(shots), "waiting");
+    if (waiting.length) {
+      const card = h("div", { class: "card" });
+      for (const name of waiting) card.append(h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, name))));
+      const retry = async () => {
+        shots.store = "asking";
+        renderDetail();
+        await askStore(shots, waiting);
+        if (st.shots === shots) renderDetail();
+      };
+      section(`Not looked up yet · ${waiting.length}`, card,
+        shots.store === "absent" ? h("p", { class: "cap", style: "margin:8px 4px 0" }, "No directory has these names. Add one by its App Store link, with “Add one by name”.")
+          : h("div", { class: "note note-soon", role: "status", style: "margin-top:12px" }, shots.store === "asking" ? h("span", { class: "spin", "aria-hidden": "true" }) : icon("alert"),
+            h("span", {}, shots.store === "asking" ? "Asking the App Store." : "Couldn't reach the App Store. No directory has these names, so they wait.",
+              shots.store === "asking" ? null : h("button", { class: "btn btn-plain", onclick: retry }, "Try again"))));
     }
-    const left = [placed.builtIn.length ? `${placed.builtIn.join(", ")}: ${placed.builtIn.length === 1 ? "it comes" : "they come"} with the system.` : null,
-      placed.had.length ? `${countOf(placed.had.length)} you already have.` : null].filter(Boolean);
-    if (left.length) inner.append(h("h3", { class: "section-title" }, "Left out"), h("p", { class: "foot", style: "margin:0 4px" }, left.join(" ")));
+
+    if (placed.had.length) section("Left out", h("p", { class: "foot", style: "margin:0 4px" }, `${countOf(placed.had.length)} you already have.`));
 
     const chosen = chosenShots(shots);
     inner.append(h("div", { class: "shots-bar" },
-      h("button", { class: "btn btn-primary btn-wide", disabled: !chosen.length, onclick: () => {
-        st.shots = { stage: "done", added: chosen.map((app) => app.id) };
-        st.selected = { type: "shots", id: "done" };
-        addToLibrary(chosen);
-      } }, chosen.length ? `Add ${countOf(chosen.length)}` : "Nothing to add yet")));
+      h("button", { class: "btn btn-primary btn-wide", disabled: !chosen.length, onclick: () => addChosen(shots) },
+        chosen.length ? `Add ${countOf(chosen.length)}` : "Nothing to add yet")));
     return inner;
   }
+
+  /** "A, B and C". @param {string[]} items */
+  const listOf = (items) => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 
   function communitiesList() {
     const inner = h("div", { class: "pane-inner" }, h("h1", { class: "large-title" }, "Communities"),
@@ -1948,14 +2033,12 @@ export function mount(container, options = {}) {
   // A scene can open adding from screenshots at one of its stages, with the made-up pictures already read.
   if (typeof options.shotsAt === "string" && st.surface === "app" && inLibrary()) {
     const at = options.shotsAt;
-    if (at === "reading" || at === "blank" || at === "steps") shotsGo({ stage: at });
+    if (at === "blank" || at === "steps") shotsGo({ stage: at });
+    else if (at === "reading") shotsGo({ stage: "reading", step: "reading" });
+    else if (at === "asking") { const placed = placeNames(library, readNames(EXAMPLE_PICTURES).names, st.saved); shotsGo({ stage: "reading", step: "asking", count: placed.unplaced.length + placed.builtIn.length }); }
     else if (at === "pick") { shotsGo({ stage: "steps" }); openShotsPicker(null); }
-    else {
-      foundShots(EXAMPLE_PICTURES);
-      if (at === "asked") askStoreFor(st.shots);
-      // Done: everything found is added, as a person who left every tick would.
-      if (at === "done") { const chosen = chosenShots(st.shots); st.shots = { stage: "done", added: chosen.map((app) => app.id) }; st.selected = { type: "shots", id: "done" }; addToLibrary(chosen); }
-    }
+    // Done: everything found is added, as a person who changed nothing would.
+    else foundShots(EXAMPLE_PICTURES, null, true).then(() => { if (at === "done" && st.shots?.stage === "review") addChosen(st.shots); });
   }
 
   // Swipe back. In the single-column layout a drag to the right on the answer pulls it aside; let go past a

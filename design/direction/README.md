@@ -22,10 +22,10 @@ A screen can be opened directly by adding a scene to the address, as in `#solo?t
 | Key | Values |
 | --- | --- |
 | `tab` | `lookup`, `shortlist` or `library` for the second place, `communities`, `settings` |
-| `library` | `0` shows the Shortlist the app ships in place of the Library proposed for it |
+| `library` | `0` shows the Shortlist the app ships in place of the Library chosen for it |
 | `part` | `seen` shows the Library's "What I've seen" |
 | `have` | `none` empties the library |
-| `shots` | `steps`, `pick`, `reading`, `review`, `asked`, `blank` or `done` opens adding from screenshots at that stage, with made-up pictures already read |
+| `shots` | `steps`, `pick`, `reading`, `asking`, `review`, `offline`, `blank` or `done` opens adding from screenshots at that stage, with made-up pictures already read. `offline` is what was found when the App Store cannot be reached |
 | `detail` | `1` opens the answer for the app |
 | `app` | an App Store ID from the specimens |
 | `report` | `tried`, `wrong`, `missing` opens the report sheet, or on the Share Sheet surface the lookup's report routes |
@@ -136,7 +136,7 @@ The report sheet routes by what the person wants to say. It follows a finger dra
 - **On a device with no such column,** an ordinary iPhone or an iPad, bars are horizontal: toolbar at the top, tabs floating at the bottom. With two panes each bar stays on its own side of the middle.
 - **Unfolding adds, it never rearranges.** The answer keeps its place and size; the list arrives beside it. Selection, scroll position, open evidence and an open sheet all survive the fold. Sheets stay on the trailing half.
 - **Going back.** With one column, Back is the first button of the toolbar: under the clock in the system's column, or at the leading end of a horizontal toolbar. A swipe to the right on the answer goes back too, and the answer follows the finger while it does. Tapping the tab you are already in also steps back to its list, with the list where it was left; tapping it again goes to the top.
-- **Four places:** Look Up, Shortlist, Communities, Settings. The Library is proposed in the Shortlist's place, not as a fifth.
+- **Four places:** Look Up, Shortlist, Communities, Settings. The Library is chosen for the Shortlist's place, not as a fifth; the app has the Shortlist until the Library is built.
 
 Apple's guidance used: the Human Interface Guidelines and [Preparing your app for iPhone Duo](https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo).
 
@@ -178,7 +178,7 @@ A person can keep what they see an app do on their own Duo. It is theirs, and th
 
 ### Your library, and adding apps from screenshots
 
-**Proposed, and not in the app.** The app keeps the Shortlist it has; a browser and this board show the Library in its place. `library=0` on a scene shows the Shortlist as built, and the board has a control for it.
+**Chosen by the owner on 16 December 2026, and not in the app yet.** The choices are in [Decisions](../../docs/DECISIONS.md#your-library-takes-the-shortlists-place-and-is-filled-from-screenshots). The app keeps the Shortlist it has until the native parts exist; a browser and this board show the Library in its place. `library=0` on a scene shows the Shortlist as built, and the board has a control for it.
 
 A library is the apps a person has, each with what the sources say about it on the Duo. It takes the Shortlist's place, because both are the same list: apps I care about, with their answer.
 
@@ -190,16 +190,30 @@ A library is the apps a person has, each with what the sources say about it on t
 
 **From screenshots** is one screen in stages.
 
-1. **The steps.** Leading a person to their list of apps is steps, because the system gives an app no documented way to open that list. The button opens Foldfinch's own page in Settings, which is the one page an app may open; from there the list is one step back. Then: screenshot the whole list, come back, choose the pictures. The All Apps page on the Home Screen works too, and the screen says what it costs: names are cut short there, so more of them need an answer from the person.
+1. **The steps.** Leading a person to their list of apps is steps, because the system gives an app no documented way to open that list. The button opens Foldfinch's own page in Settings, which is the one page an app may open; from there the list is one step back. Then: screenshot the whole list, come back, choose the pictures. The list in the App Library works too, and the screen says what is different about it: it also has apps that are not downloaded right now. Before the pictures are chosen the screen says what goes to Apple: only the names no directory has.
 2. **Choosing** is the system's photo picker, so Foldfinch sees only the pictures chosen.
-3. **Reading** happens on the device. Nothing about the pictures is sent anywhere, and they are not kept.
-4. **What was found** is shown before anything is added. Each picture is a small drawing with the number of names it gave; one that gave none is drawn blurred and a note says to take it again. Then:
-   - **Found**: exactly one listed app is called that, in full or for short. Ticked, and a tap unticks it.
-   - **Which one?**: the name fits several apps, or one app that is not called exactly that, or the picture cut it short. Up to five are offered with name and maker, as Siri offers them, and nothing is chosen until the person chooses.
-   - **Not in the directories**: listed by name. One button looks for all of them in the App Store and says that this sends those names to Apple, and nothing else. Nothing is asked of Apple before that tap. Apple's answers are placed by the same rule; a name it does not have is said plainly, with the way to add the app by its link.
-   - **Left out**: apps that come with the system, and apps already in the library.
-   - One action stays in reach at the bottom: **Add 12 apps**, with the number as it stands.
-5. **Done** says how many were added and how many of those no directory has, and that the screenshots can be deleted from Photos.
+3. **Reading** happens on the device. The pictures go nowhere, and they are not kept.
+4. **Looking up** follows by itself. A name no directory has is looked up in Apple's App Store search, with no tap in between: choosing the pictures was the asking. Only those names are sent. Apple's answers are placed by the same rule as the directories'.
+5. **What was found** is shown before anything is added. Each picture is a small drawing with the number of names it gave; one that gave none is drawn blurred and a note says to take it again. Then, in this order:
+   - **Check these**: the name fits several apps, or one app that is not called exactly that, or the picture cut it short. Up to five are offered with name and maker, as Siri offers them. The first is chosen for the person and marked with a question mark as a guess; a tap keeps it or chooses another. Where no app's name begins with what was read, nothing is chosen and it starts as left out. This section comes first because a real list is long, and what needs a look would sit far below it.
+   - **Found**: exactly one app is called that, in full or for short. Ticked, and a tap unticks it. One that only the App Store has says that no directory has it yet.
+   - **Apple's own**: apps made by Apple, found the same way and ticked the same way, in a section of their own. One that has no page in the App Store has no App Store ID, so no directory can list it; those are named in a line and left out.
+   - **Not found**: a name neither the directories nor the App Store has, with the way to add the app by its link.
+   - **Not looked up yet**: only when the App Store could not be reached. What the directories know is still found; these names wait, say so, and offer to try again.
+   - **Left out**: apps already in the library.
+   - One action stays in reach at the bottom: **Add 13 apps**, with the number as it stands.
+6. **Done** says how many were added and how many of those no directory has, and that the screenshots can be deleted from Photos.
+
+In the Library itself, Apple's own apps are listed after the others, under their own heading.
+
+**What a Duo's own screens showed** (the owner's screenshots, 16 December 2026; none of them is part of this repository):
+
+- The list in Settings shows each app's name whole, as the Home Screen has it, which is often shorter than the store's name. So most names are placed without a question.
+- Apple's own apps are in the list among the others.
+- Unfolded, Settings shows its own sections beside the list. The reading must take the lines of the list only.
+- The search field at the bottom lies over the last row and smears its name. That name is dropped, and the overlap with the next screenshot has it whole.
+- The list has a letter for each section, a column of letters at its edge, a title and a clock. None of them is a name.
+- The list in the App Library shows longer names, and apps that are not downloaded, with a cloud beside them.
 
 **A name only finds the app.** Every app that is added is kept by its App Store ID. A line that is a run of digits or a link is never taken for one. The rule that places a name is the one Siri's actions use, `findApps` in [`packages/plain-answer`](../../packages/plain-answer/README.md); the rules from lines to apps are in [`shots.js`](shots.js), with tests.
 
@@ -221,9 +235,9 @@ A library is the apps a person has, each with what the sources say about it on t
 | In the app: the directories' whole files, fetched by the app | In a browser, and in the photographs: the specimens |
 | The rule that places a name read from a picture, which is the one Siri's actions use | The screenshots: four made-up lists of names, one of them unreadable. No picture is part of this page, and nothing here reads one |
 | | The photo picker, and the time reading takes |
-| | The App Store search behind "Look for these in the App Store": five made-up apps with made-up IDs |
-| | The words on the system's screens that are not apps, and the list of apps that come with the system: short English lists, to be replaced from a Duo's own screens |
-| | The steps to the list of apps in Settings: written from Apple's general pattern, not checked on a Duo |
+| | The App Store search that names no directory has are looked up in: six made-up apps with made-up IDs, one of them standing in for an app of Apple's |
+| The words on the two lists that are not apps, in English, as a Duo's own screens show them | The same words in the other languages the system speaks, and the list of apps that come with the system: a short English list |
+| | The steps to the list of apps in Settings: written from Apple's general pattern and from the owner's screenshots of the list itself. The way there from Foldfinch's own page has not been walked on a Duo |
 
 The disagreement cases come from five extra records cut unaltered from the live feeds, in `fixtures/providers/*.overlap.specimen.json`.
 
@@ -235,13 +249,13 @@ With the whole directories, checked in a desktop browser against a stand-in for 
 
 App icons, checked in a desktop browser with stand-in icons, a stand-in badge and a stand-in for the app: a screen of rows answered in one go and one app at a time, apps without an icon, scrolling on while answers are still coming, choosing a filter while answers are still coming and seeing only the rows then shown asked about from the top down, the answer with the badge at both device sizes, light and dark, and the badge arriving late, with no icon shown before it. Not checked: a real icon, Apple's real badge, or any request to Apple.
 
-The Library and adding from screenshots, checked in a desktop browser at 466 × 678 and 951 × 669 with the Duo's safe areas: the library with apps and empty, light and dark; the steps; the stand-in picker; the review with one unreadable picture, read through to its end; choosing among several, asking the stand-in App Store, unticking and adding, through to "11 apps added"; nothing readable; larger text in the dark with horizontal bars; and `library=0`, where the Shortlist shows as it did. The app's bundled page was built and `npm test` passes. Not checked for these screens: a real picture, a real reading, the real photo picker, Apple's real search, what the two lists look like on a Duo, any language but English, VoiceOver, and the keyboard.
+The Library and adding from screenshots, checked in a desktop browser at 466 × 678 and 951 × 669 with the Duo's safe areas: the library with apps and empty, light and dark; the steps; the stand-in picker; reading, then looking up names by itself; the review with one unreadable picture, read through to its end, with the first app chosen and marked as a guess, one name with nothing chosen, and Apple's own in their section; keeping a guess with a tap, and adding, through to "13 apps added" and the library with Apple's own under its heading; the App Store not answering, with the names waiting; nothing readable; larger text in the dark with horizontal bars; and `library=0`, where the Shortlist shows as it did. The app's bundled page was built and `npm test` passes. Not checked for these screens: a real picture, a real reading, the real photo picker, Apple's real search, any language but English, VoiceOver, and the keyboard. The owner's four screenshots of the two lists were looked at, not read by any code.
 
 Not checked: anything on a physical Duo, including the real fold, the real safe areas and the real glass. The app fetching the real files on a device. VoiceOver and keyboard traversal. Performance on the device. Whether the assumed 3x scale is right. Native SwiftUI: no product interface is written; the iOS app is a shell around this page.
 
 ## Open choices
 
-Choices 2 and 8 were settled on 15 December 2026 in the [design direction sheet](../sheet/README.md): the picture leads the answer, and the look has more character than this prototype shows. The others stand as written.
+Choices 2 and 8 were settled on 15 December 2026 in the [design direction sheet](../sheet/README.md): the picture leads the answer, and the look has more character than this prototype shows. The Library's four were settled on 16 December 2026 and are in [Decisions](../../docs/DECISIONS.md#your-library-takes-the-shortlists-place-and-is-filled-from-screenshots). The others stand as written.
 
 For the owner's taste:
 
@@ -254,10 +268,8 @@ For the owner's taste:
 7. **App icons.** Decided: from Apple's lookup, as decoration. For taste: the icon in the row, and in the answer with Apple's badge under the name.
 8. **Temperature.** Calm neutral surfaces, one colour per kind of answer, glass on controls only. More character than this?
 
-9. **The Library in the Shortlist's place**, and called Library. The other way keeps the Shortlist and adds a fifth place.
-10. **Apple is asked only on a tap**, for all the names no directory has at once. The other way asks as the pictures are read, as Siri does for one name.
-11. **A name that is not certain starts as left out.** The other way chooses the first app for the person.
-12. **Apps that come with the system are left out** of what is found, in one line. The other way lists them as apps nobody can report on.
+9. **What counts as a fit good enough to choose for the person.** Chosen: the first app, marked as a guess. Built: only when that app's name begins with what was read. A name that only turns up inside an app's name starts as left out.
+10. **Apple's own apps in the Library itself.** Chosen: added, in their own section where they are found. Built as well: their own heading in the Library, after the other apps.
 
 For the project lead and the core:
 
@@ -267,4 +279,4 @@ For the project lead and the core:
 - What happens when one directory lists the same App Store ID twice. Today the first record stands; neither real feed does this.
 - Whether a status of "listed with no evidence" and a "mention" stay two words or become one.
 - Which icon family the answer drawings are admitted to.
-- For the Library: where the app keeps the name and maker of an app no directory lists, how the bulk App Store search is paced, and what the Siri actions, the privacy page and the tester notes say once "Shortlist" is "Library".
+- For the Library: where the app keeps the name and maker of an app no directory lists, how the App Store search for many names is paced, how the reading takes only the list when Settings shows its sections beside it, and what the Siri actions, the privacy page and the tester notes say once "Shortlist" is "Library".
