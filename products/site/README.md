@@ -55,7 +55,7 @@ It names the field that is wrong and never prints a value. Nothing it writes is 
 The privacy page says things about the hosting that were written before any hosting existed. Three are to be checked against what is really set up, and the page changed if they differ:
 
 1. **Who serves it.** The page names Cloudflare, Inc., as a processor, with possible processing in the United States.
-2. **How long a record of requests is kept.** This is the one value in `legal/facts.json`, and it is `null` until someone who knows writes it there, as a sentence a visitor reads. The preview shows "Not settled yet" in its place.
+2. **How long a record of requests is kept.** This is the one value in `legal/facts.json`, written as a sentence a visitor reads. It was set on 16 December 2026 from the zone's own settings at Cloudflare: no access log of our own, and sampled request and security-event data kept for up to 31 days. Set it to `null` when the hosting changes, until someone who knows writes the new sentence; the published build then refuses and the preview shows "Not settled yet".
 3. **Whether a security check may set a cookie.** The page says the host's security layer may set a short-lived one if a challenge is ever shown.
 
 The page's "Last updated" date is in `legal/privacy.html` and changes with its words.

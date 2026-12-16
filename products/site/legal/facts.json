@@ -1,3 +1,3 @@
 {
-  "hostingRetention": null
+  "hostingRetention": "I do not keep a separate access log for this site, and Cloudflare retains sampled request and security-event data for up to 31 days."
 }
