@@ -19,6 +19,9 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
   - **Names no directory has are looked up in Apple's App Store search by themselves.** Wolf: "if you use the function to upload your library screenshots you already acknowledged that this will be sent to Apple. It should be very much automatic, not a separate tap." Rejected: asking only on a tap. The screen says what goes to Apple before the pictures are chosen, and only those names are sent.
   - **A name that is not certain has the first app chosen for it, marked as a guess.** Wolf: "First pick, with a question mark or other uncertain indicator. If no satisfying match can be found, then yes, left out and you pick." Rejected: every such name starting as left out.
   - **Apple's own apps are added too.** Wolf: "Apple apps also Duo support that is better or worse. So I feel like we should add them too. Maybe in its own section though." Rejected: leaving them out. One with no page in the App Store has no App Store ID and cannot be kept.
+- **Two readings of those answers, which Wolf kept as built** ("Yes, as built"):
+  - The first app is chosen only when its name begins with what was read. A name that only turns up inside an app's name starts as left out. Why: a wrong guess is quiet, and a person adding a hundred apps will not check each one.
+  - Apple's own apps also have their own heading in the Library itself, after the other apps. Rejected: mixing them into the A to Z list once added.
 - **Where it stands:** designed in [`design/direction/`](../design/direction/README.md#your-library-and-adding-apps-from-screenshots), with stand-ins for the reading, the photo picker and the App Store search. The app still has the Shortlist. The native parts are separate work, and this is not part of the first outside test unless Wolf says so.
 
 ### The app shows its name once, in About

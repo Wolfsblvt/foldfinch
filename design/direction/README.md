@@ -255,7 +255,7 @@ Not checked: anything on a physical Duo, including the real fold, the real safe 
 
 ## Open choices
 
-Choices 2 and 8 were settled on 15 December 2026 in the [design direction sheet](../sheet/README.md): the picture leads the answer, and the look has more character than this prototype shows. The Library's four were settled on 16 December 2026 and are in [Decisions](../../docs/DECISIONS.md#your-library-takes-the-shortlists-place-and-is-filled-from-screenshots). The others stand as written.
+Choices 2 and 8 were settled on 15 December 2026 in the [design direction sheet](../sheet/README.md): the picture leads the answer, and the look has more character than this prototype shows. The Library's four, and two readings of them, were settled on 16 December 2026 and are in [Decisions](../../docs/DECISIONS.md#your-library-takes-the-shortlists-place-and-is-filled-from-screenshots). The others stand as written.
 
 For the owner's taste:
 
@@ -267,9 +267,6 @@ For the owner's taste:
 6. **Four places**, with Communities as its own destination.
 7. **App icons.** Decided: from Apple's lookup, as decoration. For taste: the icon in the row, and in the answer with Apple's badge under the name.
 8. **Temperature.** Calm neutral surfaces, one colour per kind of answer, glass on controls only. More character than this?
-
-9. **What counts as a fit good enough to choose for the person.** Chosen: the first app, marked as a guess. Built: only when that app's name begins with what was read. A name that only turns up inside an app's name starts as left out.
-10. **Apple's own apps in the Library itself.** Chosen: added, in their own section where they are found. Built as well: their own heading in the Library, after the other apps.
 
 For the project lead and the core:
 
