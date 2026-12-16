@@ -1,7 +1,7 @@
 <h1 id="foldfinch">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="brand/bundle/foldfinch/assets/wordmark/on-dark.svg">
-    <img src="brand/bundle/foldfinch/assets/wordmark/on-light.svg" alt="Foldfinch" height="48">
+    <source media="(prefers-color-scheme: dark)" srcset="brand/bundle/foldfinch/assets/lockup-default/on-dark.svg">
+    <img src="brand/bundle/foldfinch/assets/lockup-default/on-light.svg" alt="Foldfinch" height="56">
   </picture>
 </h1>
 
