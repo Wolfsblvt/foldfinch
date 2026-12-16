@@ -51,7 +51,15 @@ This writes one self-contained HTML file to `artifacts/design-sheet/index.html`:
 npm run brand:export
 ```
 
-This writes the finch and the three app icons, as SVG and PNG, into `brand/bundle/foldfinch/`, and the icons into the iOS app's asset catalog. Both are committed, so run it only after changing the master in `brand/source/foldfinch/finch.mjs`, and commit what it writes. It draws every picture itself and takes about half a minute. Which file is which is in the [identity's own README](../brand/README.md).
+This writes the finch, the three app icons and the website's two icons, as SVG and PNG, into `brand/bundle/foldfinch/`, the app icons into the iOS app's asset catalog, and the website's pictures into `products/site/public/`. All three are committed, so run it only after changing the master in `brand/source/foldfinch/finch.mjs`, and commit what it writes. It draws every picture itself and takes about half a minute. Which file is which is in the [identity's own README](../brand/README.md).
+
+## Look at the page at foldfinch.app
+
+```sh
+npm run site:preview
+```
+
+This writes the site to `artifacts/site-preview/`, with a made-up operator on the two legal pages. Serve that folder with any static file server to look at it. `npm run site:build` writes the site that is published, to `artifacts/site/`; it needs the operator's record in an environment variable and refuses without it, so it is not something to run here. What it refuses and why is in the [page's own README](../products/site/README.md).
 
 ## Make the showcase pictures
 

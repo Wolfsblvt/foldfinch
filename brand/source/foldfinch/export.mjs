@@ -5,8 +5,9 @@
  *   node brand/source/foldfinch/export.mjs
  *
  * It writes `brand/bundle/foldfinch/`, which is the only place anything reads the identity from,
- * and the three app icons into the iOS app's asset catalog. Both are committed. Neither is edited
- * by hand: change the master, then run this again.
+ * the three app icons into the iOS app's asset catalog, and the finch, the browser's icons and the
+ * picture a shared link shows into the website. All are committed. None is edited by hand: change
+ * the master, then run this again.
  */
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -17,6 +18,7 @@ import { draw, gradient, gradientLine, pathPoints, png, rgb } from "./raster.mjs
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const BUNDLE = "brand/bundle/foldfinch";
 const CATALOG = "products/ios/Foldfinch/Assets.xcassets";
+const SITE = "products/site/public";
 
 /** The line every tile's ground runs along, in degrees round from straight up. */
 const TILE_TURN = 160;
@@ -24,6 +26,12 @@ const TILE_TURN = 160;
 const MARK_SCALE = 10;
 /** The size the App Store and a tester's build ask an app icon for. */
 const ICON = 1024;
+/** The side of the browser's icon as a picture, and of the icon a home screen shows for the website. */
+const FAVICON = 192, TOUCH = 180;
+/** A browser rounds nothing and a tab is small, so its icon rounds its own corners and the finch takes more of it. */
+const FAVICON_SHARE = 0.84, FAVICON_ROUND = 0.22;
+/** The picture a shared link shows, and how much of its height the finch takes. */
+const CARD = Object.freeze({ width: 1200, height: 630, share: 0.74 });
 
 /** @typedef {import("./finch.mjs").Pose} Pose */
 
@@ -54,22 +62,57 @@ function markSvg(pose, name) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${BOX.x} ${BOX.y} ${BOX.width} ${BOX.height}" width="${BOX.width}" height="${BOX.height}" role="img" aria-label="${name}">${planes(pose, "gold")}</svg>\n`;
 }
 
-/** Where the finch sits on a square icon of `size`: its scale and the corner of its box. @param {number} size */
-function seat(size) {
-  const scale = (size * TILE_SHARE) / BOX.width;
+/** Where the finch sits on a square icon of `size`: its scale and the corner of its box. @param {number} size @param {number} [share] */
+function seat(size, share = TILE_SHARE) {
+  const scale = (size * share) / BOX.width;
   return { scale, left: (size - BOX.width * scale) / 2, top: (size - BOX.height * scale) / 2 };
 }
 
-/** An app icon: a full square, which the system rounds itself. @param {keyof typeof TILES} kind */
-function iconSvg(kind) {
+/**
+ * An icon: the finch on a tile's ground. An app icon is a full square, which the system rounds
+ * itself; `round` rounds the corners here, by that share of the side, for a place that does not.
+ * @param {keyof typeof TILES} kind @param {string} [name] What the ground is called inside the file.
+ * @param {number} [share] @param {number} [round]
+ */
+function iconSvg(kind, name = kind, share = TILE_SHARE, round = 0) {
   const tile = TILES[kind];
   const line = gradientLine(TILE_TURN);
-  const { scale, left, top } = seat(ICON);
+  const { scale, left, top } = seat(ICON, share);
   const stops = tile.stops.map(([at, hex]) => `<stop offset="${at}" stop-color="${hex}"/>`).join("");
   const move = `translate(${Number((left - BOX.x * scale).toFixed(3))} ${Number((top - BOX.y * scale).toFixed(3))}) scale(${Number(scale.toFixed(5))})`;
+  const corners = round ? ` rx="${Number((ICON * round).toFixed(2))}"` : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ICON} ${ICON}" width="${ICON}" height="${ICON}" role="img" aria-label="Foldfinch">`
-    + `<defs><linearGradient id="foldfinch-${kind}-ground" x1="${line.x1}" y1="${line.y1}" x2="${line.x2}" y2="${line.y2}">${stops}</linearGradient></defs>`
-    + `<rect width="${ICON}" height="${ICON}" fill="url(#foldfinch-${kind}-ground)"/><g transform="${move}">${planes(PERCHED, tile.tone)}</g></svg>\n`;
+    + `<defs><linearGradient id="foldfinch-${name}-ground" x1="${line.x1}" y1="${line.y1}" x2="${line.x2}" y2="${line.y2}">${stops}</linearGradient></defs>`
+    + `<rect width="${ICON}" height="${ICON}"${corners} fill="url(#foldfinch-${name}-ground)"/><g transform="${move}">${planes(PERCHED, tile.tone)}</g></svg>\n`;
+}
+
+/**
+ * A ground only inside a square with round corners, and clear outside it.
+ * @param {number} size @param {number} radius @param {import("./raster.mjs").Ground} ground
+ * @returns {import("./raster.mjs").Ground}
+ */
+function rounded(size, radius, ground) {
+  /** @type {import("./raster.mjs").Rgba} */ const clear = [0, 0, 0, 0];
+  return (x, y) => {
+    const dx = Math.max(radius - x, x - (size - radius), 0), dy = Math.max(radius - y, y - (size - radius), 0);
+    return dx * dx + dy * dy > radius * radius ? clear : ground(x, y);
+  };
+}
+
+/** The Night icon at `size`, for the website. With `round` its corners are clear; without, it has no alpha at all. @param {number} size @param {number} share @param {number} [round] */
+function sitePng(size, share, round = 0) {
+  const tile = TILES.night;
+  const { scale, left, top } = seat(size, share);
+  const ground = gradient(size, size, TILE_TURN, tile.stops);
+  return png(size, size, draw(size, size, shapes(PERCHED, tile.tone, scale, left, top), round ? rounded(size, size * round, ground) : ground), !round);
+}
+
+/** The picture a shared link shows: the finch on the Night ground, with no words, so no typeface is needed. */
+function cardPng() {
+  const { width, height, share } = CARD;
+  const scale = (height * share) / BOX.height;
+  const finch = shapes(PERCHED, TILES.night.tone, scale, (width - BOX.width * scale) / 2, (height - BOX.height * scale) / 2);
+  return png(width, height, draw(width, height, finch, gradient(width, height, TILE_TURN, TILES.night.stops)), true);
 }
 
 /** @param {keyof typeof TILES} kind */
@@ -114,12 +157,24 @@ export function drawings() {
   /** @type {Map<string, string>} */ const out = new Map();
   for (const [role, pose, name] of MARKS) out.set(`${BUNDLE}/assets/${role}/universal.svg`, markSvg(pose, name));
   for (const kind of KINDS) out.set(`${BUNDLE}/assets/${ROLES[kind]}/universal.svg`, iconSvg(kind));
+  out.set(`${BUNDLE}/assets/icon-favicon/universal.svg`, iconSvg("night", "favicon", FAVICON_SHARE, FAVICON_ROUND));
+  out.set(`${BUNDLE}/assets/icon-touch/universal.svg`, iconSvg("night", "touch"));
   return out;
 }
 
 /** Where each app icon is written twice: in the bundle, and in the app's asset catalog. */
 export const ICON_COPIES = KINDS.map((kind) => /** @type {const} */ ([
   `${BUNDLE}/assets/${ROLES[kind]}/universal-${ICON}x${ICON}.png`, `${CATALOG}/${ICON_SETS[kind]}.appiconset/icon-1024.png`]));
+
+/** What the website serves that is the bundle's, byte for byte: the bundle's file, then the website's. */
+export const SITE_COPIES = Object.freeze(/** @type {const} */ ([
+  [`${BUNDLE}/assets/mark-primary/universal.svg`, `${SITE}/finch.svg`],
+  [`${BUNDLE}/assets/icon-favicon/universal.svg`, `${SITE}/favicon.svg`],
+  [`${BUNDLE}/assets/icon-favicon/universal-${FAVICON}x${FAVICON}.png`, `${SITE}/favicon-${FAVICON}.png`],
+  [`${BUNDLE}/assets/icon-touch/universal-${TOUCH}x${TOUCH}.png`, `${SITE}/apple-touch-icon.png`],
+]));
+/** The picture a shared link shows. It is the website's own and has no place in the bundle. */
+export const SITE_CARD = Object.freeze({ path: `${SITE}/social.png`, width: CARD.width, height: CARD.height });
 
 /** Every file this writes, by its path from the repository root. Slow: it draws every picture. @returns {Map<string, string | Buffer>} */
 export function files() {
@@ -134,6 +189,10 @@ export function files() {
     for (const path of ICON_COPIES[at]) out.set(path, picture);
     out.set(`${CATALOG}/${ICON_SETS[kind]}.appiconset/Contents.json`, ICON_SET);
   });
+  out.set(`${BUNDLE}/assets/icon-favicon/universal-${FAVICON}x${FAVICON}.png`, sitePng(FAVICON, FAVICON_SHARE, FAVICON_ROUND));
+  out.set(`${BUNDLE}/assets/icon-touch/universal-${TOUCH}x${TOUCH}.png`, sitePng(TOUCH, TILE_SHARE));
+  for (const [bundled, served] of SITE_COPIES) out.set(served, /** @type {string | Buffer} */ (out.get(bundled)));
+  out.set(SITE_CARD.path, cardPng());
   return out;
 }
 

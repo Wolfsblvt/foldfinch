@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy and data · Foldfinch</title>
+<meta name="robots" content="noindex, nosnippet">
+<meta name="theme-color" content="#F6F0E0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0C1B20" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header class="top">
+  <a class="lockup" href="/"><img src="/finch.svg" width="124" height="112" alt="">Foldfinch</a>
+</header>
+<main class="page">
+  <h1>Privacy and data</h1>
+  <p class="meta">Last updated: 16 December 2026</p>
+  <p>This page says what happens to personal data when you visit foldfinch.app, and how to reach me about it. It is about this website only. What the Foldfinch app sends and keeps is written down <a href="https://github.com/Wolfsblvt/foldfinch/blob/main/docs/PRIVACY-AND-DATA.md">in the project</a>.</p>
+
+  <h2>Controller</h2>
+  <address>
+    {{operator.legalName}}<br>
+    {{operator.postalAddress.streetAddress}}<br>
+    {{operator.postalAddress.postalCode}} {{operator.postalAddress.locality}}<br>
+    {{operator.postalAddress.countryName}}
+  </address>
+  <p>Privacy contact: <a href="mailto:{{contact.privacy}}">{{contact.privacy}}</a></p>
+  <p>{{operator.publisherName}} is the name Foldfinch is made and published under. It is not a company.</p>
+
+  <h2>Hosting and delivery</h2>
+  <p>foldfinch.app is a static website served through Cloudflare, Inc. When you open a page, your browser sends a request, and the provider processes it to deliver the page and to keep the service safe from abuse.</p>
+  <dl class="facts">
+    <dt>Data</dt>
+    <dd>IP address, the address you requested, date and time, browser and system details (user agent), and the referring page, if your browser sends one.</dd>
+    <dt>Purpose and basis</dt>
+    <dd>Delivering the website reliably and securely, Article 6(1)(f) GDPR. The legitimate interest is a working, protected website.</dd>
+    <dt>Recipient</dt>
+    <dd>The hosting provider, acting as a processor.</dd>
+    <dt>Retention</dt>
+    <dd>{{hosting.retention}}</dd>
+    <dt>Do you have to?</dt>
+    <dd>Without this data, a page cannot be delivered to you.</dd>
+    <dt>Outside the EU</dt>
+    <dd>The provider may process this data in the United States. Covered US transfers rely on the EU–US Data Privacy Framework; other restricted transfers use the provider's standard contractual clauses, which you can request through the privacy contact above.</dd>
+  </dl>
+
+  <h2>Your browser and this site</h2>
+  <p>The pages themselves set no cookies and store nothing in your browser. They are plain files: no analytics, no tracking, and nothing loaded from another site.</p>
+  <p>If a security challenge is ever shown, the hosting provider's security layer may set a short-lived cookie to tell people from bots. It is strictly necessary to keep the site reachable (§ 25(2) TDDDG) and is not used to identify you.</p>
+  <p>The links lead to other sites, such as GitHub and wolfsblvt.works. Nothing is sent to them until you follow a link, and they have their own privacy information.</p>
+
+  <h2>When you write to me</h2>
+  <p>You can reach me by email or through the <a href="{{direct.href}}">contact form</a>. When you do, I process what you send so I can answer.</p>
+  <dl class="facts">
+    <dt>Data</dt>
+    <dd>Your message, your email address, and anything else you choose to include.</dd>
+    <dt>Purpose and basis</dt>
+    <dd>Answering you, Article 6(1)(f) GDPR. The legitimate interest is answering the people who write. If it is about an agreement between us, Article 6(1)(b).</dd>
+    <dt>Retention</dt>
+    <dd>As long as it is useful for our conversation and whatever follows from it. Mail is archived, not deleted on a schedule. If you want yours deleted, tell me, and it will be, unless a legal duty requires keeping it.</dd>
+    <dt>Do you have to?</dt>
+    <dd>No. I just cannot answer without a way to reach you.</dd>
+  </dl>
+  <p>The contact form belongs to wolfsblvt.works. What it does with what you enter is described in <a href="https://wolfsblvt.works/privacy/">that site's privacy information</a>.</p>
+
+  <h2>Your rights</h2>
+  <p>Subject to the applicable legal conditions, you have rights of access, rectification, erasure, restriction of processing and data portability. To use them, write to the privacy contact above.</p>
+  <p>You may lodge a complaint with a data-protection supervisory authority, in particular in the EU Member State where you live, where you work, or where you think the law was broken. You do not have to contact me first.</p>
+
+  <h2>Your right to object</h2>
+  <p>Where processing is based on Article 6(1)(f) GDPR, you may object on grounds relating to your particular situation. I then stop that processing unless I can show compelling legitimate grounds that override your interests, rights and freedoms, or need it for legal claims. To object, write to <a href="mailto:{{contact.privacy}}">{{contact.privacy}}</a>.</p>
+</main>
+<footer class="foot foot-wide">
+  <p>A Wolfsblvt Works product. Not affiliated with or endorsed by Apple.</p>
+  <nav aria-label="Legal"><a href="/privacy/" aria-current="page">Privacy and data</a><a href="/impressum/">Impressum</a></nav>
+</footer>
+</body>
+</html>

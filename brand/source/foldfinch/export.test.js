@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { ICON_COPIES, drawings } from "./export.mjs";
+import { ICON_COPIES, SITE_CARD, SITE_COPIES, drawings } from "./export.mjs";
 import { draw, pathPoints, png, rgb } from "./raster.mjs";
 
 const root = resolve(fileURLToPath(import.meta.url), "../../../..");
@@ -30,6 +30,20 @@ test("each app icon in the app is the bundle's, 1024 square, with no alpha", () 
     assert.equal(picture.readUInt32BE(20), 1024);
     // Colour type 2 is red, green and blue with no alpha, which an app icon must not have.
     assert.equal(picture[25], 2);
+  }
+});
+
+test("the website's finch, icons and shared-link picture are the bundle's, at the sizes a browser asks for", () => {
+  for (const [bundled, onSite] of SITE_COPIES) assert.ok(read(bundled).equals(read(onSite)), onSite);
+  /** @type {[string, number, number, number][]} Colour type 6 has alpha, for the tab icon's round corners; 2 has none. */
+  const pictures = [
+    ["products/site/public/favicon-192.png", 192, 192, 6],
+    ["products/site/public/apple-touch-icon.png", 180, 180, 2],
+    [SITE_CARD.path, SITE_CARD.width, SITE_CARD.height, 2],
+  ];
+  for (const [path, width, height, colour] of pictures) {
+    const picture = read(path);
+    assert.deepEqual([picture.readUInt32BE(16), picture.readUInt32BE(20), picture[25]], [width, height, colour], path);
   }
 });
 

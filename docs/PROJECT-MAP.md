@@ -12,7 +12,7 @@ What lives where in this repository and why it is arranged that way, so a newcom
 | `AGENTS.md` | Repository rules and commands for coworkers and agents | |
 | `CONTRIBUTING.md` | How to contribute, and the one extra rights grant this project asks for | Root, where GitHub looks for it |
 | `LICENSE` | AGPL-3.0 text | |
-| `package.json` | Root test command, the two design builds, the identity export and the showcase pictures | One command verifies the repository |
+| `package.json` | Root test command, the two design builds, the identity export, the showcase pictures and the website's two builds | One command verifies the repository |
 | `docs/` | Durable project documentation | |
 | `docs/providers.md` | What each community source publishes and how we map it | Provider knowledge sits in one maintained place |
 | `docs/report-format.md` | The report a person can hand a community, field by field, as text and as JSON | What a maintainer reads to judge it; a test holds it to the code |
@@ -25,8 +25,9 @@ What lives where in this repository and why it is arranged that way, so a newcom
 | `packages/plain-answer/` | The answer as a sentence and as plain data, finding an app by a name or a link, and a person's own observation with its fixed list, and the report written from it | Shared by the actions for Siri and Shortcuts, which have no page, and by the page that shows a person's observations |
 | `design/direction/` | A proposed, not yet ratified, design direction: a clickable prototype of the app, the Safari section and the Share Sheet lookup, with the proposed words and reading rules | Judged as a whole before native code exists; it reads the fixtures through the core, so it sits beside both rather than inside a product |
 | `design/sheet/` | The chosen look: the finch and app icon, the colours and what each may say, and the app's screens folded and unfolded, as one built page | The reference the native app is built to. It draws its screens from the direction's words and rules, so it sits beside it |
-| `brand/` | Foldfinch's identity: the finch and the three app icons, as a master in `source/` and the written SVG and PNG files in `bundle/` | One place owns the mark, so the app, the sheet and a later website all draw the same finch |
+| `brand/` | Foldfinch's identity: the finch, the three app icons and the website's two icons, as a master in `source/` and the written SVG and PNG files in `bundle/` | One place owns the mark, so the app, the sheet and the website all draw the same finch |
 | `products/ios/` | The iOS app. Today a thin shell that shows the design direction full screen over the directories' real data, which it fetches and keeps, a Safari Web Extension that puts the section on App Store pages, and a Share Sheet action that looks up a shared app; no product interface yet | Where the SwiftUI app, the Safari Web Extension and the Share Sheet extension live |
+| `products/site/` | The small page at `foldfinch.app`: the finch, the name, one sentence and three links, with the Impressum and privacy pages a public website owes. Plain files and one script that fills the legal pages; it stands until the whole website replaces it | What a person visits, so it sits with the products |
 | `tools/` | Checks a person runs by hand against a live service, such as the lookup check for app names | They make requests, so they sit outside the packages and outside `npm test` |
 | `.github/workflows/ios-build.yml` | The unsigned iOS build | Where GitHub looks for it |
 | `artifacts/` | Untracked generated output and research downloads | Ignored by Git |
@@ -43,6 +44,7 @@ What lives where in this repository and why it is arranged that way, so a newcom
 - **The design direction sheet:** [`design/sheet/README.md`](../design/sheet/README.md), built with `npm run design:sheet`
 - **The identity's files:** [`brand/README.md`](../brand/README.md), written with `npm run brand:export`
 - **The iOS app:** [`products/ios/README.md`](../products/ios/README.md)
+- **The page at foldfinch.app:** [`products/site/README.md`](../products/site/README.md), looked at with `npm run site:preview`
 - **The showcase pictures:** [`products/ios/showcase/README.md`](../products/ios/showcase/README.md): the written list of shots and the code that makes captioned pictures from a build's photographs, with `npm run showcase`
 - **The Safari extension:** `products/ios/SafariExtension/`: its manifest and two scripts in `web/`, and the Swift that answers them
 - **The actions for Siri and Shortcuts:** `products/ios/Foldfinch/Actions/`, and the script they run, built from `products/ios/Foldfinch/core/core.js`
@@ -57,7 +59,6 @@ Created when the work starts, not before.
 | --- | --- |
 | `products/chrome/` | The Chrome extension |
 | `products/safari-macos/` | The macOS Safari extension |
-| `products/site/` | Source and copy for the product website |
 
 `products/` holds what users install or visit. `packages/` holds what those products share.
 
