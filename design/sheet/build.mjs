@@ -18,6 +18,8 @@ import { SIGHTINGS, readSeenList } from "../../packages/plain-answer/src/sightin
 import { battery, bookmarkFill, esc, glyph, marks, plate, sym, tile, wifi } from "./lib.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
+/** A drawing of the name from the identity's own files, for a light or a dark ground. @param {"wordmark" | "lockup-default"} role @param {"on-light" | "on-dark"} appearance */
+const named = (role, appearance) => readFileSync(resolve(here, `../../brand/bundle/foldfinch/assets/${role}/${appearance}.svg`), "utf8").trim();
 const output = resolve(process.argv[2] ?? resolve(here, "../../artifacts/design-sheet/index.html"));
 
 /* ---------- data ---------- */
@@ -186,7 +188,7 @@ function settings({ selected = null, cls = "" } = {}) {
     <div class="sech"><span>My default report site</span></div><div class="group">${line("site", "Is it Duo-ready?", "Owner reports")}</div>
     <div class="sech"><span>Directory data</span></div><div class="group">${line("d1", "WorksOnDuo", "Updated 9 Dec 2026, downloaded today.", "")}${line("d2", "DuoKits", "Updated 9 Dec 2026, downloaded today.", "")}</div>
     <div class="btn soft" style="margin-top:10px">${sym("refresh")}Check for newer data</div>
-    <div class="sech"><span>About</span></div><div class="group">${line("version", "Version 1.0 (57)", "Diagnostics, for when something is off.")}${line("private", "Private", "What you look up is never sent to us. No server, no analytics.")}${line("free", "Free, for good", "No paid features, no ads, no account.", "")}</div></div>`;
+    <div class="sech"><span>About</span></div><div class="group">${line("version", "Version 0.1.0 (57)", "Diagnostics, for when something is off.")}${line("private", "Private", "What you look up is never sent to us. No server, no analytics.")}${line("free", "Free, for good", "No paid features, no ads, no account.", "")}</div></div>`;
 }
 
 function appearance(cls = "") {
@@ -274,7 +276,7 @@ const page = `<!doctype html>
 <header class="top"><div class="wrap"><div>
   <h1>Foldfinch, <em>the direction</em></h1>
   <p>One sheet for the app's icon and identity and for its own screens as a native app, folded and unfolded. Wolf's choices are written in at the end, with what is left for the builders. The switches under this header change every drawing on the page, so a choice can be seen everywhere it lands.</p>
-  <div class="state"><span class="pill gold">Nine choices made</span><span class="pill">A direction, not the implementation</span><span class="pill">15 Dec 2026</span></div>
+  <div class="state"><span class="pill gold">Ten choices made</span><span class="pill">A direction, not the implementation</span><span class="pill">15 Dec 2026</span></div>
 </div><div class="bird">${marks("gold")}</div></div></header>
 ${controls}
 
@@ -282,10 +284,18 @@ ${controls}
   <h2>A gold finch, folded from one sheet</h2>
   <p class="intro">Wolf's words for it: “the stylized icon we could make out of it in yellow-gold-ish.” The finch is cut from straight folds, six planes in four golds. It has two poses: perched for the icon, wing up for the moment something moves.</p>
   <div class="idhero"><div class="big">${tile("pick")}</div><div>
-    <div class="lockup">${marks("gold")}<div><b>Foldfinch</b><span>Compatibility for iPhone Duo</span></div></div>
+    <div class="lockup">${named("lockup-default", "on-light")}<span>Compatibility for iPhone Duo</span></div>
     <div class="sizes">${sizes}</div>
-    <p class="note" style="margin-top:14px">Sizes in points, down to the 20 a Settings row gives it. The name is set in the system face here; the wordmark's own typeface is still open.</p>
+    <p class="note" style="margin-top:14px">Sizes in points, down to the 20 a Settings row gives it.</p>
   </div></div>
+
+  <h3>The name</h3>
+  <p>Drawn in Bricolage Grotesque, the typeface Wolf chose for it: the display cut, at weight 700. Its notched joints read as creases beside a folded bird. Only the name is in this face. Every other word, in the app and on the website, stays in the system's.</p>
+  <div class="names">
+    <div class="n-day"><div class="l">${named("lockup-default", "on-light")}</div><div class="w">${named("wordmark", "on-light")}</div><div class="s">${named("lockup-default", "on-light")}</div></div>
+    <div class="n-night"><div class="l">${named("lockup-default", "on-dark")}</div><div class="w">${named("wordmark", "on-dark")}</div><div class="s">${named("lockup-default", "on-dark")}</div></div>
+  </div>
+  <p class="note">On Paper and on Deep night: the finch beside the name, the name on its own, and the lockup at the size of a page's corner. The letters are outlines in the identity's own files, so nothing is installed or fetched to show them.</p>
 
   <h3>Two poses</h3>
   <div class="cols c2" style="max-width:820px">
@@ -410,12 +420,12 @@ ${controls}
     <li><b>A light colour code, on when the app arrives.</b><p class="said">“Maybe we should lightly color-code them? Not like heavy color tinting, as that would distract.” And: “Light is the setting, color in drawing only, words in ink.”</p></li>
     <li><b>The meanings: green, blue, orange, violet, red, and no colour where nothing is known.</b><p class="said">“Yes, the color-coding for the meanings is good as you defined them”</p></li>
     <li><b>No full-colour setting.</b><p class="said">“No, Full should be removed, it makes the app too "colorful" and provides little value.”</p></li>
+    <li><b>The name in Bricolage Grotesque, and only the name.</b><p class="said">“Font is good, let's go with Mira's recommendation of A.” Chosen on 16 December, from four candidates.</p></li>
   </ol>
 
   <h3>Left open for the builders</h3>
   <ul class="open">
-    <li>The wordmark's typeface and its rights. The name is set in the system face on this sheet.</li>
-    <li>The identity's own files: the finch, the lockup and the three icons as drawn masters, for light and dark grounds, as SVG and PNG.</li>
+    <li>Whether “Foldfinch” is free to use as a mark. Nobody has checked.</li>
     <li>Icon Composer layers and the real default, dark, tinted and clear looks, judged on a device, for each of the three icons.</li>
     <li>SF Symbols for every stand-in symbol drawn here, and the system's real glass.</li>
     <li>The upright unfolded pose, the iPad and an ordinary iPhone. They follow the prototype's rules and are not redrawn here.</li>

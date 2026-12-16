@@ -2,7 +2,7 @@
 
 ## Meaning
 
-The look Foldfinch is built to: its finch and app icon, its colours and what each one is allowed to say, and the app's own screens on iPhone Duo, folded and unfolded. Wolf chose it in co-design on 15 December 2026; his choices are below in his words. It is a direction for the people who build the native app, not the app. Everything it leaves to them is listed at the end.
+The look Foldfinch is built to: its finch and app icon, its colours and what each one is allowed to say, and the app's own screens on iPhone Duo, folded and unfolded. Wolf chose it in co-design on 15 December 2026, and the typeface for the name the day after; his choices are below in his words. It is a direction for the people who build the native app, not the app. Everything it leaves to them is listed at the end.
 
 It does not replace the [experience direction](../direction/README.md). That folder holds the working prototype, the words and the reading rules. This sheet takes those as they are and settles how they look.
 
@@ -37,6 +37,7 @@ The screens are not hand-written. The build reads the provider specimens through
 7. **A light colour code, on when the app arrives.** "Maybe we should lightly color-code them? Not like heavy color tinting, as that would distract." And: "Light is the setting, color in drawing only, words in ink."
 8. **The meanings of the colours are the ones in the table below.** "Yes, the color-coding for the meanings is good as you defined them"
 9. **No setting that colours the words too.** "No, Full should be removed, it makes the app too "colorful" and provides little value."
+10. **The name is drawn in Bricolage Grotesque, and only the name.** "Font is good, let's go with Mira's recommendation of A." Chosen on 16 December 2026, from four candidates shown as lockups by day and by night. The display cut at weight 700; every other word stays in the system face.
 
 ## The colour code
 
@@ -86,8 +87,7 @@ Not checked: anything on a device. Colour contrast was worked out by hand for th
 
 ## Left open for the builders
 
-- The wordmark's typeface and its rights. The name is set in the system face on the sheet.
-- The lockup as a file. The finch and the three icons now exist as [files of their own](../../brand/README.md), and this sheet draws its finch from that master. The lockup waits for the wordmark's typeface.
+- Whether "Foldfinch" is free to use as a mark. Nobody has checked. The finch, the name, the lockup and the icons exist as [files of their own](../../brand/README.md), and this sheet draws them from there.
 - Icon Composer layers and the real default, dark, tinted and clear looks, judged on a device, for each of the three icons.
 - SF Symbols for every stand-in symbol, and the system's real glass.
 - The upright unfolded pose, the iPad and an ordinary iPhone. They follow the prototype's rules and are not redrawn on the sheet.

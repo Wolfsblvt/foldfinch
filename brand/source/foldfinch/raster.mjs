@@ -2,9 +2,9 @@
 /**
  * Draws flat shapes into a PNG, with nothing but Node.
  *
- * The finch is a handful of straight-edged planes and one round eye, so this is all the drawing it
- * needs. Each pixel is sampled sixteen times and every sample takes the colour of the topmost shape
- * under it, so two planes that share an edge meet without a seam.
+ * The finch is a handful of straight-edged planes and one round eye, and the name is nine letters,
+ * so this is all the drawing they need. Each pixel is sampled sixteen times and every sample takes
+ * the colour of the topmost shape under it, so two planes that share an edge meet without a seam.
  */
 import { deflateSync } from "node:zlib";
 
@@ -12,7 +12,8 @@ import { deflateSync } from "node:zlib";
  * @typedef {[number, number, number, number]} Rgba  Each from 0 to 255.
  * @typedef {{ points: number[][], color: Rgba }} Polygon
  * @typedef {{ cx: number, cy: number, r: number, color: Rgba }} Circle
- * @typedef {Polygon | Circle} Shape
+ * @typedef {{ outlines: number[][][], color: Rgba }} Letters  Closed outlines that fill together: one inside another is a hole.
+ * @typedef {Polygon | Circle | Letters} Shape
  * @typedef {(x: number, y: number) => Rgba} Ground  The colour behind the shapes at a point, in pixels.
  */
 
@@ -34,9 +35,71 @@ export function pathPoints(d) {
   return points;
 }
 
+/** How many curve steps stand in for one curve of a letter. Enough that no corner shows at the sizes drawn here. */
+const CURVE_STEPS = 8;
+
+/**
+ * The closed outlines of a path made of `M`, `L`, `Q` and `Z` with absolute coordinates, as a letter's
+ * are, each as points. A curve becomes short straight steps.
+ * @param {string} d @returns {number[][][]}
+ */
+export function pathOutlines(d) {
+  if (!/^(?:M[\d\s.,LQ-]+Z)+$/.test(d)) throw new Error(`Not closed outlines of lines and one-point curves: ${d.slice(0, 40)}`);
+  return d.split("Z").filter(Boolean).map((part) => {
+    /** @type {number[][]} */ const points = [];
+    for (const [, command, rest] of part.matchAll(/([MLQ])([^MLQ]*)/g)) {
+      const numbers = rest.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+      if (command !== "Q") {
+        for (let at = 0; at < numbers.length; at += 2) points.push([numbers[at], numbers[at + 1]]);
+        continue;
+      }
+      for (let at = 0; at < numbers.length; at += 4) {
+        const [fx, fy] = points[points.length - 1], [cx, cy, tx, ty] = numbers.slice(at, at + 4);
+        for (let step = 1; step <= CURVE_STEPS; step += 1) {
+          const t = step / CURVE_STEPS, u = 1 - t;
+          points.push([u * u * fx + 2 * u * t * cx + t * t * tx, u * u * fy + 2 * u * t * cy + t * t * ty]);
+        }
+      }
+    }
+    return points;
+  });
+}
+
+/** For letters already asked about: where their outlines cross each height that is sampled. @type {WeakMap<Letters, Map<number, [number, number][]>>} */
+const CROSSED = new WeakMap();
+
+/**
+ * Where a set of letters' outlines cross the height `y`, and which way each is going there. Letters
+ * have many short edges and the same heights are asked about for every pixel across, so each height
+ * is worked out once.
+ * @param {Letters} shape @param {number} y @returns {[number, number][]}
+ */
+function crossings(shape, y) {
+  let rows = CROSSED.get(shape);
+  if (!rows) CROSSED.set(shape, rows = new Map());
+  let row = rows.get(y);
+  if (!row) {
+    row = [];
+    for (const points of shape.outlines) {
+      for (let at = 0, before = points.length - 1; at < points.length; before = at++) {
+        const [ax, ay] = points[before], [bx, by] = points[at];
+        if ((ay > y) !== (by > y)) row.push([((bx - ax) * (y - ay)) / (by - ay) + ax, by > ay ? 1 : -1]);
+      }
+    }
+    rows.set(y, row);
+  }
+  return row;
+}
+
 /** @param {Shape} shape @param {number} x @param {number} y */
 function holds(shape, x, y) {
   if ("r" in shape) return (x - shape.cx) ** 2 + (y - shape.cy) ** 2 <= shape.r ** 2;
+  if ("outlines" in shape) {
+    // Counted by direction, as SVG fills a path: an outline drawn the other way round cuts a hole.
+    let turns = 0;
+    for (const [at, way] of crossings(shape, y)) if (x < at) turns += way;
+    return turns !== 0;
+  }
   let inside = false;
   const { points } = shape;
   for (let at = 0, before = points.length - 1; at < points.length; before = at++) {
@@ -57,9 +120,11 @@ const GRID = 4;
 export function draw(width, height, shapes, ground) {
   const pixels = new Uint8Array(width * height * 4);
   // The box each shape fits in, so a point far from a shape is not tested against its edges.
-  const boxes = shapes.map((shape) => "r" in shape
-    ? [shape.cx - shape.r, shape.cy - shape.r, shape.cx + shape.r, shape.cy + shape.r]
-    : [Math.min(...shape.points.map(([x]) => x)), Math.min(...shape.points.map(([, y]) => y)), Math.max(...shape.points.map(([x]) => x)), Math.max(...shape.points.map(([, y]) => y))]);
+  const boxes = shapes.map((shape) => {
+    if ("r" in shape) return [shape.cx - shape.r, shape.cy - shape.r, shape.cx + shape.r, shape.cy + shape.r];
+    const points = "outlines" in shape ? shape.outlines.flat() : shape.points;
+    return [Math.min(...points.map(([x]) => x)), Math.min(...points.map(([, y]) => y)), Math.max(...points.map(([x]) => x)), Math.max(...points.map(([, y]) => y))];
+  });
   /** The topmost shape at a point, as its place in the list, or -1. @param {number} x @param {number} y */
   const top = (x, y) => {
     for (let at = shapes.length - 1; at >= 0; at -= 1) {

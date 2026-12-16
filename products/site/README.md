@@ -6,17 +6,17 @@ The small page that stands at `foldfinch.app` until Foldfinch has a whole websit
 
 ## What a visitor gets
 
-- **The front page.** The finch, "Foldfinch", "Compatibility for iPhone Duo", one sentence, and three rows: the app, the source on GitHub, and Wolfsblvt Works. Each row shows where it leads.
+- **The front page.** The finch, the name as its drawn wordmark, "Compatibility for iPhone Duo", one sentence, and three rows: the app, the source on GitHub, and Wolfsblvt Works. Each row shows where it leads.
 - **`/privacy/` and `/impressum/`.** Linked from the foot of every page.
 - **Paper by day, night by night,** following the device. The colours are the chosen look's, from the [design direction sheet](../../design/sheet/README.md).
-- **Nothing that runs and nothing from elsewhere.** No script, no web font, no analytics, no cookie of the site's own. Every picture and the stylesheet come from the site itself. A test holds that.
+- **Nothing that runs and nothing from elsewhere.** No script, no web font, no analytics, no cookie of the site's own. Every picture and the stylesheet come from the site itself, and the name is a picture too: letters drawn as outlines, one file for the light page and one for the dark. A test holds that.
 
 ## What is here
 
 | Path | What it is |
 | --- | --- |
 | `public/` | Everything served as it is: the front page, `404.html`, the stylesheet, `robots.txt`, `sitemap.xml`, `_headers` |
-| `public/finch.svg`, `favicon.svg`, `favicon-192.png`, `apple-touch-icon.png`, `social.png` | The finch, the browser's icons and the picture a shared link shows. Written by `npm run brand:export` from the [identity](../../brand/README.md); never edited here |
+| `public/finch.svg`, `wordmark-on-light.svg`, `wordmark-on-dark.svg`, `lockup-on-light.svg`, `lockup-on-dark.svg`, `favicon.svg`, `favicon-192.png`, `apple-touch-icon.png`, `social.png` | The finch, the name, the finch beside the name, the browser's icons and the picture a shared link shows. Written by `npm run brand:export` from the [identity](../../brand/README.md); never edited here |
 | `legal/impressum.html`, `legal/privacy.html` | The two legal pages, with blanks where the operator's name, address and contacts go |
 | `legal/operator.example.json` | A made-up operator, for previews and tests |
 | `legal/facts.json` | What the privacy page states that only the hosting can settle |
@@ -77,5 +77,4 @@ The first row is not a link yet, and says so. When a public TestFlight link exis
 
 - **A whole website.** Wolf builds it. This page holds the address until then and is meant to be replaced.
 - **A site framework.** Three small pages do not need one. The website that replaces this will choose its own.
-- **A wordmark.** The name is set in the system face, because its typeface is not chosen. The picture a shared link shows is the finch alone for the same reason.
 - **A web app manifest, a search box, a cookie notice.** Nothing here installs, there is nothing to search, and nothing needs consent.
