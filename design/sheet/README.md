@@ -38,6 +38,7 @@ The screens are not hand-written. The build reads the provider specimens through
 8. **The meanings of the colours are the ones in the table below.** "Yes, the color-coding for the meanings is good as you defined them"
 9. **No setting that colours the words too.** "No, Full should be removed, it makes the app too "colorful" and provides little value."
 10. **The name is drawn in Bricolage Grotesque, and only the name.** "Font is good, let's go with Mira's recommendation of A." Chosen on 16 December 2026, from four candidates shown as lockups by day and by night. The display cut at weight 700; every other word stays in the system face.
+11. **The app shows its name once, as the finch beside it, at the top of About in Settings.** "Yes, in About", asked on 16 December 2026 whether the app should show the lockup there or nowhere. Every other title in the app stays the system's.
 
 ## The colour code
 

@@ -30,7 +30,7 @@ It takes about a minute, because every picture is drawn. It also writes the thre
 | `mark.primary` | `mark-primary/universal.svg`, `universal-1240x1120.png` | The finch, perched. The mark that stands alone |
 | `motif.primary` | `motif-primary/universal.svg`, `universal-1240x1120.png` | The finch with its wing up. The second pose, for moments the display opens |
 | `wordmark` | `wordmark/on-light.svg`, `on-dark.svg`, and a PNG of each | The name on its own, as drawn letters |
-| `lockup.default` | `lockup-default/on-light.svg`, `on-dark.svg`, and a PNG of each | The perched finch to the left of the name |
+| `lockup.default` | `lockup-default/on-light.svg`, `on-dark.svg`, and a PNG of each | The perched finch to the left of the name. The app shows it once, at the top of About in Settings |
 | `icon.application` | `icon-application/universal.svg`, `universal-1024x1024.png` | Night: the icon the app comes with |
 | Alternate icon, Gold | `icon-alternate-gold/universal.svg`, `universal-1024x1024.png` | Can be chosen in the app's Settings |
 | Alternate icon, Paper | `icon-alternate-paper/universal.svg`, `universal-1024x1024.png` | Can be chosen in the app's Settings |

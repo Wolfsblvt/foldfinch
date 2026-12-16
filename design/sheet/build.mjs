@@ -188,7 +188,7 @@ function settings({ selected = null, cls = "" } = {}) {
     <div class="sech"><span>My default report site</span></div><div class="group">${line("site", "Is it Duo-ready?", "Owner reports")}</div>
     <div class="sech"><span>Directory data</span></div><div class="group">${line("d1", "WorksOnDuo", "Updated 9 Dec 2026, downloaded today.", "")}${line("d2", "DuoKits", "Updated 9 Dec 2026, downloaded today.", "")}</div>
     <div class="btn soft" style="margin-top:10px">${sym("refresh")}Check for newer data</div>
-    <div class="sech"><span>About</span></div><div class="group">${line("version", "Version 0.1.0 (57)", "Diagnostics, for when something is off.")}${line("private", "Private", "What you look up is never sent to us. No server, no analytics.")}${line("free", "Free, for good", "No paid features, no ads, no account.", "")}</div></div>`;
+    <div class="sech"><span>About</span></div><div class="aboutname"><span class="d">${named("lockup-default", "on-light")}</span><span class="n">${named("lockup-default", "on-dark")}</span></div><div class="group">${line("version", "Version 0.1.0 (57)", "Diagnostics, for when something is off.")}${line("private", "Private", "What you look up is never sent to us. No server, no analytics.")}${line("free", "Free, for good", "No paid features, no ads, no account.", "")}</div></div>`;
 }
 
 function appearance(cls = "") {
@@ -276,7 +276,7 @@ const page = `<!doctype html>
 <header class="top"><div class="wrap"><div>
   <h1>Foldfinch, <em>the direction</em></h1>
   <p>One sheet for the app's icon and identity and for its own screens as a native app, folded and unfolded. Wolf's choices are written in at the end, with what is left for the builders. The switches under this header change every drawing on the page, so a choice can be seen everywhere it lands.</p>
-  <div class="state"><span class="pill gold">Ten choices made</span><span class="pill">A direction, not the implementation</span><span class="pill">15 Dec 2026</span></div>
+  <div class="state"><span class="pill gold">Eleven choices made</span><span class="pill">A direction, not the implementation</span><span class="pill">15 Dec 2026</span></div>
 </div><div class="bird">${marks("gold")}</div></div></header>
 ${controls}
 
@@ -421,6 +421,7 @@ ${controls}
     <li><b>The meanings: green, blue, orange, violet, red, and no colour where nothing is known.</b><p class="said">“Yes, the color-coding for the meanings is good as you defined them”</p></li>
     <li><b>No full-colour setting.</b><p class="said">“No, Full should be removed, it makes the app too "colorful" and provides little value.”</p></li>
     <li><b>The name in Bricolage Grotesque, and only the name.</b><p class="said">“Font is good, let's go with Mira's recommendation of A.” Chosen on 16 December, from four candidates.</p></li>
+    <li><b>The app shows its name once, as the finch beside it, at the top of About.</b><p class="said">“Yes, in About”. Asked on 16 December whether the app should show the lockup there or nowhere. Every other title stays the system's.</p></li>
   </ol>
 
   <h3>Left open for the builders</h3>
