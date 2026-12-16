@@ -49,6 +49,10 @@ const ICONS = {
   mark: '<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M12 6v12"/>',
   voice: '<path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/>',
   eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  // Three spines on a shelf: a person's own apps.
+  shelf: '<path d="M5 4v16M10 4v16M14.5 6l4.5 14M3 20h18"/>',
+  picture: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17.5 4.5-4 3 2.5 3-3 4 4"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
 };
 
 /** @param {keyof typeof ICONS} name @param {string} [cls] */

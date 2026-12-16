@@ -32,9 +32,14 @@ const POSES = {
 };
 const SURFACES = { app: "The app", safari: "Safari section", share: "Share Sheet" };
 const SCENARIOS = { fresh: "Up to date", loading: "Loading", down: "A source is down", offline: "Offline", first: "First use" };
+// The second place: the Library proposed for it, or the Shortlist the app ships.
+const YOURS = { library: "Library, proposed", shortlist: "Shortlist, as built" };
+const SHOTS = ["steps", "pick", "reading", "review", "asked", "blank", "done"];
 
 const PETIT = 6776621908, NETFLIX = 363590051, NOTION = 1232780281, MCD = 922103212, WHATSAPP = 310633997;
 const ABSENT = EXAMPLES.find((example) => example.label.includes("Nothing known"))?.id ?? PETIT;
+// A made-up library for the board: a few of the sample's apps, and one no directory lists.
+const MINE = new Set([PETIT, NETFLIX, NOTION, MCD, WHATSAPP, ABSENT]);
 
 /**
  * Drawn stand-ins for app icons, so the board and a photograph can show where icons go without
@@ -56,7 +61,13 @@ const WALL = [
   { title: "Reporting", note: "Routes by what you want to say. A correction goes to its source.", pose: "outer", opts: { appId: PETIT, detail: true, report: "tried" } },
   { title: "Look Up, first use", note: "Three ways in, and the honest count.", pose: "outer", opts: { appId: PETIT, scenario: "first" } },
   { title: "Communities", note: "Owner communities first. Attribution and the default report site.", pose: "inner", opts: { appId: PETIT, tab: "communities" } },
-  { title: "Shortlist", note: "Saved on the device, tallied by answer.", pose: "outer", opts: { appId: PETIT, tab: "shortlist" } },
+  { title: "Library", note: "Proposed, in the Shortlist's place: your apps, each with its answer, and what you saw yourself.", pose: "outer", opts: { appId: PETIT, tab: "shortlist", saved: MINE } },
+  { title: "Library, empty", note: "Nothing yet, and the two ways to fill it.", pose: "outer", opts: { appId: PETIT, tab: "shortlist", saved: new Set() } },
+  { title: "From screenshots: the steps", note: "Leading to the list of apps in Settings is steps. The button opens the one page an app may open.", pose: "outer", opts: { appId: PETIT, tab: "shortlist", shotsAt: "steps" } },
+  { title: "From screenshots: what was found", note: "Unfolded, beside the library. One picture gave no names; two names need a choice; four no directory has.", pose: "inner", opts: { appId: PETIT, tab: "shortlist", shotsAt: "review" } },
+  { title: "From screenshots: after asking the App Store", note: "Asked only on a tap. A name that fits several offers up to five, and starts as left out.", pose: "outer", opts: { appId: PETIT, tab: "shortlist", shotsAt: "asked" } },
+  { title: "From screenshots: nothing readable", note: "Says what reads best, and offers to choose again.", pose: "outer", opts: { appId: PETIT, tab: "shortlist", shotsAt: "blank" } },
+  { title: "The Shortlist, as the app has it today", note: "Saved on the device, tallied by answer. The app keeps this until the Library is chosen and built.", pose: "outer", opts: { appId: PETIT, tab: "shortlist", yours: "shortlist" } },
   { title: "Loading", note: "One directory in, one still coming. The answer says which.", pose: "outer", opts: { appId: WHATSAPP, detail: true, scenario: "loading", hold: true } },
   { title: "A source is down", note: "It says it couldn't check, and offers to try again.", pose: "outer", opts: { appId: WHATSAPP, detail: true, scenario: "down" } },
   { title: "With app icons", note: "Stand-ins here. In the app, Apple's badge sits under the name and opens the store page.", pose: "outer", opts: { appId: NOTION, detail: true, onIcons: standInIcons } },
@@ -78,6 +89,9 @@ const ASKS = [
   ["Reports before sources.", "“Has anyone tried it on a Duo?” sits above the per-source list, because the lived evidence is the part that is missing. Too forward, or right?"],
   ["Unfolding adds, never rearranges.", "The answer keeps its place and size on the trailing half; the list arrives beside it, split on the hinge. Half-folded changes nothing."],
   ["Four places.", "Look Up, Shortlist, Communities, Settings. Communities is a destination of its own, not a page inside Settings."],
+  ["Your library, in the Shortlist's place.", "Both are “apps I care about, with their Duo answer”, so the proposal is one list: the Shortlist becomes the Library, the bookmark becomes “Add to library”, and “What I've seen” sits beside it. The other way keeps the Shortlist and adds a fifth place."],
+  ["Asking Apple only on a tap.", "Names the directories have are placed on the device. Names they don't have are listed, and one button looks them all up in the App Store, saying that this sends those names to Apple. The other way asks at once, as Siri does for one name."],
+  ["A name that is not certain starts as left out.", "When a name fits several apps, or one app that is not called exactly that, nothing is chosen for you. The other way picks the first, which the trial found right nine times in ten."],
   ["App icons.", "Lettered tiles here, real icons in the app: from Apple, beside Apple's badge in an answer. Say if the icon in a row and the badge under the name sit right."],
   ["Temperature.", "Calm neutral surfaces, one colour per kind of answer, glass only on controls. Say if you want more character than this."],
 ];
@@ -104,7 +118,7 @@ function appSelect(/** @type {number} */ value, /** @type {(id: number) => void}
 }
 
 function board() {
-  const view = { surface: "app", pose: "outer", appId: PETIT, scenario: "fresh", theme: "light", text: "default", motion: "full", glass: "glass" };
+  const view = { surface: "app", pose: "outer", appId: PETIT, scenario: "fresh", theme: "light", text: "default", motion: "full", glass: "glass", yours: "library", saved: MINE };
   const screen = el("div", { class: "screen" });
   const device = el("div", { class: "device", "data-pose": view.pose }, screen, el("div", { class: "cam" }), el("div", { class: "crease" }));
   /** @type {ReturnType<typeof mount>} */ let live;
@@ -131,6 +145,7 @@ function board() {
       control("Device", segmented({ outer: "Folded", inner: "Unfolded" }, view.pose, fold)),
       control("App", appSelect(view.appId, (appId) => { view.appId = appId; live.set({ appId, picked: true, view: "detail" }); })),
       control("Situation", segmented(SCENARIOS, view.scenario, (scenario) => { view.scenario = scenario; live.set({ scenario }); })),
+      control("Second place", segmented(YOURS, view.yours, (yours) => { view.yours = yours; remount(); })),
       control("Appearance", segmented({ light: "Light", dark: "Dark" }, view.theme, (theme) => { view.theme = theme; live.set({ theme }); })),
       control("Text", segmented({ default: "Default", large: "Larger" }, view.text, (text) => { view.text = text; live.set({ text }); })),
       control("Motion", segmented({ full: "Full", reduced: "Reduced" }, view.motion, (motion) => { view.motion = motion; live.set({ motion }); })),
@@ -142,9 +157,9 @@ function board() {
     const pose = POSES[/** @type {keyof typeof POSES} */ (item.pose)];
     const scale = 0.5;
     const holder = el("div", { class: "thumb-scale", style: `width:${pose.width}px;height:${pose.height}px;transform:scale(${scale})`, inert: true });
-    mount(holder, { layout: pose.layout, insets: pose.insets, status: true, hold: true, motion: "reduced", ...item.opts });
+    mount(holder, { layout: pose.layout, insets: pose.insets, status: true, hold: true, motion: "reduced", yours: "library", saved: MINE, ...item.opts });
     wall.append(el("button", { class: "thumb", onclick: () => {
-      Object.assign(view, { surface: "app", scenario: "fresh", theme: "light" }, item.opts, { pose: item.pose });
+      Object.assign(view, { surface: "app", scenario: "fresh", theme: "light", yours: "library", saved: MINE }, item.opts, { pose: item.pose });
       device.dataset.pose = item.pose;
       remount({ ...item.opts, hold: false });
       rebuildControls();
@@ -181,7 +196,7 @@ function board() {
     el("ul", { class: "asks" }, ...ASKS.map(([title, body]) => el("li", {}, el("b", {}, title + " "), body)))));
 }
 
-const TAB_IDS = ["lookup", "shortlist", "communities", "settings"];
+const TAB_IDS = ["lookup", "shortlist", "library", "communities", "settings"];
 
 /**
  * Reads a scene from the address, as in `#solo?tab=shortlist&theme=dark`, so one screen can be opened
@@ -202,7 +217,13 @@ function scene() {
       ...(asked.get("icons") === "1" ? { onIcons: standInIcons } : {}),
       // `shared=other` shows the Share Sheet lookup's answer to a link that is not an app's page.
       ...(asked.get("shared") === "other" ? { sharedOther: "example.com" } : {}) },
-    first: { ...one("tab", TAB_IDS), ...one("report", ["tried", "wrong", "missing"]),
+    // `library=0` shows the Shortlist the app ships in place of the Library proposed for it.
+    yours: asked.get("library") === "0" ? "shortlist" : "library",
+    first: { ...one("tab", TAB_IDS), ...(asked.get("tab") === "library" ? { tab: "shortlist" } : {}), ...one("report", ["tried", "wrong", "missing"]),
+      // `shots=<stage>` opens adding from screenshots at that stage; `part=seen` shows the Library's other half;
+      // `have=none` empties the library.
+      ...(SHOTS.includes(asked.get("shots") ?? "") ? { tab: "shortlist", shotsAt: asked.get("shots") } : {}),
+      ...(asked.get("part") === "seen" ? { part: "seen" } : {}), ...(asked.get("have") === "none" ? { saved: new Set() } : {}),
       ...(asked.get("detail") === "1" ? { detail: true } : {}), ...(asked.get("open") === "1" ? { sectionOpen: true } : {}),
       // `guide=safari`, `guide=share` or `guide=siri` opens that setup screen.
       ...(["safari", "share", "siri"].includes(asked.get("guide") ?? "") ? { selected: { type: "guide", id: asked.get("guide") } } : {}),
@@ -282,7 +303,11 @@ function solo(host = null) {
     ...(mine ? { onSeen: (/** @type {object} */ change) => mine.postMessage(change).then(readMine).then((/** @type {any[]} */ list) => (seen = list)) } : {}),
   };
   const dark = matchMedia("(prefers-color-scheme: dark)");
-  const view = { surface: "app", appId: PETIT, scenario: "fresh", theme: dark.matches ? "dark" : "light", text: "default", ...asked.view };
+  // In a browser the Library shows, as proposed. Inside the app the second place stays the Shortlist: the
+  // Library is not built there, and it is not part of what testers are given.
+  const view = { surface: "app", appId: PETIT, scenario: "fresh", theme: dark.matches ? "dark" : "light", text: "default", yours: port ? "shortlist" : asked.yours,
+    // A made-up library, where the Library shows: a few of the sample's apps, and one no directory lists.
+    ...(port || asked.yours !== "library" ? {} : { saved: MINE }), ...asked.view };
   const holder = el("div", { class: "solo" });
   // The app fills the display and is told where the system draws over it. Each probe measures two safe areas.
   const lead = el("div", { class: "solo-probe is-lead" }), trail = el("div", { class: "solo-probe is-trail" });
@@ -312,6 +337,7 @@ function solo(host = null) {
     control("Surface", segmented(SURFACES, view.surface, (surface) => { view.surface = surface; remount(); })),
     control("App", appSelect(view.appId, (appId) => { view.appId = appId; live.set({ appId, picked: true, view: "detail" }); })),
     control("Situation", segmented(SCENARIOS, view.scenario, (scenario) => { view.scenario = scenario; live.set({ scenario }); })),
+    ...(port ? [] : [control("Second place", segmented(YOURS, view.yours, (yours) => { view.yours = yours; remount(); }))]),
     control("Appearance", segmented({ light: "Light", dark: "Dark" }, view.theme, (theme) => { view.theme = theme; live.set({ theme }); paint(); })),
     control("Text", segmented({ default: "Default", large: "Larger" }, view.text, (text) => { view.text = text; live.set({ text }); })),
     el("div", { style: "display:flex;gap:18px;align-items:center;justify-content:space-between" },
