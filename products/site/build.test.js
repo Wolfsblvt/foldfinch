@@ -33,14 +33,28 @@ test("the front page says what it is, once, and where it lives", () => {
   assert.ok(page.includes(`<meta property="og:url" content="${HOME}">`));
   assert.ok(page.includes(`<meta property="og:image" content="${HOME}social.png">`));
   assert.doesNotMatch(page, /name="robots"/);
-  // What the title calls it is on the page for a person to read.
+  // What the title calls it is on the page for a person to read: the name as the drawn wordmark, by day and by night, and what it is for.
+  assert.match(page, /<h1 class="name"><picture><source media="\(prefers-color-scheme: dark\)" srcset="\/wordmark-on-dark\.svg"><img src="\/wordmark-on-light\.svg" width="[\d.]+" height="[\d.]+" alt="Foldfinch"><\/picture><\/h1>/);
   assert.ok(page.includes(">Compatibility for iPhone Duo</p>"));
+});
+
+test("a picture of the name is given the size its own file has, so the page does not jump as it loads", () => {
+  const pages = [served("index.html"), served("404.html"), ...legalPages(somebody(), SETTLED, false).values()];
+  let seen = 0;
+  for (const page of pages) {
+    for (const [, light, dark, size] of page.matchAll(/<picture><source media="\(prefers-color-scheme: dark\)" srcset="\/([\w-]+)\.svg"><img src="\/([\w-]+)\.svg" (width="[\d.]+" height="[\d.]+") alt="Foldfinch"><\/picture>/g)) {
+      assert.equal(light.replace("on-dark", "on-light"), dark);
+      for (const file of [light, dark]) assert.ok(served(`${file}.svg`).includes(` ${size} role="img"`), file);
+      seen += 1;
+    }
+  }
+  assert.equal(seen, pages.length);
 });
 
 test("a page asks only this site for what it shows, and runs nothing", () => {
   const pages = [served("index.html"), served("404.html"), ...legalPages(somebody(), SETTLED, false).values()];
   for (const page of pages) {
-    for (const [, address] of page.matchAll(/<(?:link|img|script|source|iframe)\b[^>]*?\s(?:href|src)="([^"]+)"/g)) {
+    for (const [, address] of page.matchAll(/<(?:link|img|script|source|iframe)\b[^>]*?\s(?:href|src|srcset)="([^"]+)"/g)) {
       // The address the page gives as its own is a statement, not something fetched.
       if (address === HOME) continue;
       assert.match(address, /^\/[\w.-]+$/, address);

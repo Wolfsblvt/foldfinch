@@ -51,7 +51,7 @@ This writes one self-contained HTML file to `artifacts/design-sheet/index.html`:
 npm run brand:export
 ```
 
-This writes the finch, the three app icons and the website's two icons, as SVG and PNG, into `brand/bundle/foldfinch/`, the app icons into the iOS app's asset catalog, and the website's pictures into `products/site/public/`. All three are committed, so run it only after changing the master in `brand/source/foldfinch/finch.mjs`, and commit what it writes. It draws every picture itself and takes about half a minute. Which file is which is in the [identity's own README](../brand/README.md).
+This writes the finch, the name, the lockup, the three app icons and the website's two icons, as SVG and PNG, into `brand/bundle/foldfinch/`, the app icons into the iOS app's asset catalog, and the website's pictures into `products/site/public/`. All three are committed, so run it only after changing a master in `brand/source/foldfinch/` (`finch.mjs` for the finch, `name.mjs` for the name), and commit what it writes. It draws every picture itself and takes about a minute. Which file is which is in the [identity's own README](../brand/README.md).
 
 ## Look at the page at foldfinch.app
 

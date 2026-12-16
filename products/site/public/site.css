@@ -65,13 +65,9 @@ img { display: block; max-width: 100%; height: auto; }
 
 .finch { width: clamp(6.5rem, 30vw, 8.5rem); margin-left: -0.3rem; }
 
-.name {
-  margin: 1.25rem 0 0;
-  font-size: clamp(2.5rem, 4vw + 1.75rem, 3.5rem);
-  line-height: 1.05;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-}
+/* The name is the wordmark: letters drawn in the identity's own files, so no typeface is fetched. */
+.name { margin: 1.25rem 0 0; font-size: 1rem; line-height: 1; }
+.name img { height: clamp(2rem, 3vw + 1.4rem, 2.75rem); width: auto; }
 
 .descriptor { margin: 0.5rem 0 0; font-size: 1.1875rem; font-weight: 600; }
 
@@ -145,8 +141,8 @@ a.door-main:hover { filter: brightness(1.04); }
   padding: 1.5rem var(--gutter) 0;
 }
 
-.lockup { display: inline-flex; align-items: center; gap: 0.625rem; font-weight: 700; font-size: 1.25rem; letter-spacing: -0.015em; text-decoration: none; }
-.lockup img { width: 2.5rem; }
+.lockup { display: inline-block; }
+.lockup img { height: 2.25rem; width: auto; }
 
 .page {
   grid-row: 2;

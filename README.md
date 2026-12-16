@@ -1,4 +1,9 @@
-# Foldfinch
+<h1 id="foldfinch">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/bundle/foldfinch/assets/wordmark/on-dark.svg">
+    <img src="brand/bundle/foldfinch/assets/wordmark/on-light.svg" alt="Foldfinch" height="48">
+  </picture>
+</h1>
 
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-2f6f4e)](LICENSE)
 [![For iPhone Duo](https://img.shields.io/badge/for-iPhone%20Duo-1d1d1f)](docs/VISION.md)
@@ -89,4 +94,4 @@ Outside contributions are not being accepted yet; that opens with the first publ
 
 ## License
 
-Licensed under [AGPL-3.0 or later](LICENSE): you may use, change and share it, and anyone you give a changed version to gets its source too. Community data keeps its own licence and credit.
+Licensed under [AGPL-3.0 or later](LICENSE): you may use, change and share it, and anyone you give a changed version to gets its source too. Community data keeps its own licence and credit. The outlines of the name's letters keep [the typeface's licence](brand/source/foldfinch/typeface/README.md).

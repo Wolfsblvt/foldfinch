@@ -8,6 +8,18 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 
 ## Decided
 
+### The name is drawn in Bricolage Grotesque, and only the name
+
+- **Date:** 2026-12-16 · **By:** Wolf chose the typeface. Mira proposed four and drew the files.
+- **Decision:** "Foldfinch", where it stands as the product's name and not as a word in a sentence, is drawn in Bricolage Grotesque. Wolf, of four candidates shown beside the finch by day and by night: "Font is good, let's go with Mira's recommendation of A."
+- **Why this one:** its notched joints read as creases beside a folded bird, and it gives the word a shape of its own without competing with the finch.
+- **The cut:** the display cut, made for 96 points, at weight 700 and normal width, from the typeface's own repository. Which file, where it came from and its licence are in [the typeface's note](../brand/source/foldfinch/typeface/README.md).
+- **The name is outlines, not text.** The wordmark and the lockup, the finch beside the name, are [identity files](../brand/README.md): each for a light ground and for a dark one, as SVG and PNG. No typeface file is in this repository, none has to be installed, and none is fetched: the page at foldfinch.app still asks no other site for anything.
+- **Everything else stays in the system face:** the app's words, the website's and the store's. "Foldfinch" in a sentence is running text.
+- **The licence is the SIL Open Font License 1.1.** It lets the typeface be used for this, and it says of itself that it does not cover what is made with a typeface. The letters' outlines kept here were read out of the typeface's file, so its copyright line and the licence's text are kept beside them. This is a reading of the licence, not legal advice.
+- **Rejected:** Fraunces, a soft serif; Figtree, the one nearest the system face; and Atkinson Hyperlegible Next, drawn so letters cannot be mistaken. Also rejected: leaving the name in the system face. Apple licenses San Francisco for mock-ups of interfaces on its own systems, so a file of the name could not be made from it.
+- **Not decided here:** whether "Foldfinch" is free to use as a mark, which is open, below. The app has no screen that shows the name beside the finch today; whether one should is a design choice nobody has made.
+
 ### foldfinch.app shows one small page until the whole website exists
 
 - **Date:** 2026-12-16 · **By:** Wolf decided what the address shows. The Lead placed the work; Mira built it and chose the shape below.
@@ -16,7 +28,7 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 - **It carries an Impressum and privacy information of its own,** at `/impressum/` and `/privacy/`, because a public website published from Germany owes them however small it is. Both are kept out of search results and stay reachable.
 - **The front page is plain files; the two legal pages are filled when the site is built.** They must show the publisher's name and postal address, and this repository is public and does not hold them. One script with no dependencies puts them in from a record handed over at build time, and refuses to write the published site without it or with a made-up one. **Rejected:** pointing at the legal pages of wolfsblvt.works, whose privacy information describes a different site; and committing the pages filled in.
 - **No framework, and nothing that runs in the browser.** Three small pages that are meant to be replaced do not need one. The whole website chooses its own.
-- **Nothing is fetched from anywhere else.** No web font, no analytics, no embedded content. The name is set in the system face, as everywhere until the wordmark is chosen.
+- **Nothing is fetched from anywhere else.** No web font, no analytics, no embedded content. The name was set in the system face until its typeface was chosen; it is now the drawn wordmark, a file the site serves itself (above).
 - **Not decided here:** where the site is served from and when it goes live, which is the host's work and not this repository's; what the privacy page says about how long the host keeps a record of requests, which is written once the hosting exists; and everything about the whole website.
 
 ### The store shows "Foldfinch" with the subtitle "Compatibility for iPhone Duo"
@@ -50,7 +62,7 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 ### The finch, the icon and the colours are chosen, on one sheet
 
 - **Date:** 2026-12-15 · **By:** Wolf, in co-design with Mira. The Lead placed the work.
-- **Decision:** the app is built to the [design direction sheet](../design/sheet/README.md). It holds nine choices, each with Wolf's words beside it.
+- **Decision:** the app is built to the [design direction sheet](../design/sheet/README.md). It holds Wolf's choices, each with his words beside it: nine made that day, and the typeface for the name, chosen the day after (above).
 - **The mark** is a folded finch, perched, in gold, with a second pose that lifts its wing. Wolf: "B, with C as second pose." **Set aside:** a third candidate, a bird in flight.
 - **The app icon** is the finch on a night-teal tile. Gold and Paper tiles can be picked in Settings. Wolf: "I always like when apps give users options for the icons, to make them fit more to their phone home screen style. So default is Night, but in settings you can choose one of the three?"
 - **Gold belongs to Foldfinch, to what is yours and to the one main action.** It never marks an answer. **Why:** a gold answer would read as a medal, and the product gives no scores.
@@ -60,7 +72,7 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
   - **Rejected:** red for letterboxed. The app runs; red is kept for what is broken.
 - **Day is the app's light ground; Paper is the website's light mode.** Wolf: "Day reads better for the app."
 - **The picture leads the answer,** large and at the display's own proportions. Wolf: "We want to use the Duo space :D"
-- **Limits:** chosen on a desktop screen, not on a Duo. The colour values are the sheet's and are to be checked on the device. The wordmark's typeface, the identity's own files and the icons' dark, tinted and clear looks are not made; the sheet lists what is left.
+- **Limits:** chosen on a desktop screen, not on a Duo. The colour values are the sheet's and are to be checked on the device. The icons' dark, tinted and clear looks are not made; the sheet lists what is left. The identity's own files and the name's typeface came after (above).
 - **Since, 2026-12-15:** the finch and the three icons exist as [files of their own](../brand/README.md), and the app's current screens wear the chosen look: the grounds, gold's one job, words in ink, the picture leading the answer and the colour code with its setting. Still judged on a desktop screen only.
 
 ### An app can be checked and reported from anywhere, and what a person sees is kept as theirs
@@ -229,7 +241,7 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 
 - **Whether the Duo's Safari can be shown an App Store page at all.** Seen on an iPhone Duo on 10 December 2026: App Store links open the App Store app. Measured the same day from a desktop: asked as an iPhone or as an iPad's mobile Safari, `apps.apple.com` answers an app's address with a redirect into the App Store app, and no page. Asked as a Mac, which is what an iPad's Safari says by default and what "Request Desktop Website" says, it answers with the page. Whether "Request Desktop Website" works on the Duo has not been tried. The extension stays in the build either way.
 - **Where the reading rules and the words live.** `packages/web-section` imports them from `design/direction/`, which is still a proposal. Once the direction is accepted they belong in a package; until then a shared package leans on a proposal folder.
-- **The wordmark.** The finch and its colours are chosen, above, and exist as [files](../brand/README.md). The typeface for the name is not chosen and its rights are not settled, so there is no file of the name or of the lockup: the name is set in the system face.
+- **Whether "Foldfinch" is free to use as a mark.** Nobody has checked: no search of trademark registers has been made, in any country. That `foldfinch.com` belongs to someone else is a different fact and does not answer it. The typeface for the name is chosen, above.
 - **Domain.** `foldfinch.app` is registered (Wolf, 16 December 2026). `foldfinch.com` belongs to someone else. What the address shows for now, and that people write to `contact@foldfinch.app`, are decided, above. The page went public at `https://foldfinch.app/` on 16 December 2026, on Wolf's yes.
 - **Merge policy and the compact vocabulary shown to users.** Belongs to the Lead and the experience worker together, after the first rendered design direction. A proposal now exists in [`design/direction/`](../design/direction/README.md); it is not accepted until the owner has reacted to the rendered direction.
 - **What the App Store app hands to the Share Sheet, and whether it offers the action at all.** The action asks to be offered for a link or text, and reads the App Store ID from whichever it gets. Nothing found says what the App Store app shares. Only a Duo can show it.
