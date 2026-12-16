@@ -111,6 +111,7 @@ ShareExtension/
   Resources/         generated, not committed: the lookup as one page, feeds.json
 Shared/              what both extensions compile: AppRecords, one provider's records about one app
 ci/                  runner tools, the simulator photographs and the helper that moves the simulator's hinge
+showcase/            the list of showcase pictures and the code that makes them from the photographs
 resources.mjs        writes the three Resources/ folders
 privacy.test.js      holds the privacy manifests and the export compliance answer to the Swift sources
 project.yml          XcodeGen project; no Xcode project is committed
@@ -132,6 +133,10 @@ The build is unsigned. The bundle identifiers of the app and its extensions are 
 ## Photographs
 
 Each run photographs the simulator build with [`ci/screenshots.py`](ci/screenshots.py): every scene on the folded Duo, and a shorter set folded and turned, unfolded, and unfolded and upright. The files are named `duo-<pose>-<scene>.png`. The `action-*` photographs are the app launched with `-action`: what each action finds, says and shows, laid out on one screen. They are not Siri or Shortcuts.
+
+A screen is photographed six seconds after its launch and then again every two seconds until two photographs show the same, three more times at most; the log names a screen that was still changing. All light scenes are photographed before the dark ones, because the simulator redraws everything when its appearance changes and photographs taken soon after have come out black. Both came from one run in which three photographs showed a screen that had not finished drawing.
+
+Beside the photographs the run writes `photographs.json`, which says which file shows which scene, in which pose and appearance. The [showcase pictures](showcase/README.md) are made from it: a captioned set for people outside the project, uploaded as `foldfinch-showcase`. The list of those pictures can ask for a scene this script would not photograph anyway, and it is then photographed for them.
 
 `simctl` cannot move the Duo simulator's hinge or turn it. [`ci/hinge.c`](ci/hinge.c) does, by posting inside the simulator the event Xcode's own hinge control posts. That event is private and undocumented: an Xcode update can break it, and then the run photographs only the folded pose and says so in its log. The helper is compiled on the runner for the simulator, is never part of the app, and is adapted from [hinge](https://github.com/artemnovichkov/hinge) under the MIT licence its header carries.
 

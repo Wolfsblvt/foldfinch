@@ -1,0 +1,121 @@
+{
+  "shots": [
+    {
+      "id": "answer",
+      "for": "everyone",
+      "title": "One app, and who says what",
+      "caption": "Look up an app and Foldfinch says in plain words how it runs on iPhone Duo. It names the source that says so, when that source checked, and what the answer rests on: here the app's build data, not a test on a Duo. Unfolded, the list stays beside the answer.",
+      "marks": ["records"],
+      "photographs": [
+        { "label": "Folded", "shows": "The answer for Petit Planet (App Store ID 6776621908), folded", "scene": "detail=1" },
+        { "label": "Unfolded", "shows": "The same answer beside the list, unfolded", "scene": "detail=1", "pose": "open" }
+      ]
+    },
+    {
+      "id": "disagree",
+      "for": "everyone",
+      "title": "Where the sources disagree",
+      "caption": "When two sources say different things about an app, Foldfinch shows both, each under its own name. It does not pick one and it does not make a score. Here WorksOnDuo and DuoKits differ on Notion, and Foldfinch says that neither of them tested it on a Duo.",
+      "marks": ["records"],
+      "photographs": [
+        { "label": "Folded, dark appearance", "shows": "The answer for Notion (App Store ID 1232780281), where WorksOnDuo and DuoKits differ", "scene": "detail=1&app=1232780281", "appearance": "dark" }
+      ]
+    },
+    {
+      "id": "communities",
+      "for": "everyone",
+      "title": "Every source by its own name",
+      "caption": "The Communities tab lists where everything comes from: the two sites where Duo owners report, and the two directories Foldfinch reads. Each has a page of its own, and an owner can set the site they usually report to.",
+      "marks": ["records"],
+      "photographs": [
+        { "label": "Folded", "shows": "The Communities tab", "scene": "tab=communities" }
+      ]
+    },
+    {
+      "id": "seen",
+      "for": "everyone",
+      "title": "What an owner has seen stays theirs",
+      "caption": "Under “What I've seen”, an owner notes what an app did on their own Duo: one of six plain observations, with a note if they like. It is kept on the device as their own and is never mixed into what the directories say.",
+      "marks": ["records", "example"],
+      "photographs": [
+        { "label": "Folded", "shows": "The Shortlist tab with two kept observations under “What I've seen”", "scene": "tab=shortlist" }
+      ]
+    },
+    {
+      "id": "report",
+      "for": "everyone",
+      "title": "The report a community would get",
+      "caption": "“Your report” shows everything one community would receive, as text for a form or as JSON. Foldfinch sends nothing: the owner copies it and takes it there. The app is named by its App Store ID.",
+      "marks": ["records", "example"],
+      "photographs": [
+        { "label": "As text, for WorksOnDuo", "shows": "“Your report” for Petit Planet, as text, with WorksOnDuo chosen", "scene": "detail=1&myreport=worksonduo" },
+        { "label": "As JSON, for Is it Duo-ready?", "shows": "“Your report” for Petit Planet, as JSON, with Is it Duo-ready? chosen", "scene": "detail=1&myreport=isitduoready&as=json" }
+      ]
+    },
+    {
+      "id": "share",
+      "for": "everyone",
+      "title": "From the App Store's Share Sheet",
+      "caption": "On an app's page in the App Store, Share and then “Check Duo compatibility” gives the same answer without leaving the store. The app is matched by the App Store ID in the shared link, never by its name.",
+      "marks": ["records", "stand-in"],
+      "photographs": [
+        { "label": "Folded", "shows": "The Share Sheet lookup for Netflix (App Store ID 363590051), drawn inside the app", "scene": "surface=share&app=363590051" }
+      ]
+    },
+    {
+      "id": "siri",
+      "for": "everyone",
+      "title": "Asking Siri",
+      "caption": "Asked to check Netflix, Siri is given one sentence to say that names the sources, and a card to show. “Tell Foldfinch what I see” asks which app, offers the six observations and keeps the answer on the device. Nothing is sent.",
+      "marks": ["records", "example", "drawn"],
+      "photographs": [
+        { "label": "Checking an app", "shows": "What the check action hears, finds, says and shows for “netflix”", "scene": "@app=netflix" },
+        { "label": "Telling it what you see", "shows": "What the report action offers, says and shows for Petit Planet with black bars", "scene": "@app=petit&saw=bars&note=Only_when_turned_sideways&then=1" }
+      ]
+    },
+    {
+      "id": "source-worksonduo",
+      "for": "worksonduo",
+      "title": "WorksOnDuo in Foldfinch",
+      "caption": "WorksOnDuo has a page of its own: what Foldfinch reads from its public list, how much of that list was tested on a Duo, its licence and how every answer credits it, and its status words beside ours. Next to it is the report an owner could bring to WorksOnDuo, in WorksOnDuo's own status word.",
+      "marks": ["records", "example"],
+      "photographs": [
+        { "label": "Its page", "shows": "WorksOnDuo's page in Communities", "scene": "tab=communities&source=worksonduo" },
+        { "label": "A report for it", "shows": "“Your report” for Petit Planet, as text, with WorksOnDuo chosen", "scene": "detail=1&myreport=worksonduo" }
+      ]
+    },
+    {
+      "id": "source-duokits",
+      "for": "duokits",
+      "title": "DuoKits in Foldfinch",
+      "caption": "DuoKits has a page of its own: what Foldfinch reads from its public list, how much of that list was tested on a Duo, its licence and how every answer credits it, and its tiers beside our words. Next to it is the report an owner could bring to DuoKits, in DuoKits' own tier word.",
+      "marks": ["records", "example"],
+      "photographs": [
+        { "label": "Its page", "shows": "DuoKits' page in Communities", "scene": "tab=communities&source=duokits" },
+        { "label": "A report for it", "shows": "“Your report” for Petit Planet, as text, with DuoKits chosen", "scene": "detail=1&myreport=duokits" }
+      ]
+    },
+    {
+      "id": "source-isitduoready",
+      "for": "isitduoready",
+      "title": "Is it Duo-ready? in Foldfinch",
+      "caption": "Foldfinch reads nothing from Is it Duo-ready?: it found no data file there and no terms for reuse, so it shows none of the site's reports and links to the site. Next to its page is the report an owner could carry there themselves, in their own words.",
+      "marks": ["records", "example"],
+      "photographs": [
+        { "label": "Its page", "shows": "Is it Duo-ready?'s page in Communities", "scene": "tab=communities&source=isitduoready" },
+        { "label": "A report for it", "shows": "“Your report” for Petit Planet, as text, with Is it Duo-ready? chosen", "scene": "detail=1&myreport=isitduoready" }
+      ]
+    },
+    {
+      "id": "source-fitsduo",
+      "for": "fitsduo",
+      "title": "Fits Duo in Foldfinch",
+      "caption": "Foldfinch reads nothing from Fits Duo: it found no data file there and no terms for reuse, so it shows none of the site's reports and links to the site. Next to its page is the report an owner could carry there themselves, in their own words.",
+      "marks": ["records", "example"],
+      "photographs": [
+        { "label": "Its page", "shows": "Fits Duo's page in Communities", "scene": "tab=communities&source=fitsduo" },
+        { "label": "A report for it", "shows": "“Your report” for Petit Planet, as text, with Fits Duo chosen", "scene": "detail=1&myreport=fitsduo" }
+      ]
+    }
+  ]
+}

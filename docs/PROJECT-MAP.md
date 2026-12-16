@@ -12,11 +12,12 @@ What lives where in this repository and why it is arranged that way, so a newcom
 | `AGENTS.md` | Repository rules and commands for coworkers and agents | |
 | `CONTRIBUTING.md` | How to contribute, and the one extra rights grant this project asks for | Root, where GitHub looks for it |
 | `LICENSE` | AGPL-3.0 text | |
-| `package.json` | Root test command, the two design builds and the identity export | One command verifies the repository |
+| `package.json` | Root test command, the two design builds, the identity export and the showcase pictures | One command verifies the repository |
 | `docs/` | Durable project documentation | |
 | `docs/providers.md` | What each community source publishes and how we map it | Provider knowledge sits in one maintained place |
 | `docs/report-format.md` | The report a person can hand a community, field by field, as text and as JSON | What a maintainer reads to judge it; a test holds it to the code |
 | `docs/PRIVACY-AND-DATA.md` | Every request the app makes and everything it keeps, for a tester and for whoever reviews the app | One page to point at; it changes in the same commit as the code it describes |
+| `docs/testflight.md` | What Apple asks for before a build goes to outside testers, with the text to paste and what Apple's pages leave open | One page for whoever does the first upload; it names no person |
 | `docs/reference/` | Dated evidence, never rewritten | Evidence keeps its date |
 | `fixtures/` | Conformance corpus and real provider specimens | Shared by every implementation, in any language, so it sits above any one package |
 | `packages/compat-core/` | Portable core: listing recognition and provider adapters | Reused by every surface |
@@ -42,6 +43,7 @@ What lives where in this repository and why it is arranged that way, so a newcom
 - **The design direction sheet:** [`design/sheet/README.md`](../design/sheet/README.md), built with `npm run design:sheet`
 - **The identity's files:** [`brand/README.md`](../brand/README.md), written with `npm run brand:export`
 - **The iOS app:** [`products/ios/README.md`](../products/ios/README.md)
+- **The showcase pictures:** [`products/ios/showcase/README.md`](../products/ios/showcase/README.md): the written list of shots and the code that makes captioned pictures from a build's photographs, with `npm run showcase`
 - **The Safari extension:** `products/ios/SafariExtension/`: its manifest and two scripts in `web/`, and the Swift that answers them
 - **The actions for Siri and Shortcuts:** `products/ios/Foldfinch/Actions/`, and the script they run, built from `products/ios/Foldfinch/core/core.js`
 - **A person's own observation:** [`packages/plain-answer/src/sightings.js`](../packages/plain-answer/src/sightings.js)

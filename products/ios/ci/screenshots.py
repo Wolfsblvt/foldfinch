@@ -7,6 +7,10 @@ With no kind named, only the Duo is photographed: booting a simulator for the fi
 The pictures are how a build is checked without a device in hand: they show how each screen sits on each
 display. The app opens a named screen when it is launched with `-scene`, and shows what an action says
 and shows when it is launched with `-action`; see products/ios/README.md.
+
+The showcase pictures are made from these photographs. Whatever products/ios/showcase/shots.json asks for
+that is not photographed anyway is photographed too, and `photographs.json` in the output directory says
+which file shows which scene, in which pose and appearance.
 Nothing here reaches a network.
 """
 
@@ -17,8 +21,10 @@ import struct
 import subprocess
 import sys
 import time
+import zlib
 
 BUNDLE = "com.wolfsblvt.foldfinch"
+SHOTS = Path(__file__).resolve().parent.parent / "showcase" / "shots.json"
 NOTION, NETFLIX = 1232780281, 363590051
 
 # Each scene: its name, what the app is asked to open, and the system appearance it is photographed in.
@@ -80,8 +86,31 @@ POSES = [
 ]
 # A photograph of a display that is switched off is one flat colour and compresses to almost nothing.
 LIVE_BYTES = 40_000
+# How often a photograph is taken again, two seconds later, while it still differs from the one before.
+SETTLE_TRIES = 3
 # Which display showed the app while folded and while open, and how long its longer side is in pixels.
 found: dict[bool, tuple[str, int]] = {}
+# One entry per photograph taken: its file, the kind of device, the pose, the scene and the appearance.
+taken_photographs: list[dict] = []
+
+
+def showcase_wants(shots: list[dict], scenes: list[tuple]) -> tuple[list[tuple], dict[str, set[str]]]:
+    """What the showcase needs beyond the scenes above: the scenes to add, and per pose the scenes it wants.
+
+    A photograph the showcase asks for is the same as one taken anyway when the scene and the appearance
+    are the same. Each added scene costs the run about twenty seconds.
+    """
+    names = {(scene, appearance): name for name, scene, appearance in scenes}
+    added: list[tuple] = []
+    poses: dict[str, set[str]] = {}
+    for shot in shots:
+        for index, photograph in enumerate(shot["photographs"]):
+            key = (photograph["scene"], photograph.get("appearance", "light"))
+            if key not in names:
+                names[key] = f"showcase-{shot['id']}" + (f"-{index + 1}" if len(shot["photographs"]) > 1 else "")
+                added.append((names[key], *key))
+            poses.setdefault(photograph.get("pose", "folded"), set()).add(names[key])
+    return added, poses
 
 
 def run(*command: str) -> subprocess.CompletedProcess:
@@ -160,10 +189,46 @@ def photograph_duo(udid: str, target: Path, unfolded: bool) -> bool:
     return True
 
 
-def photograph_scenes(udid: str, destination: Path, prefix: str, names: tuple | None, unfolded: bool | None) -> None:
+def drawn_pixels(png: Path) -> bytes | None:
+    """What a photograph shows, apart from how its file happens to be written: its image data, unpacked."""
+    try:
+        data, at, packed = png.read_bytes(), 8, []
+        while at + 12 <= len(data):
+            length = struct.unpack(">I", data[at:at + 4])[0]
+            if data[at + 4:at + 8] == b"IDAT":
+                packed.append(data[at + 8:at + 8 + length])
+            at += 12 + length
+        return zlib.decompress(b"".join(packed))
+    except (OSError, struct.error, zlib.error):
+        return None
+
+
+def settled(take, target: Path) -> bool:
+    """Photographs until two photographs two seconds apart show the same, and keeps the last.
+
+    A fixed wait is not always enough: a busy runner has been photographed while the page was still laying
+    itself out, and while the simulator was still redrawing after a change of appearance. After
+    SETTLE_TRIES the last photograph is kept as it is, so a screen that never stops moving costs a bounded time.
+    """
+    taken = take()
+    for _ in range(SETTLE_TRIES):
+        if not taken:
+            return False
+        before = drawn_pixels(target)
+        time.sleep(2)
+        taken = take()
+        if taken and before is not None and drawn_pixels(target) == before:
+            return True
+    if taken:
+        print(f"{target.name}: still changing when it was photographed", flush=True)
+    return taken
+
+
+def photograph_scenes(udid: str, destination: Path, prefix: str, scenes: list[tuple], names: set | None,
+                      unfolded: bool | None) -> None:
     appearance = None
-    for name, scene, wanted in SCENES:
-        if names and name not in names:
+    for name, scene, wanted in scenes:
+        if names is not None and name not in names:
             continue
         if wanted != appearance:
             simctl("ui", udid, "appearance", wanted)
@@ -175,14 +240,24 @@ def photograph_scenes(udid: str, destination: Path, prefix: str, names: tuple | 
         # Every launch names a scene or an action. A launch without one would fetch the communities' real files.
         simctl("launch", udid, BUNDLE, *(("-action", scene[1:]) if scene.startswith("@") else ("-scene", scene)))
         # A photograph taken before the page has drawn shows only the launch colour.
-        time.sleep(7)
+        time.sleep(6)
         target = destination / f"{prefix}-{name}.png"
-        if unfolded is None:
+
+        def take() -> bool:
+            if unfolded is not None:
+                return photograph_duo(udid, target, unfolded)
+            target.unlink(missing_ok=True)
             simctl("io", udid, "screenshot", str(target), check=False)
-            taken = target.exists()
-        else:
-            taken = photograph_duo(udid, target, unfolded)
+            return target.exists()
+
+        taken = settled(take, target)
         print(target.name if taken else f"{target.name}: not taken", flush=True)
+        if taken:
+            kind, _, pose = prefix.partition("-")
+            taken_photographs.append({"file": target.name, "kind": kind, "pose": pose or None,
+                                      "scene": scene, "appearance": wanted})
+    # Written after every pose, so a run that is stopped for time still says what it photographed.
+    (destination / "photographs.json").write_text(json.dumps(taken_photographs, indent=1) + "\n", encoding="utf-8")
 
 
 def main(app: str, output: str, kinds: list[str]) -> None:
@@ -198,6 +273,11 @@ def main(app: str, output: str, kinds: list[str]) -> None:
               "tablet": pick(devices, "iPad Pro 13", "iPad Pro", "iPad")}
     destination = Path(output)
     destination.mkdir(parents=True, exist_ok=True)
+    added, wanted_in = showcase_wants(json.loads(SHOTS.read_text(encoding="utf-8"))["shots"], SCENES)
+    # All light scenes, then all dark ones, each in the order written: the simulator redraws everything when its
+    # appearance changes and photographs taken soon after have come out black, so it changes once in a pose.
+    scenes = sorted(SCENES + added, key=lambda scene: scene[2] != "light")
+    print(f"showcase: {len(added)} more to photograph:", ", ".join(name for name, _, _ in added) or "none", flush=True)
     for kind in kinds or ["duo"]:
         device = chosen[kind]
         if device is None:
@@ -213,7 +293,7 @@ def main(app: str, output: str, kinds: list[str]) -> None:
         simctl("launch", udid, BUNDLE, "-scene", "tab=lookup")
         time.sleep(12)
         if kind != "duo":
-            photograph_scenes(udid, destination, kind, BRIEF, None)
+            photograph_scenes(udid, destination, kind, scenes, set(BRIEF), None)
             simctl("shutdown", udid, check=False)
             continue
         hinge = build_hinge(destination.parent)
@@ -227,7 +307,8 @@ def main(app: str, output: str, kinds: list[str]) -> None:
                 # The displays take a few seconds to follow the hinge.
                 time.sleep(8)
             print(f"pose: {pose}", flush=True)
-            photograph_scenes(udid, destination, f"duo-{pose}", None if pose == "folded" else BRIEF, wanted_angle > 0)
+            names = None if pose == "folded" else set(BRIEF) | wanted_in.get(pose, set())
+            photograph_scenes(udid, destination, f"duo-{pose}", scenes, names, wanted_angle > 0)
         simctl("shutdown", udid, check=False)
     if not any(destination.glob("*.png")):
         raise SystemExit("No screenshot was taken")

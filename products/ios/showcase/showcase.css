@@ -1,0 +1,21 @@
+/* One showcase picture. The frame is plain on purpose: it takes no colour, type or mark from the app,
+   so a picture stays right whichever look the app has. Sizes match the ones lib.mjs counts with. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: #fff; }
+body {
+  font: 21px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  color: #1c1c1e;
+  -webkit-font-smoothing: antialiased;
+}
+.card { width: 1200px; padding: 56px; background: #fff; overflow: hidden; display: flex; }
+.card.side { gap: 48px; }
+.card.row { flex-direction: column; gap: 20px; }
+.column { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.whose { font-size: 15px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #6e6e73; }
+h1 { margin-top: 10px; font-size: 38px; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; }
+.caption { margin-top: 18px; color: #3a3a3c; }
+.foot { margin-top: auto; font-size: 15px; color: #6e6e73; }
+.photographs { flex: none; display: flex; gap: 24px; }
+figcaption { height: 26px; font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #6e6e73; }
+img, .missing { display: block; border-radius: 28px; border: 1px solid #d1d1d6; }
+.missing { display: grid; place-items: center; padding: 24px; text-align: center; font-size: 16px; color: #6e6e73; background: #f2f2f7; }
