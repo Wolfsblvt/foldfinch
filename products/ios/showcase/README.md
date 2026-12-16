@@ -33,7 +33,7 @@ A test refuses a picture that shows an owner's observation without the `example`
 
 A scene is the same query the design direction takes in its address, for example `detail=1&app=363590051` or `tab=communities&source=duokits`; [the direction's README](../../../design/direction/README.md) lists them. Apps are named by App Store ID.
 
-**Changing the list changes the set.** The build's photograph step reads this file too: a scene it would not photograph anyway is photographed for the showcase, in the pose the list asks for. A new scene costs the hosted build about fifteen seconds.
+**Changing the list changes the set.** The build's photograph step reads this file too: a scene it would not photograph anyway is photographed for the showcase, in the pose the list asks for. A new scene costs the hosted build about twenty seconds.
 
 ## Make the pictures
 
@@ -53,9 +53,9 @@ npm run showcase
 
 The output is in `artifacts/showcase/`. The PNGs need a Chromium-family browser: Chrome, Edge or Chromium where they are usually installed, or the one `SHOWCASE_BROWSER` names. It is run headless, with a profile of its own inside the output that is removed afterwards. Without a browser the pages are still written, and the command says the pictures were not made.
 
-The command fails when the list has a problem, when a photograph the list asks for was not taken, when a photograph is almost all one colour, or when a picture did not come out at its size. It says which.
+The command fails when the list has a problem, when a photograph the list asks for was not taken, when a photograph shows a screen that had not drawn, or when a picture did not come out at its size. It says which.
 
-**A screen that had not drawn is refused.** The simulator is photographed a few seconds after the app is launched, and now and then that is too early: the photograph is black, or the launch colour. Such a photograph is 95% one colour or more, where a drawn screen is around half. The picture it belongs to is then left out and named, so a blank picture is never handed on. It cannot see a page that drew only half its layout; the photograph step guards against that by photographing until the screen stops changing.
+**A screen that had not drawn is refused.** The simulator is photographed a few seconds after the app is launched, and now and then that is too early: the photograph is black, or the launch colour. Such a photograph holds only what the system draws at one edge, the clock and the column of controls, and is its ground colour everywhere else; a drawn page reaches across most of the screen. A photograph drawn across less than half its width is taken as undrawn. The picture it belongs to is then left out and named, so a blank picture is never handed on. It cannot see a page that drew only half its layout; the photograph step guards against that by photographing until the screen stops changing.
 
 ## Files
 
@@ -65,7 +65,7 @@ The command fails when the list has a problem, when a photograph the list asks f
 | `lib.mjs` | Reads and checks the list, lays a picture out, writes its page and the captions. No file access |
 | `build.mjs` | The command: finds the photographs, writes the pages, runs the browser |
 | `showcase.css` | The frame |
-| `png.mjs` | Reads a photograph far enough to tell a drawn screen from one that is almost one colour |
+| `png.mjs` | Reads a photograph far enough to tell a drawn screen from one whose page had not drawn |
 | `showcase.test.js`, `png.test.js` | Hold the list, the layout and the reading of a photograph to the rules above |
 
 ## Not settled

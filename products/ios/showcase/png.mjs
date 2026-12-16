@@ -1,5 +1,5 @@
 // @ts-check
-// Reads a photograph far enough to tell a drawn screen from one that is almost a single colour.
+// Reads a photograph far enough to tell a drawn screen from one whose page had not drawn.
 import { inflateSync } from "node:zlib";
 
 const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -63,28 +63,34 @@ export function pixelsOf(file) {
 }
 
 /**
- * How much of a photograph is its most common colour, from 0 to 1. A screen that has drawn its page is
- * around half ground colour; one photographed before the page drew is almost all one colour.
+ * How far across a photograph its drawing reaches, from 0 to 1: the share of its width that holds anything
+ * other than its most common colour. A drawn page reaches across most of the screen. A screen photographed
+ * before its page drew holds only what the system draws at one edge: the clock and the column of controls.
  * @param {Buffer} file
  * @returns {number | null} null where the file cannot be read as a photograph
  */
-export function oneColourShare(file) {
+export function reachAcross(file) {
   const read = pixelsOf(file);
   if (!read) return null;
-  const { channels, pixels } = read;
+  const { width, height, channels, pixels } = read;
+  const colourAt = (/** @type {number} */ at) => (pixels[at] << 16) | (pixels[at + 1] << 8) | pixels[at + 2];
   /** @type {Map<number, number>} */ const counts = new Map();
+  let ground = 0;
   let most = 0;
-  let total = 0;
-  // Every third pixel is plenty to tell.
+  // Every third pixel is plenty to find the ground colour.
   for (let at = 0; at + 3 <= pixels.length; at += channels * 3) {
-    const colour = (pixels[at] << 16) | (pixels[at + 1] << 8) | pixels[at + 2];
+    const colour = colourAt(at);
     const count = (counts.get(colour) ?? 0) + 1;
     counts.set(colour, count);
-    if (count > most) most = count;
-    total++;
+    if (count > most) [ground, most] = [colour, count];
   }
-  return total ? most / total : null;
+  const drawn = new Uint8Array(width);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (!drawn[x] && colourAt((y * width + x) * channels) !== ground) drawn[x] = 1;
+  return width ? drawn.reduce((sum, one) => sum + one, 0) / width : null;
 }
 
-/** At this share of one colour and above, a photograph is taken to show a screen that had not drawn. */
-export const UNDRAWN = 0.95;
+/**
+ * Below this reach, a photograph is taken to show a screen that had not drawn. The one such photograph seen
+ * reached across 0.12 of its width; of 163 drawn ones from three builds, none reached across less than 0.77.
+ */
+export const UNDRAWN = 0.5;

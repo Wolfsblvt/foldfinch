@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { deflateSync } from "node:zlib";
-import { UNDRAWN, oneColourShare, pixelsOf } from "./png.mjs";
+import { UNDRAWN, pixelsOf, reachAcross } from "./png.mjs";
 
 /** A chunk without a true checksum: the reader does not check it. @param {string} name @param {Buffer} body */
 const chunk = (name, body) => {
@@ -57,18 +57,18 @@ test("a photograph's pixels are read back whichever filter a row was written wit
 
 test("a screen that had not drawn is told from one that had", () => {
   const ground = [16, 16, 20, 255];
-  // All one colour but a clock in a corner: what a photograph taken too early looks like.
-  const early = png(90, 120, 4, (x, y) => (x > 70 && y < 12 ? [200, 200, 200, 255] : ground));
-  // Half ground, half content.
-  const drawn = png(90, 120, 4, (x, y) => (y % 2 ? [242, 245, 244, 255] : [(x * 7) & 255, (y * 5) & 255, 90, 255]));
-  assert.ok(/** @type {number} */ (oneColourShare(early.file)) >= UNDRAWN);
-  const share = /** @type {number} */ (oneColourShare(drawn.file));
-  assert.ok(share > 0.4 && share < 0.6, String(share));
+  // Only the system's column at one edge: what a photograph taken too early looks like.
+  const early = png(90, 120, 4, (x, y) => (x > 80 && y % 9 < 5 ? [200, 200, 200, 255] : ground));
+  // A nearly white screen with a few lines of text across it is still a drawn page.
+  const sparse = png(90, 120, 4, (x, y) => (y % 30 === 4 && x > 6 && x < 76 ? [28, 28, 30, 255] : [255, 255, 255, 255]));
+  assert.ok(/** @type {number} */ (reachAcross(early.file)) < UNDRAWN);
+  assert.ok(Math.abs(/** @type {number} */ (reachAcross(early.file)) - 9 / 90) < 1e-9);
+  assert.ok(/** @type {number} */ (reachAcross(sparse.file)) > UNDRAWN);
 });
 
 test("a file that is not such a photograph is not guessed at", () => {
-  assert.equal(oneColourShare(Buffer.from("not a picture")), null);
+  assert.equal(reachAcross(Buffer.from("not a picture")), null);
   const sixteen = png(4, 4, 4, () => [1, 2, 3, 255]).file;
   sixteen[24] = 16;
-  assert.equal(oneColourShare(sixteen), null);
+  assert.equal(reachAcross(sixteen), null);
 });

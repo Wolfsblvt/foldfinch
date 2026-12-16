@@ -19,7 +19,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { PROVIDERS } from "../../../packages/compat-core/src/index.js";
 import { loadSpecimens } from "../../../design/direction/specimens.mjs";
 import { canvasOf, captions, card, esc, fileName, footnote, heading, page, photographOf, problems, readShot } from "./lib.mjs";
-import { UNDRAWN, oneColourShare } from "./png.mjs";
+import { UNDRAWN, reachAcross } from "./png.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../..");
@@ -54,17 +54,15 @@ for (const part of ["pages", "pictures", "photographs"]) mkdirSync(resolve(outpu
 const css = readFileSync(resolve(here, "showcase.css"), "utf8");
 const about = { names, stamp };
 /** @type {{ shot: import("./lib.mjs").Shot, name: string, whole: boolean }[]} */ const made = [];
-/** @type {Set<string>} */ const undrawn = new Set();
 for (const [index, shot] of shots.entries()) {
   const name = fileName(shot, index);
   const files = shot.photographs.map((wanted) => {
     const file = photographOf(taken, wanted)?.file ?? null;
     if (!file || !existsSync(resolve(photographs, file))) return null;
     // A screen photographed before its page had drawn would pass for a picture of the app, so it is refused.
-    const share = oneColourShare(readFileSync(resolve(photographs, file)));
-    if (share === null || share < UNDRAWN) return file;
-    console.warn(`${name}: ${file} is ${Math.round(share * 100)}% one colour; the screen had not drawn when it was photographed`);
-    undrawn.add(file);
+    const reach = reachAcross(readFileSync(resolve(photographs, file)));
+    if (reach === null || reach >= UNDRAWN) return file;
+    console.warn(`${name}: ${file} is drawn across only ${Math.round(reach * 100)}% of its width; the screen had not drawn when it was photographed`);
     return null;
   });
   for (const file of files) if (file) copyFileSync(resolve(photographs, file), resolve(output, "photographs", file));

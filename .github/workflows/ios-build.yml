@@ -47,7 +47,7 @@ jobs:
     runs-on: xcode-27
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-    timeout-minutes: 65
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -167,7 +167,7 @@ jobs:
       - name: Photograph it in the simulator
         working-directory: products/ios
         continue-on-error: true
-        timeout-minutes: 45
+        timeout-minutes: 50
         env:
           KINDS: ${{ inputs.all_devices && 'duo phone tablet' || 'duo' }}
         run: python3 -B -u ci/screenshots.py build/simulator/Build/Products/Debug-iphonesimulator/Foldfinch.app build/screenshots $KINDS

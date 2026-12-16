@@ -98,7 +98,7 @@ def showcase_wants(shots: list[dict], scenes: list[tuple]) -> tuple[list[tuple],
     """What the showcase needs beyond the scenes above: the scenes to add, and per pose the scenes it wants.
 
     A photograph the showcase asks for is the same as one taken anyway when the scene and the appearance
-    are the same. Each added scene costs the run about fifteen seconds.
+    are the same. Each added scene costs the run about twenty seconds.
     """
     names = {(scene, appearance): name for name, scene, appearance in scenes}
     added: list[tuple] = []
