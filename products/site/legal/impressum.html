@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Impressum · Foldfinch</title>
+<meta name="robots" content="noindex, nosnippet">
+<meta name="theme-color" content="#F6F0E0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0C1B20" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header class="top">
+  <a class="lockup" href="/"><img src="/finch.svg" width="124" height="112" alt="">Foldfinch</a>
+</header>
+<main class="page">
+  <h1>Impressum</h1>
+  <p class="meta">Information pursuant to § 5 DDG</p>
+
+  <h2>Provider</h2>
+  <address>
+    {{operator.legalName}}<br>
+    {{operator.postalAddress.streetAddress}}<br>
+    {{operator.postalAddress.postalCode}} {{operator.postalAddress.locality}}<br>
+    {{operator.postalAddress.countryName}}
+  </address>
+  <p>{{operator.publisherName}} is the name Foldfinch is made and published under. It is not a company.</p>
+
+  <h2>Contact</h2>
+  <p>Email: <a href="mailto:{{contact.impressum}}">{{contact.impressum}}</a></p>
+  <p><a href="{{direct.href}}">{{direct.label}}</a></p>
+</main>
+<footer class="foot foot-wide">
+  <p>A Wolfsblvt Works product. Not affiliated with or endorsed by Apple.</p>
+  <nav aria-label="Legal"><a href="/privacy/">Privacy and data</a><a href="/impressum/" aria-current="page">Impressum</a></nav>
+</footer>
+</body>
+</html>

@@ -14,6 +14,7 @@ Rules and commands that apply to this repository only: Foldfinch, a community-po
 | Build the design direction sheet | `npm run design:sheet` |
 | Write the identity's files and the app's icons | `npm run brand:export` |
 | Make the showcase pictures from a run's photographs | `npm run showcase` |
+| Build the page at foldfinch.app with a made-up operator, to look at | `npm run site:preview` |
 
 Node.js 22 or newer. No install step: the core has no dependencies. The iOS app builds only in the `iOS app` workflow, unsigned; there is no local Swift toolchain. Details in [Development](docs/DEVELOPMENT.md).
 

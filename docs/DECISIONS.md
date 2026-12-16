@@ -8,6 +8,17 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 
 ## Decided
 
+### foldfinch.app shows one small page until the whole website exists
+
+- **Date:** 2026-12-16 · **By:** Wolf decided what the address shows. The Lead placed the work; Mira built it and chose the shape below.
+- **Decision:** the address shows a tiny landing page with three links: the app, the repository on GitHub and the Wolfsblvt Works website. Wolf: "It should show a tiny landing page linking to testflight/app and the GitHub repo, and Wolfsblvt Works website, for now. That is it. I will build the whole website soon."
+- **What is on it:** the finch, the name, "Compatibility for iPhone Duo", one sentence, and the three links, each showing where it leads. The app is shown as coming and is not a link until a public TestFlight link exists; then it becomes the page's one gold action. Paper by day and night by night, as the sheet gives the website. Source and how it is built are in [its README](../products/site/README.md).
+- **It carries an Impressum and privacy information of its own,** at `/impressum/` and `/privacy/`, because a public website published from Germany owes them however small it is. Both are kept out of search results and stay reachable.
+- **The front page is plain files; the two legal pages are filled when the site is built.** They must show the publisher's name and postal address, and this repository is public and does not hold them. One script with no dependencies puts them in from a record handed over at build time, and refuses to write the published site without it or with a made-up one. **Rejected:** pointing at the legal pages of wolfsblvt.works, whose privacy information describes a different site; and committing the pages filled in.
+- **No framework, and nothing that runs in the browser.** Three small pages that are meant to be replaced do not need one. The whole website chooses its own.
+- **Nothing is fetched from anywhere else.** No web font, no analytics, no embedded content. The name is set in the system face, as everywhere until the wordmark is chosen.
+- **Not decided here:** where the site is served from and when it goes live, which is the host's work and not this repository's; what the privacy page says about how long the host keeps a record of requests, which is written once the hosting exists; and everything about the whole website.
+
 ### The store shows "Foldfinch" with the subtitle "Compatibility for iPhone Duo"
 
 - **Date:** 2026-12-16 · **By:** Wolf.
@@ -219,7 +230,7 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 - **Whether the Duo's Safari can be shown an App Store page at all.** Seen on an iPhone Duo on 10 December 2026: App Store links open the App Store app. Measured the same day from a desktop: asked as an iPhone or as an iPad's mobile Safari, `apps.apple.com` answers an app's address with a redirect into the App Store app, and no page. Asked as a Mac, which is what an iPad's Safari says by default and what "Request Desktop Website" says, it answers with the page. Whether "Request Desktop Website" works on the Duo has not been tried. The extension stays in the build either way.
 - **Where the reading rules and the words live.** `packages/web-section` imports them from `design/direction/`, which is still a proposal. Once the direction is accepted they belong in a package; until then a shared package leans on a proposal folder.
 - **The wordmark.** The finch and its colours are chosen, above, and exist as [files](../brand/README.md). The typeface for the name is not chosen and its rights are not settled, so there is no file of the name or of the lockup: the name is set in the system face.
-- **Domain.** `foldfinch.app` is registered (Wolf, 16 December 2026). `foldfinch.com` belongs to someone else. What the domain serves, and which address under it is the project's contact, is not decided.
+- **Domain.** `foldfinch.app` is registered (Wolf, 16 December 2026). `foldfinch.com` belongs to someone else. What the address shows for now, and that people write to `contact@foldfinch.app`, are decided, above. The page is built and not yet published.
 - **Merge policy and the compact vocabulary shown to users.** Belongs to the Lead and the experience worker together, after the first rendered design direction. A proposal now exists in [`design/direction/`](../design/direction/README.md); it is not accepted until the owner has reacted to the rendered direction.
 - **What the App Store app hands to the Share Sheet, and whether it offers the action at all.** The action asks to be offered for a link or text, and reads the App Store ID from whichever it gets. Nothing found says what the App Store app shares. Only a Duo can show it.
 - **Whether a community's form opens from the Share Sheet.** The report action is there; a form the system will not open is copied instead. Only a Duo shows which happens. Showing a community's site inside the sheet, in the system's own browser view, might work and has not been tried or chosen.
