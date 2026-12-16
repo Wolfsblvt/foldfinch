@@ -8,6 +8,14 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 
 ## Decided
 
+### The store shows "Foldfinch" with the subtitle "Compatibility for iPhone Duo"
+
+- **Date:** 2026-12-16 · **By:** Wolf.
+- **Decision:** the app's name in the store is "Foldfinch" and its subtitle is "Compatibility for iPhone Duo". Its categories are Utilities, then Reference. The address people write to is `contact@foldfinch.app`.
+- **Why:** Wolf wants "compatibility" and "for iPhone Duo" prominent in the title and presentation; the name alone does not say what the app is for. "contact" is the name his other sites use.
+- **The first outside test keeps the Safari extension.** Wolf: "Safari stays. It's just not a primary focus for the first alpha test. It will be improved upon for sure and be noted as such."
+- **Not decided here:** the long description, keywords and screenshots of a public store page.
+
 ### Versions below 1.0 are test builds; 1.0.0 is the first public release
 
 - **Date:** 2026-12-16 · **By:** Wolf.
@@ -210,7 +218,6 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 
 - **Whether the Duo's Safari can be shown an App Store page at all.** Seen on an iPhone Duo on 10 December 2026: App Store links open the App Store app. Measured the same day from a desktop: asked as an iPhone or as an iPad's mobile Safari, `apps.apple.com` answers an app's address with a redirect into the App Store app, and no page. Asked as a Mac, which is what an iPad's Safari says by default and what "Request Desktop Website" says, it answers with the page. Whether "Request Desktop Website" works on the Duo has not been tried. The extension stays in the build either way.
 - **Where the reading rules and the words live.** `packages/web-section` imports them from `design/direction/`, which is still a proposal. Once the direction is accepted they belong in a package; until then a shared package leans on a proposal folder.
-- **Store presentation.** Recommended and not yet ratified: app name "Foldfinch", subtitle "Compatibility for iPhone Duo". Wolf wants "compatibility" and "for iPhone Duo" prominent in the title and presentation.
 - **The wordmark.** The finch and its colours are chosen, above, and exist as [files](../brand/README.md). The typeface for the name is not chosen and its rights are not settled, so there is no file of the name or of the lockup: the name is set in the system face.
 - **Domain.** `foldfinch.app` is registered (Wolf, 16 December 2026). `foldfinch.com` belongs to someone else. What the domain serves, and which address under it is the project's contact, is not decided.
 - **Merge policy and the compact vocabulary shown to users.** Belongs to the Lead and the experience worker together, after the first rendered design direction. A proposal now exists in [`design/direction/`](../design/direction/README.md); it is not accepted until the owner has reacted to the rendered direction.
