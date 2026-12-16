@@ -180,6 +180,11 @@ body:has(#th-dark:checked):has(#a-tint:checked) .dev, body:has(#a-tint:checked) 
 .chip .gl { width: 26px; height: 18px; }
 .sech { margin-top: 22px; font-size: 13px; color: var(--ink2); display: flex; justify-content: space-between; align-items: baseline; }
 .sech .lnk { font-size: 15px; }
+.aboutname { margin: 9px 4px 10px; }
+.aboutname span { display: block; }
+.aboutname svg { display: block; height: 26px; width: auto; }
+.aboutname .n, body:has(#th-dark:checked) .aboutname .d, .dev.force-dark .aboutname .d { display: none; }
+body:has(#th-dark:checked) .aboutname .n, .dev.force-dark .aboutname .n { display: block; }
 .h3 { margin-top: 26px; font: 700 20px/1.2 var(--display); letter-spacing: -.015em; display: flex; align-items: center; justify-content: space-between; }
 .h3 + .sub { margin-top: 4px; }
 

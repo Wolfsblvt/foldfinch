@@ -8,6 +8,16 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 
 ## Decided
 
+### The app shows its name once, in About
+
+- **Date:** 2026-12-16 · **By:** Wolf. Mira asked and drew it.
+- **Decision:** The app shows the lockup, the finch beside the drawn name, in one place: at the top of About in Settings, above the version. Asked whether the app should show it there or nowhere, Wolf: "Yes, in About".
+- **Why there:** About is where a person looks to see whose app this is. When the name's typeface was chosen, no screen of the app showed the name beside the finch; only the design sheet did.
+- **Everything else keeps the system's titles.** No screen takes the drawn name as its heading, and "Foldfinch" in a sentence stays running text.
+- **How it is drawn:** from the identity's own files, the one made for a light ground by day and the one for a dark ground by night. It grows with the text size a person has set.
+- **Rejected:** showing it nowhere, and leaving the name to the label the home screen puts under the icon.
+- **Not checked:** how it sits on a real iPhone Duo. It was seen only in the app's screens as a browser draws them.
+
 ### The name is drawn in Bricolage Grotesque, and only the name
 
 - **Date:** 2026-12-16 · **By:** Wolf chose the typeface. Mira proposed four and drew the files.
@@ -18,7 +28,7 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 - **Everything else stays in the system face:** the app's words, the website's and the store's. "Foldfinch" in a sentence is running text.
 - **The licence is the SIL Open Font License 1.1.** It lets the typeface be used for this, and it says of itself that it does not cover what is made with a typeface. The letters' outlines kept here were read out of the typeface's file, so its copyright line and the licence's text are kept beside them. This is a reading of the licence, not legal advice.
 - **Rejected:** Fraunces, a soft serif; Figtree, the one nearest the system face; and Atkinson Hyperlegible Next, drawn so letters cannot be mistaken. Also rejected: leaving the name in the system face. Apple licenses San Francisco for mock-ups of interfaces on its own systems, so a file of the name could not be made from it.
-- **Not decided here:** whether "Foldfinch" is free to use as a mark, which is open, below. The app has no screen that shows the name beside the finch today; whether one should is a design choice nobody has made.
+- **Not decided here:** whether "Foldfinch" is free to use as a mark, which is open, below. Where the app itself shows the drawn name was decided the same day, above.
 
 ### foldfinch.app shows one small page until the whole website exists
 

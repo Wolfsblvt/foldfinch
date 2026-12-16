@@ -134,6 +134,8 @@ const PRIVACY_PAGE = "https://github.com/Wolfsblvt/foldfinch/blob/main/docs/PRIV
 
 // The three app icons, as the identity's own drawings. The build hands them in from `brand/bundle/`.
 const APP_ICONS = /** @type {Record<string, string>} */ (/** @type {any} */ (globalThis).APP_ICONS ?? {});
+// The finch beside the name, as the identity's own drawings: one for a light ground, one for a dark. From `brand/bundle/` too.
+const LOCKUPS = /** @type {Record<string, string>} */ (/** @type {any} */ (globalThis).LOCKUPS ?? {});
 // Night is the icon the app comes with. The names are the ones the app's own code knows them by.
 const APP_ICON_CHOICES = /** @type {const} */ ([{ id: "night", name: "Night" }, { id: "gold", name: "Gold" }, { id: "paper", name: "Paper" }]);
 // Whether a drawing's lines take the colour code, or every drawing stays in ink.
@@ -1182,6 +1184,14 @@ export function mount(container, options = {}) {
     /** @param {{ version: string, build: string | null }} about */
     const versionRow = (about) => row(`Version ${about.build ? `${about.version} (${about.build})` : about.version}`,
       "Diagnostics, for when something is off.", () => select({ type: "diagnostics" }), "diagnostics:");
+    // The one place the app shows its name as a drawing: the finch beside it, above what the app says about itself.
+    // Both drawings are there, and the look decides which one shows, so it follows a change of look without being drawn again.
+    const nameDrawn = () => {
+      if (!LOCKUPS["on-light"] || !LOCKUPS["on-dark"]) return null;
+      const holder = h("div", { class: "about-name" });
+      for (const appearance of ["on-light", "on-dark"]) holder.append(Object.assign(h("span", { class: appearance }), { innerHTML: LOCKUPS[appearance] }));
+      return holder;
+    };
     const inner = h("div", { class: "pane-inner" }, h("h1", { class: "large-title" }, "Settings"),
       h("h3", { class: "section-title" }, "From anywhere"),
       h("div", { class: "card" },
@@ -1197,6 +1207,7 @@ export function mount(container, options = {}) {
       h("div", { class: "card" }, ...feeds.map((provider) => row(provider.name, currentLine(provider)))),
       st.onRefresh ? h("button", { class: "btn btn-soft", style: "margin-top:10px", onclick: retry }, "Check for newer data") : null,
       h("h3", { class: "section-title" }, "About"),
+      nameDrawn(),
       // Short on purpose: one line each. What privacy means in full is one tap away, on its own screen.
       h("div", { class: "card" }, st.about ? versionRow(st.about) : null,
         row("Private", "What you look up is never sent to us. No server, no analytics.", () => select({ type: "privacy" }), "privacy:"),
