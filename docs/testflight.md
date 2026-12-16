@@ -70,7 +70,7 @@ Left empty here. It is shown to every tester and is the reply-to address of invi
 > 5. Under Shortlist, add what you saw for an app, open it and look at "Your report". Would you send that to a community?
 > 6. Safari: the build contains an extension that adds a section to app pages on apps.apple.com. On iPhone those links open the App Store app instead, so you will probably never see it. Tell us if you do.
 >
-> If something is off, Settings → Version and diagnostics → Copy diagnostics gives a few lines to send with your feedback. They contain nothing about you or what you looked up.
+> If something is off, Settings → About → Version → Copy diagnostics gives a few lines to send with your feedback. They contain nothing about you or what you looked up.
 
 Each later build gets its own text: what changed, and what to try again.
 
@@ -154,7 +154,7 @@ Nothing to enter. The app's `Info.plist` sets `ITSAppUsesNonExemptEncryption` to
 - **What the policy must say.** Guideline 5.1.1 asks it to identify what data the app collects, how, and every use of it; to confirm that third parties the data is shared with protect it equally; and to explain retention and deletion and how a person withdraws consent or asks for deletion.
 - **What it must name: nothing about the publisher.** The guideline does not ask the policy to name the developer, a company, a contact person, an address or an email. Separately, guideline 1.5 asks that the app and its support address give people an easy way to reach the developer.
 
-**Ours.** The app already links, from Settings, to the [privacy page](PRIVACY-AND-DATA.md) in this repository, and that page states what 5.1.1 asks for: what leaves the device, what stays, how long, and how to remove it. Its address can be entered as the privacy policy URL today. It names no operator, on purpose. Apple's guideline does not require one; whether the law that applies to the publisher does, for example an imprint or a named controller, is a separate question for the owner, and a page that names a person belongs on a site the owner runs, not in this repository.
+**Ours.** The app already links to the [privacy page](PRIVACY-AND-DATA.md) in this repository, at the end of the Privacy screen that Settings → About → Private opens, and that page states what 5.1.1 asks for: what leaves the device, what stays, how long, and how to remove it. Its address can be entered as the privacy policy URL today. It names no operator, on purpose. Apple's guideline does not require one; whether the law that applies to the publisher does, for example an imprint or a named controller, is a separate question for the owner, and a page that names a person belongs on a site the owner runs, not in this repository.
 
 ## What could not be settled
 

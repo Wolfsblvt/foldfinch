@@ -25,7 +25,7 @@
       "id": "communities",
       "for": "everyone",
       "title": "Every source by its own name",
-      "caption": "The Communities tab lists where everything comes from: the two sites where Duo owners report, and the two directories Foldfinch reads. Each has a page of its own, and an owner can set the site they usually report to.",
+      "caption": "The Communities tab lists where everything comes from, each by name and address: the two sites where Duo owners report, and the two directories Foldfinch reads. Each has a page of its own, and an owner can set the site they usually report to.",
       "marks": ["records"],
       "photographs": [
         { "label": "Folded", "shows": "The Communities tab", "scene": "tab=communities" }
