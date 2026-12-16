@@ -8,6 +8,14 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 
 ## Decided
 
+### Versions below 1.0 are test builds; 1.0.0 is the first public release
+
+- **Date:** 2026-12-16 · **By:** Wolf.
+- **Decision:** every build that goes out through TestFlight is an alpha or beta and carries a version below 1.0, starting at 0.1.0. Version 1.0.0 is kept for the first official public release.
+- **Why:** a version says to a tester and to a source's maintainer what they are holding. A build numbered 1.0 would read as finished.
+- **What follows:** the app's `MARKETING_VERSION` and the version on the App Store Connect record stay equal and below 1.0 until that release. The build number rises with every hosted build and is what tells two builds of one version apart.
+- **Not decided here:** when a test version moves from 0.1 to 0.2, and what a build must hold to be called 1.0.0.
+
 ### What a tester's build carries: privacy manifests, the export answer, diagnostics and a privacy page
 
 - **Date:** 2026-12-15 · **By:** the Lead placed it as part of the plan for a first outside test; Mira built it and chose the shape below. Each point was checked against Apple's documentation as it read that day.
