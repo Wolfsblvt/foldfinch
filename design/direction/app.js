@@ -683,6 +683,36 @@ export function mount(container, options = {}) {
       h("p", { class: "cap", style: "margin:10px 4px 0" }, "Colour is extra. The drawing and the word always say it too."));
   }
 
+  /**
+   * What privacy means here, in full: what is asked of whom, and what stays. Settings says it in one
+   * line; this is the rest, and the public page behind it lists every request.
+   */
+  function privacyDetail() {
+    /** @param {string} title @param {string} words */
+    const fact = (title, words) => h("div", { class: "row" }, h("div", { class: "row-main" }, h("p", { class: "row-title wrap" }, title), h("p", { class: "row-sub" }, words)));
+    const inner = h("div", { class: "pane-inner" }, h("h2", { class: "large-title" }, "Privacy"),
+      h("p", { class: "foot", style: "margin:6px 0 0" }, `What you look up is never sent to us. ${APP} has no server, no account and no analytics.`));
+    // A browser shows the sample and asks nobody for icons, so only the app has the longer list.
+    if (!shelf) {
+      inner.append(h("div", { class: "card", style: "margin-top:14px" },
+        fact("Lookups stay on your device", `${APP} only downloads the public directories.`)));
+    } else {
+      inner.append(h("h3", { class: "section-title" }, "What leaves this device"),
+        h("div", { class: "card" },
+          fact("A request for the directories", "Each one's whole public file, so it says nothing about which app you look up."),
+          fact("The IDs of the apps on screen", "To Apple, to show their icons. Apple's App Store badge is asked for too, with nothing else."),
+          fact("A name you search for", "To Apple's App Store search, when you ask Siri or Shortcuts about an app the directories don't have, or tap “Look in the App Store” when adding what you see.")),
+        h("h3", { class: "section-title" }, "What stays on this device"),
+        h("div", { class: "card" },
+          fact("Your shortlist and what you saw", "A report leaves only when you copy or share it."),
+          fact("The apps you asked Siri about", "Their names, which Siri is given so it knows them."),
+          fact("What you tell Siri in your own words", `${APP} reads your sentence on this device, with Apple's on-device model where the device has one, and sends it nowhere.`)));
+    }
+    inner.append(h("div", { class: "route-actions", style: "margin-top:14px" }, ext(PRIVACY_PAGE, "Privacy, in full", "btn btn-soft")),
+      h("p", { class: "cap", style: "margin:8px 4px 0" }, "Every request and everything kept, on the project's page."));
+    return inner;
+  }
+
   function defaultSiteCard() {
     const card = h("div", { class: "card", role: "radiogroup", "aria-label": "My default report site" });
     const choices = [{ id: null, name: "Ask each time", sub: "Pick a site whenever you report." },
@@ -900,6 +930,7 @@ export function mount(container, options = {}) {
     else if (item?.type === "guide") content = item.id === "siri" ? siriDetail() : guideDetail(item.id === "share" ? "share" : "safari");
     else if (item?.type === "diagnostics") content = diagnosticsDetail();
     else if (item?.type === "look") content = lookDetail();
+    else if (item?.type === "privacy") content = privacyDetail();
     else content = legendDetail();
     detailPane.replaceChildren(content);
     detailPane.scrollTop = detailPane.dataset.key === JSON.stringify(item) ? top : 0;
@@ -1126,7 +1157,9 @@ export function mount(container, options = {}) {
       for (const provider of PROVIDERS.filter((item) => item.ownerReports === owners)) {
         card.append(h("button", { class: `row ${st.selected?.type === "provider" && st.selected.id === provider.id ? "is-selected" : ""}`, "data-item": `provider:${provider.id}`, onclick: () => select({ type: "provider", id: provider.id }) },
           monogram(provider.name, provider.name.length * 47),
-          h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, provider.name), h("span", { class: "row-sub" }, provider.collects)),
+          // The address is the source's own, from our list of sources. It is text here; the row opens the source's page.
+          h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, provider.name),
+            h("span", { class: "row-sub row-host" }, hostOf(provider.homepage)), h("span", { class: "row-sub" }, provider.collects)),
           h("span", { class: "chev" }, icon("chevron"))));
       }
       inner.append(h("h3", { class: "section-title" }, title), card);
@@ -1145,11 +1178,10 @@ export function mount(container, options = {}) {
       h("span", { class: "row-main" }, h("span", { class: "row-title", style: "display:block" }, title), h("span", { class: "row-sub" }, sub)),
       action ? h("span", { class: "chev" }, icon("chevron")) : null);
     const later = "Not in this build yet. See how it will work.";
-    // The version leads to the diagnostics: what to copy and send when something is off.
+    // The version comes first: it is what a tester is asked for, and it leads to what to copy and send.
     /** @param {{ version: string, build: string | null }} about */
-    const versionRow = (about) => row("Version and diagnostics",
-      `${about.build ? `${about.version} (${about.build})` : about.version}. What to send us when something is off.`,
-      () => select({ type: "diagnostics" }), "diagnostics:");
+    const versionRow = (about) => row(`Version ${about.build ? `${about.version} (${about.build})` : about.version}`,
+      "Diagnostics, for when something is off.", () => select({ type: "diagnostics" }), "diagnostics:");
     const inner = h("div", { class: "pane-inner" }, h("h1", { class: "large-title" }, "Settings"),
       h("h3", { class: "section-title" }, "From anywhere"),
       h("div", { class: "card" },
@@ -1165,15 +1197,12 @@ export function mount(container, options = {}) {
       h("div", { class: "card" }, ...feeds.map((provider) => row(provider.name, currentLine(provider)))),
       st.onRefresh ? h("button", { class: "btn btn-soft", style: "margin-top:10px", onclick: retry }, "Check for newer data") : null,
       h("h3", { class: "section-title" }, "About"),
-      h("div", { class: "card" }, row("Free, for good", "No paid features, no ads, no account."),
-        row("Private", shelf ?
-          `What you look up is never sent to us; ${APP} has no server. It downloads the public directories, and asks Apple for the icons of the apps on screen and for its App Store badge. When you ask Siri or Shortcuts about an app the directories don't have, or tap “Look in the App Store” when adding what you see, the name you gave goes to Apple's App Store search. What you saw yourself stays on this device, and so do the names of the apps you asked about, which Siri is given so it knows them. When you tell Siri what you see in your own words, ${APP} reads your sentence on this device, with Apple's on-device model where the device has one, and sends it nowhere.` :
-          `Lookups stay on your device. ${APP} only downloads the public directories.`),
-        h("div", { class: "row" }, h("span", { class: "row-main" }, ext(PRIVACY_PAGE, "Privacy, in full", "btn btn-plain"))),
+      // Short on purpose: one line each. What privacy means in full is one tap away, on its own screen.
+      h("div", { class: "card" }, st.about ? versionRow(st.about) : null,
+        row("Private", "What you look up is never sent to us. No server, no analytics.", () => select({ type: "privacy" }), "privacy:"),
+        row("Free, for good", "No paid features, no ads, no account."),
         row("Open source", "AGPL-3.0-or-later. Community data keeps its own licence and credit."),
-        row("Independent", "Not affiliated with Apple or the communities. App names belong to their owners."),
-        row("Support this project", "Optional. Everything stays free."),
-        st.about ? versionRow(st.about) : null));
+        row("Independent", "Not affiliated with Apple or the communities. App names belong to their owners.")));
     // The prototype's own switches sit here, out of the way, instead of floating over every screen.
     if (st.onPrototype) {
       inner.append(h("h3", { class: "section-title" }, "This prototype"),

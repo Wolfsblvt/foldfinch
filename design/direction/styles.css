@@ -227,6 +227,11 @@ body {
 .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
 .section-head .section-title { flex: 1; }
 .section-add { flex: none; width: 36px; height: 36px; margin: 0 2px 4px 0; background: var(--surface); color: var(--tint); }
+/* A source's address under its name: plain text, quieter than the line that says what the source is. */
+.row-host { display: block; color: var(--label-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-host + .row-sub { display: block; margin-top: 2px; }
+/* A title that is a short sentence may take a second line instead of being cut. */
+.row-title.wrap { white-space: normal; }
 .row-note { display: block; margin-top: 2px; color: var(--label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .placeholder-short { min-height: 0; padding: 48px 20px 4px; }
 .sheet-tall { min-height: min(64%, 540px); }

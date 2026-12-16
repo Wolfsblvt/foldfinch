@@ -57,7 +57,7 @@ Both may download the two directories' public files, as in the table above, and 
 
 ## Diagnostics
 
-Settings → Version and diagnostics shows which build and system this is, the device's model code, how many apps each directory's copy lists and when it was downloaded, why the last check failed if it did, and whether the extensions are in the build. "Copy diagnostics" puts that on the clipboard. It contains nothing about you, your shortlist, what you looked up or what you saw. It is sent nowhere unless you send it.
+Settings → About → Version opens "Version and diagnostics", which shows which build and system this is, the device's model code, how many apps each directory's copy lists and when it was downloaded, why the last check failed if it did, and whether the extensions are in the build. "Copy diagnostics" puts that on the clipboard. It contains nothing about you, your shortlist, what you looked up or what you saw. It is sent nowhere unless you send it.
 
 ## If you install through TestFlight
 

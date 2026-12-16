@@ -71,6 +71,9 @@ SCENES = [
     ("answer-dark", "detail=1", "dark"),
     ("appearance", "tab=settings&guide=look", "light"),
     ("shortlist-dark", "tab=shortlist", "dark"),
+    # Privacy in full, behind the one line About gives it, and Communities by night with each source's address.
+    ("privacy", "tab=settings&guide=privacy", "light"),
+    ("communities-dark", "tab=communities", "dark"),
     ("disagree-dark", f"detail=1&app={NOTION}", "dark"),
 ]
 # Enough to judge the layout in a pose, or on another device, without repeating every screen.
