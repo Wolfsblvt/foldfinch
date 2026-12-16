@@ -156,8 +156,8 @@ function reportSheet(item) {
 }
 
 function communities({ selected = null, cls = "" } = {}) {
-  const group = (title, owners) => `<div class="sech"><span>${title}</span></div><div class="rows">${PROVIDERS.filter((source) => source.ownerReports === owners).map((source) => `<div class="row${source.id === selected ? " sel" : ""}" style="min-height:76px">
-    <div class="mono" style="width:44px;height:44px">${esc(source.name[0])}</div><div><div class="hl">${esc(source.name)}</div><div class="sub">${esc(source.collects)}</div></div>${sym("chevron", "chev")}</div>`).join("")}</div>`;
+  const group = (title, owners) => `<div class="sech"><span>${title}</span></div><div class="rows">${PROVIDERS.filter((source) => source.ownerReports === owners).map((source) => `<div class="row${source.id === selected ? " sel" : ""}" style="min-height:76px;padding-block:9px">
+    <div class="mono" style="width:44px;height:44px">${esc(source.name[0])}</div><div><div class="hl">${esc(source.name)}</div><div class="sub host">${esc(new URL(source.homepage).host)}</div><div class="sub">${esc(source.collects)}</div></div>${sym("chevron", "chev")}</div>`).join("")}</div>`;
   return `<div class="pane ${cls}"><div class="lt">Communities</div><p class="sub" style="margin-top:6px">Everything here comes from these communities, and your reports go to them.</p>
     ${group("Where Duo owners report", true)}${group(`Directories ${NAME} uses`, false)}
     <div class="sech"><span>My default report site</span></div><div class="group"><div class="g"><div><div class="hl">Is it Duo-ready?</div><div class="sub">A fix to a listing always goes to the directory that has it.</div></div><span class="v">Change ${sym("chevron", "chev")}</span></div></div></div>`;
@@ -186,7 +186,7 @@ function settings({ selected = null, cls = "" } = {}) {
     <div class="sech"><span>My default report site</span></div><div class="group">${line("site", "Is it Duo-ready?", "Owner reports")}</div>
     <div class="sech"><span>Directory data</span></div><div class="group">${line("d1", "WorksOnDuo", "Updated 9 Dec 2026, downloaded today.", "")}${line("d2", "DuoKits", "Updated 9 Dec 2026, downloaded today.", "")}</div>
     <div class="btn soft" style="margin-top:10px">${sym("refresh")}Check for newer data</div>
-    <div class="sech"><span>About</span></div><div class="group">${line("free", "Free, for good", "No paid features, no ads, no account.", "")}${line("private", "Private", "What you look up is never sent to us.")}</div></div>`;
+    <div class="sech"><span>About</span></div><div class="group">${line("version", "Version 1.0 (57)", "Diagnostics, for when something is off.")}${line("private", "Private", "What you look up is never sent to us. No server, no analytics.")}${line("free", "Free, for good", "No paid features, no ads, no account.", "")}</div></div>`;
 }
 
 function appearance(cls = "") {

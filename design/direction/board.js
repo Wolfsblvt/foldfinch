@@ -210,6 +210,8 @@ function scene() {
       ...(asked.get("diag") === "1" ? { selected: { type: "diagnostics" } } : {}),
       // `guide=look` opens Appearance: the app's icon and the answer colours.
       ...(asked.get("guide") === "look" ? { selected: { type: "look" } } : {}),
+      // `guide=privacy` opens Privacy: what leaves the device and what stays.
+      ...(asked.get("guide") === "privacy" ? { selected: { type: "privacy" } } : {}),
       // `source=<provider id>` opens that community's own page.
       ...(PROVIDERS.some((provider) => provider.id === asked.get("source")) ? { selected: { type: "provider", id: asked.get("source") } } : {}),
       // `seen=add` opens the "What do you see?" sheet over the app.
