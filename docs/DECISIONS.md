@@ -8,6 +8,19 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 
 ## Decided
 
+### Your library takes the Shortlist's place, and is filled from screenshots
+
+- **Date:** 2026-12-16 · **By:** Wolf, on the Lead's Assignment. Mira designed it and asked the four.
+- **Decision:** The app's second place becomes the Library: the apps a person has, each with what the sources say about it on the Duo, and beside it what the person saw themselves. It can be filled in one go from screenshots of the list of apps in Settings, or of the list in the App Library.
+- **Why:** Wolf's idea: "We have a mode where you can build "your library". Means adding apps you own/have installed and want to check the state. And for easy bulk adding, we support bulk input from the screenshots of that settings page." And on the name read from a picture: "The matching against name is the same thing as adding a report via Siri."
+- **What holds:** a name only finds the app, by the rule Siri's actions use. What is kept is the App Store ID of an app the person left ticked or chose. The pictures are read on the device, go nowhere and are not kept. No link into Settings that Apple does not document: leading a person to the list is steps.
+- **The four choices, each against what was first proposed:**
+  - **The Library replaces the Shortlist** and is called Library. Not a fifth place. Wolf: "Yes, makes sense."
+  - **Names no directory has are looked up in Apple's App Store search by themselves.** Wolf: "if you use the function to upload your library screenshots you already acknowledged that this will be sent to Apple. It should be very much automatic, not a separate tap." Rejected: asking only on a tap. The screen says what goes to Apple before the pictures are chosen, and only those names are sent.
+  - **A name that is not certain has the first app chosen for it, marked as a guess.** Wolf: "First pick, with a question mark or other uncertain indicator. If no satisfying match can be found, then yes, left out and you pick." Rejected: every such name starting as left out.
+  - **Apple's own apps are added too.** Wolf: "Apple apps also Duo support that is better or worse. So I feel like we should add them too. Maybe in its own section though." Rejected: leaving them out. One with no page in the App Store has no App Store ID and cannot be kept.
+- **Where it stands:** designed in [`design/direction/`](../design/direction/README.md#your-library-and-adding-apps-from-screenshots), with stand-ins for the reading, the photo picker and the App Store search. The app still has the Shortlist. The native parts are separate work, and this is not part of the first outside test unless Wolf says so.
+
 ### The app shows its name once, in About
 
 - **Date:** 2026-12-16 · **By:** Wolf. Mira asked and drew it.
