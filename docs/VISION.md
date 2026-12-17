@@ -28,7 +28,7 @@ It answers where people choose apps:
 
 - **In Safari**, as a section on an App Store listing page, expandable into the evidence behind it.
 - **In the App Store app**, through the Share Sheet: "Check Duo compatibility".
-- **In the app itself**: paste or open a link, search what the communities know, keep a local shortlist.
+- **In the app itself**: paste or open a link, search what the communities know, keep a library of your own apps.
 
 And it sends people back to the communities that hold the evidence. When something is missing, wrong or out of date, the app leads to the right place to report it and makes that easy.
 
@@ -68,7 +68,7 @@ It should also feel honest. An answer says what is known and what it rests on, a
 | --- | --- |
 | Safari on iPhone and iPad | A compatibility section on App Store listing pages, with evidence, dates, source differences and report actions |
 | App Store app, via Share Sheet | A complete lookup for the shared app |
-| The app | Lookup, search, a local shortlist, reporting preferences including "My default report site", and a substantial Community & Sources section |
+| The app | Lookup, search, a library of your own apps, reporting preferences including "My default report site", and a substantial Community & Sources section |
 | iPad and ordinary iPhone | Research before buying or upgrading |
 | Chrome on desktop | The same section on App Store listings |
 | Safari on macOS | The same section, packaged for macOS |
