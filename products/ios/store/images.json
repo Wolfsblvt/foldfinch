@@ -21,15 +21,15 @@
             "front": true,
             "callouts": [
               {
-                "box": [0.165, 0.2, 0.53, 0.255],
+                "box": [0.17, 0.225, 0.53, 0.255],
                 "say": "What you see when you unfold",
                 "label": "top"
               },
               {
-                "box": [0.065, 0.618, 0.73, 0.1],
+                "box": [0.07, 0.635, 0.73, 0.105],
                 "say": "Who says so",
-                "label": "bottom",
-                "align": "right"
+                "label": [0.8, 0.81],
+                "align": "center"
               }
             ]
           }
@@ -41,13 +41,13 @@
             "width": 0.8,
             "callouts": [
               {
-                "box": [0.07, 0.255, 0.86, 0.18],
+                "box": [0.07, 0.258, 0.86, 0.185],
                 "say": "When you unfold",
                 "label": "top",
                 "align": "right"
               },
               {
-                "box": [0.07, 0.552, 0.86, 0.048],
+                "box": [0.035, 0.55, 0.93, 0.055],
                 "say": "Who says so",
                 "label": "bottom",
                 "align": "right"
@@ -62,13 +62,13 @@
             "width": 0.76,
             "callouts": [
               {
-                "box": [0.53, 0.155, 0.44, 0.13],
+                "box": [0.53, 0.2, 0.44, 0.13],
                 "say": "What you see when you unfold",
                 "label": "top",
                 "align": "right"
               },
               {
-                "box": [0.535, 0.348, 0.44, 0.032],
+                "box": [0.525, 0.395, 0.45, 0.033],
                 "say": "Who says so",
                 "label": "bottom",
                 "align": "right"
@@ -91,15 +91,16 @@
             "width": 1.84,
             "callouts": [
               {
-                "box": [0.522, 0.176, 0.385, 0.124],
+                "box": [0.515, 0.135, 0.39, 0.305],
                 "say": "Read on the device",
                 "label": [0.62, 0.27],
                 "align": "center"
               },
               {
-                "box": [0.522, 0.505, 0.392, 0.265],
+                "box": [0.522, 0.67, 0.39, 0.085],
                 "say": "Every guess is marked",
-                "label": "top"
+                "label": "top",
+                "align": "right"
               }
             ]
           }
@@ -111,13 +112,13 @@
             "width": 0.8,
             "callouts": [
               {
-                "box": [0.042, 0.115, 0.916, 0.17],
+                "box": [0.025, 0.13, 0.95, 0.225],
                 "say": "Read on the device",
                 "label": "top",
                 "align": "right"
               },
               {
-                "box": [0.042, 0.41, 0.916, 0.183],
+                "box": [0.042, 0.512, 0.916, 0.178],
                 "say": "Every guess is marked",
                 "label": "top",
                 "align": "right"
@@ -132,13 +133,13 @@
             "width": 0.76,
             "callouts": [
               {
-                "box": [0.521, 0.062, 0.461, 0.114],
+                "box": [0.507, 0.112, 0.478, 0.128],
                 "say": "Read on the device",
                 "label": "top",
                 "align": "right"
               },
               {
-                "box": [0.521, 0.264, 0.461, 0.127],
+                "box": [0.515, 0.348, 0.47, 0.117],
                 "say": "Every guess is marked",
                 "label": "top",
                 "align": "right"
@@ -161,14 +162,16 @@
             "width": 0.78,
             "callouts": [
               {
-                "box": [0.068, 0.2, 0.725, 0.245],
-                "say": "Two sources, two answers",
-                "label": "top"
+                "box": [0.07, 0.225, 0.73, 0.235],
+                "say": "Two answers",
+                "label": "top",
+                "align": "right"
               },
               {
-                "box": [0.068, 0.6, 0.725, 0.09],
-                "say": "Says what it rests on",
-                "label": "top"
+                "box": [0.06, 0.61, 0.745, 0.11],
+                "say": "What it rests on",
+                "label": "bottom",
+                "align": "right"
               }
             ]
           }
@@ -181,13 +184,13 @@
             "width": 0.8,
             "callouts": [
               {
-                "box": [0.07, 0.256, 0.86, 0.181],
+                "box": [0.035, 0.255, 0.93, 0.19],
                 "say": "Two answers",
                 "label": "top",
                 "align": "right"
               },
               {
-                "box": [0.07, 0.535, 0.86, 0.058],
+                "box": [0.035, 0.531, 0.93, 0.077],
                 "say": "What it rests on",
                 "label": "bottom",
                 "align": "right"
@@ -203,13 +206,13 @@
             "width": 0.76,
             "callouts": [
               {
-                "box": [0.535, 0.156, 0.435, 0.147],
+                "box": [0.525, 0.205, 0.45, 0.152],
                 "say": "Two sources, two answers",
                 "label": "top",
                 "align": "right"
               },
               {
-                "box": [0.535, 0.367, 0.44, 0.043],
+                "box": [0.525, 0.412, 0.45, 0.05],
                 "say": "Says what it rests on",
                 "label": "bottom",
                 "align": "right"
@@ -237,10 +240,10 @@
             "front": true,
             "callouts": [
               {
-                "box": [0.05, 0.405, 0.73, 0.29],
+                "box": [0.07, 0.355, 0.73, 0.36],
                 "say": "A ready report, nothing sent",
-                "label": "top",
-                "align": "right"
+                "label": [0.245, 0.935],
+                "align": "center"
               }
             ]
           }
@@ -252,13 +255,13 @@
             "width": 0.8,
             "callouts": [
               {
-                "box": [0.042, 0.213, 0.916, 0.205],
+                "box": [0.042, 0.233, 0.916, 0.205],
                 "say": "Report here",
                 "label": "top",
                 "align": "right"
               },
               {
-                "box": [0.042, 0.472, 0.916, 0.206],
+                "box": [0.042, 0.503, 0.916, 0.2],
                 "say": "What it reads",
                 "label": "bottom",
                 "align": "right"
@@ -273,13 +276,13 @@
             "width": 0.76,
             "callouts": [
               {
-                "box": [0.018, 0.114, 0.461, 0.143],
+                "box": [0.018, 0.168, 0.47, 0.145],
                 "say": "Where owners report",
-                "label": "top",
+                "label": "bottom",
                 "align": "right"
               },
               {
-                "box": [0.521, 0.181, 0.461, 0.116],
+                "box": [0.523, 0.226, 0.457, 0.118],
                 "say": "Says what it reads",
                 "label": "top",
                 "align": "right"
