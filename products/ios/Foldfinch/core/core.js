@@ -5,12 +5,15 @@
  * Swift fetches and keeps the providers' files; this reads them. An action started by Siri or
  * Shortcuts has no page to draw, so it asks here: which app a person meant, and what the sources say
  * about it, in plain words. It is the same code the pages run, so an answer heard is the answer seen.
+ * The app's native screens ask here too: for the rows of a list and the parts of an answer, as data
+ * they draw with system views.
  *
  * Everything crosses as text. Swift hands over a provider's file as it holds it and gets JSON back,
  * and whatever cannot be answered is `null`.
  */
 import { findApps, openLibrary, plainAnswer } from "../../../../packages/plain-answer/src/index.js";
 import { reportText } from "../../../../packages/plain-answer/src/report.js";
+import { screenAnswer, screenLegend, screenReport, screenRows, screenSearch, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
 import { SIGHTINGS, placeWords, readSeen, sightingSaid } from "../../../../packages/plain-answer/src/sightings.js";
 import { PROVIDERS } from "../../../../packages/compat-core/src/providers/registry.js";
 import { PlainURL } from "./url.js";
@@ -94,4 +97,30 @@ function answer(work) {
     const read = readSeen(JSON.parse(seen)), build = JSON.parse(about || "{}");
     return read ? reportText(read, { client: { name: "Foldfinch", version: build.version, build: build.build } }) : null;
   }),
+
+  // What the native screens draw. `status` is JSON: how far each provider's file has come, by provider
+  // id, as `pending`, `ok` or `failed`.
+
+  /** The words a drawing is read by. */
+  words: () => answer(() => screenWords()),
+  /** Every listed app as a row, in the order a list shows them. */
+  rows: () => answer(() => screenRows(open().library)),
+  /** What the list shows for what was typed. @param {string} query @param {string} filter  One of the filters, or "". */
+  search: (query, filter) => answer(() => screenSearch(open().library, typeof query === "string" ? query : "", typeof filter === "string" && filter ? filter : null)),
+  /** What stands above the list of every app. @param {string} status @param {boolean} sample */
+  summary: (status, sample) => answer(() => screenSummary(open().library, JSON.parse(status || "{}"), sample === true)),
+  /**
+   * One app's answer, part by part.
+   * @param {number} id
+   * @param {string} context  JSON: a name, developer and storefront for an app no directory lists, and `status`.
+   */
+  screen: (id, context) => answer(() => screenAnswer(open().library, Number(id), { ...JSON.parse(context || "{}"), label: "Foldfinch" })),
+  /** The key to the drawings. @param {string} status */
+  legend: (status) => answer(() => screenLegend(open().library, JSON.parse(status || "{}"))),
+  /**
+   * Where a report about one app can go.
+   * @param {number} id @param {string} focus  `tried`, `wrong` or `missing`.
+   * @param {string} context  JSON: a name and storefront for an app no directory lists, and `defaultSite`.
+   */
+  routes: (id, focus, context) => answer(() => screenReport(open().library, Number(id), /** @type {any} */ (focus), JSON.parse(context || "{}"))),
 };

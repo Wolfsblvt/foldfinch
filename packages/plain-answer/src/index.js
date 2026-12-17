@@ -22,7 +22,7 @@ const FEEDS = PROVIDERS.filter((provider) => provider.feed);
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 /** A provider's own date, which is a day in UTC. @param {string | null | undefined} iso */
-function day(iso) {
+export function day(iso) {
   const time = iso ? Date.parse(iso) : NaN;
   return Number.isNaN(time) ? null : DATE.format(time);
 }

@@ -8,6 +8,7 @@ import { bundleScript } from "../../../../design/direction/bundle.mjs";
 import { findAppStoreListing, parseAppStoreUrl } from "../../../../packages/compat-core/src/index.js";
 import { sampleFiles } from "../../../../design/direction/specimens.mjs";
 import { findApps, openLibrary, plainAnswer } from "../../../../packages/plain-answer/src/index.js";
+import { screenAnswer, screenLegend, screenReport, screenRows, screenSearch, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
 import { SIGHTINGS } from "../../../../packages/plain-answer/src/sightings.js";
 import { PlainURL } from "./url.js";
 
@@ -44,6 +45,33 @@ test("it answers as the modules do when a page runs them", () => {
   for (const query of ["netflix", "Notion", "a", "nothing by this name", "id363590051", "https://apps.apple.com/de/app/x/id999999999?l=en"]) {
     assert.deepEqual(core("find", query, 5), findApps(library, query, 5));
   }
+});
+
+test("it gives the native screens what the modules give, and nothing when asked nonsense", () => {
+  const core = bare();
+  const plain = (/** @type {unknown} */ value) => JSON.parse(JSON.stringify(value));
+  // Before any file: no rows, and a summary that says the directories are on their way.
+  assert.deepEqual(core("rows"), []);
+  assert.equal(core("summary", JSON.stringify({ worksonduo: "pending", duokits: "pending" }), false).loading, "Loading WorksOnDuo and DuoKits…");
+  for (const [id, text] of Object.entries(files)) core("load", id, text);
+  const { library } = openLibrary(files);
+  assert.deepEqual(core("words"), plain(screenWords()));
+  assert.deepEqual(core("rows"), plain(screenRows(library)));
+  assert.deepEqual(core("summary", "{}", true), plain(screenSummary(library, {}, true)));
+  assert.deepEqual(core("legend", "{}"), plain(screenLegend(library)));
+  for (const [query, filter] of [["", ""], ["not", ""], ["", "letterboxed"], ["netflix", "letterboxed"], ["https://apps.apple.com/de/app/some-app/id999999999", ""]]) {
+    assert.deepEqual(core("search", query, filter), plain(screenSearch(library, query, filter || null)), `${query} / ${filter}`);
+  }
+  const status = { duokits: "failed" };
+  for (const app of library.listed) {
+    assert.deepEqual(core("screen", app.id, JSON.stringify({ status })), plain(screenAnswer(library, app.id, { status, label: "Foldfinch" })), String(app.name));
+    assert.deepEqual(core("routes", app.id, "wrong", JSON.stringify({ defaultSite: "fitsduo" })), plain(screenReport(library, app.id, "wrong", { defaultSite: "fitsduo" })));
+  }
+  assert.equal(core("screen", 1441312370, JSON.stringify({ name: "TARGOBANK Banking" })).owners.line.startsWith("Duo owners post how apps run on these sites. Foldfinch can't"), true);
+  for (const call of [["summary", "not json", false], ["screen", 363590051, "not json"], ["legend", "not json"], ["routes", 363590051, "tried", "not json"]]) {
+    assert.equal(core(.../** @type {[string, ...unknown[]]} */ (call)), null, call.join(" "));
+  }
+  assert.deepEqual(core("search", 7, 7).ids.length, library.listed.length);
 });
 
 test("the apps named ahead of time are listed apps with a name, the most widely listed first", () => {
