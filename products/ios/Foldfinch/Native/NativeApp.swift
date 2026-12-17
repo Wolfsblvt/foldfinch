@@ -68,26 +68,33 @@ private struct JustDone: View {
 struct LookUp: View {
     @Environment(Directories.self) private var model
     @Environment(\.horizontalSizeClass) private var systemClass
-    /// How wide the display is, with the room the system keeps for its bars. Nothing is laid out before it is known.
-    @State private var width: CGFloat = 0
+    /// The display as Look Up stands on it. Nothing is laid out before it is known.
+    @State private var display = Display()
+
+    /// How wide the whole display is, with the room the system keeps for its bars, and how much of that room
+    /// is on the leading side.
+    private struct Display: Equatable {
+        var width: CGFloat = 0
+        var leading: CGFloat = 0
+    }
 
     /// From this width on there is room for the list and the answer side by side.
     private static let twoPanes: CGFloat = 700
 
     var body: some View {
-        let wide = width >= Self.twoPanes
+        let wide = display.width >= Self.twoPanes
         ZStack {
-            Look.ground
-                .ignoresSafeArea()
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            if width > 0 {
+            if display.width > 0 {
                 if wide && systemClass == .regular {
                     // Two panes, half the display each, so the fold runs between them and nothing crosses it.
                     // The system's split view keeps its first column to about a third, so the halves are laid
                     // out here; each is still the system's own navigation, with its own bar.
+                    // The fold is at the middle of the whole display, bars included, so the list ends there.
                     HStack(spacing: 0) {
                         NavigationStack { LookUpList() }
-                            .frame(width: width / 2)
+                            // Half a display is a phone's width: the list keeps a phone's margins.
+                            .environment(\.horizontalSizeClass, .compact)
+                            .frame(width: max(display.width / 2 - display.leading, 0))
                         NavigationStack { detail }
                     }
                     .environment(\.sideBySide, true)
@@ -105,6 +112,11 @@ struct LookUp: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Look.ground.ignoresSafeArea())
+        .onGeometryChange(for: Display.self) { proxy in
+            Display(width: proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing, leading: proxy.safeAreaInsets.leading)
+        } action: { display = $0 }
     }
 
     @ViewBuilder
