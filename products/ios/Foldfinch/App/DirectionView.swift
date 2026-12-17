@@ -68,8 +68,6 @@ struct DirectionView: UIViewRepresentable {
         /// the screenshots a person chooses.
         static let ports = ["feeds", "settings", "system", "icons", "mine", "store", "share", "shots"]
         private static let keptKey = "kept"
-        /// The Safari Web Extension's identifier, as fixed in docs/DECISIONS.md.
-        private static let safariExtension = "com.wolfsblvt.foldfinch.SafariExtension"
 
         private let sample: Bool
         private let store: FeedStore
@@ -143,9 +141,9 @@ struct DirectionView: UIViewRepresentable {
                     return (nil, "not understood")
                 }
                 if sample { return ("none", nil) }
-                if place == "shortcuts" { return (await Self.openShortcuts(), nil) }
-                if place == "own-page" { return (await Self.openOwnPage(), nil) }
-                return (await Self.openSafariExtensions(), nil)
+                if place == "shortcuts" { return (await Extensions.openShortcuts(), nil) }
+                if place == "own-page" { return (await Extensions.openOwnPage(), nil) }
+                return (await Extensions.openSafariSettings(), nil)
             case "icons":
                 // The page names apps only by App Store ID. Which address that means is decided here.
                 guard let ids = body["ids"] as? [NSNumber],
@@ -250,19 +248,6 @@ struct DirectionView: UIViewRepresentable {
             return ["pictures": list]
         }
 
-        /// Opens this app's own page in Settings, which is the one page of Settings an app may open.
-        /// The list of apps is one step back from there. Answers "settings" or "none".
-        private static func openOwnPage() async -> String {
-            guard let settings = URL(string: UIApplication.openSettingsURLString) else { return "none" }
-            return await UIApplication.shared.open(settings) ? "settings" : "none"
-        }
-
-        /// Opens the Shortcuts app, where the actions are. Answers "shortcuts" or "none".
-        private static func openShortcuts() async -> String {
-            guard let shortcuts = URL(string: "shortcuts://") else { return "none" }
-            return await UIApplication.shared.open(shortcuts) ? "shortcuts" : "none"
-        }
-
         /// Shows the system's share sheet for the person's report: as text, or as a file when the page
         /// names one. Answers "open", or "none" when there is nowhere to show it.
         private static func share(_ text: String, named name: String?, over view: UIView?, from button: CGRect) -> String {
@@ -296,41 +281,10 @@ struct DirectionView: UIViewRepresentable {
 
         /// The extensions this build carries, by bundle identifier, so the page never explains how to
         /// turn on something that is not there.
-        private static var extensions: [String] {
-            guard let folder = Bundle.main.builtInPlugInsURL,
-                let found = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
-            else { return [] }
-            return found.compactMap { Bundle(url: $0)?.bundleIdentifier }
-        }
+        private static var extensions: [String] { Extensions.identifiers }
 
-        /// Opens Safari's extension settings where the system offers that, and otherwise this app's own
-        /// page in Settings. Answers where it went: "extensions", "settings" or "none".
-        private static func openSafariExtensions() async -> String {
-            if #available(iOS 26.2, *) {
-                do {
-                    try await SFSafariSettings.openExtensionsSettings(forIdentifiers: [safariExtension])
-                    return "extensions"
-                } catch {
-                    // Not offered here, or the extension is not in this build. The app's page is the next best place.
-                }
-            }
-            guard let settings = URL(string: UIApplication.openSettingsURLString) else { return "none" }
-            return await UIApplication.shared.open(settings) ? "settings" : "none"
-        }
-
-        /// Whether the Safari section is turned on in Safari's settings: "on", "off", or "unknown" where
-        /// the system does not say, which is every system before iOS 26.2.
-        private static func safariExtensionState() async -> String {
-            guard #available(iOS 26.2, *) else { return "unknown" }
-            let enabled: Bool? = await withCheckedContinuation { continuation in
-                // Sendable, so the answer may come back on any thread without this class's isolation.
-                SFSafariExtensionManager.getStateOfExtension(withIdentifier: safariExtension) { @Sendable state, _ in
-                    continuation.resume(returning: state?.isEnabled)
-                }
-            }
-            guard let enabled else { return "unknown" }
-            return enabled ? "on" : "off"
-        }
+        /// Whether the Safari section is turned on in Safari's settings: "on", "off" or "unknown".
+        private static func safariExtensionState() async -> String { await Extensions.safariState() }
 
         /// The page reads a missing value as `null`.
         private static func orNull(_ value: String?) -> Any {

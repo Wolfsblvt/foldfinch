@@ -20,6 +20,14 @@ final class Directories {
         case legend
     }
 
+    /// What is open from Settings.
+    enum Setting: Hashable {
+        case guide(String)
+        case appearance
+        case privacy
+        case diagnostics
+    }
+
     /// A report someone asked to make: about which app, and which kind first.
     struct Ask: Identifiable, Hashable {
         let id: Int
@@ -28,6 +36,10 @@ final class Directories {
     }
 
     var place: Place = .lookup
+    /// The community whose page is open, by provider id.
+    var source: String?
+    /// What is open from Settings.
+    var setting: Setting?
     var picked: Pick?
     var reporting: Ask?
     var query = ""
@@ -49,6 +61,8 @@ final class Directories {
     private(set) var defaultSite: String?
     /// Whether drawings take the colour code.
     private(set) var inColour = true
+    /// The app's icon, as the system has it. Asked when the directories open.
+    private(set) var appIcon = AppIcon.night
     /// What was just done, said for a moment at the foot of the screen.
     private(set) var said: String?
 
@@ -68,6 +82,7 @@ final class Directories {
         guard !opened else { return }
         opened = true
         readKept()
+        appIcon = AppIcon.current
         let store = Launch.feeds
         let ids = await store.ids()
         for id in ids { status[id] = "pending" }
@@ -150,6 +165,66 @@ final class Directories {
         await Core.shared.routes(ask.id, focus: ask.focus, known: known[ask.id], defaultSite: defaultSite)
     }
 
+    // MARK: Communities and Settings
+
+    func sources() async -> Core.Sources? {
+        await Core.shared.sources()
+    }
+
+    func source(_ id: String) async -> Core.Source? {
+        await Core.shared.source(id, status: status, sample: sample, defaultSite: defaultSite)
+    }
+
+    func copyAges() async -> Core.CopyAges? {
+        await Core.shared.copyAges(status: status)
+    }
+
+    /// What a tester copies, with what the system says about the Safari section asked first.
+    func diagnostics() async -> Core.Diagnostics? {
+        var safariOn = "unknown"
+        if !sample { safariOn = await Extensions.safariState() }
+        return await Core.shared.diagnostics(status: status, sample: sample, built: Extensions.built, safariOn: safariOn)
+    }
+
+    func settings() async -> Core.SettingsList? {
+        await Core.shared.settings(built: Extensions.built)
+    }
+
+    func privacy() async -> Core.Privacy? {
+        await Core.shared.privacy()
+    }
+
+    func appearance() async -> Core.Appearance? {
+        await Core.shared.appearance()
+    }
+
+    /// A setup guide. The Share Sheet's is tried on the app last opened, else the first one saved, else the first listed.
+    func guide(_ which: String) async -> Core.Guide? {
+        var tryOn: Int?
+        if case .app(let id) = picked { tryOn = id }
+        tryOn = tryOn ?? saved.first ?? shown.first?.id ?? rows.keys.min()
+        return await Core.shared.guide(which, built: Extensions.built, app: tryOn)
+    }
+
+    // MARK: How the app looks
+
+    /// Changes the app's icon. The system confirms the change itself; where it refuses, the icon stays and
+    /// `failed` is said.
+    func chooseIcon(_ icon: AppIcon, failed: String) async {
+        guard !Launch.sample else {
+            appIcon = icon
+            return
+        }
+        let now = await AppIcon.choose(icon)
+        appIcon = now
+        if now != icon { say(failed) }
+    }
+
+    func setInColour(_ on: Bool) {
+        inColour = on
+        keep()
+    }
+
     // MARK: What the person kept
 
     func isSaved(_ id: Int) -> Bool {
@@ -167,7 +242,8 @@ final class Directories {
         keep()
     }
 
-    func makeDefault(_ site: String) {
+    /// Sets where reports go by default; nothing is "ask each time".
+    func makeDefault(_ site: String?) {
         defaultSite = site
         keep()
     }
@@ -198,6 +274,7 @@ final class Directories {
         var kept = Self.kept() ?? [:]
         kept["saved"] = saved
         if let defaultSite { kept["defaultSite"] = defaultSite } else { kept["defaultSite"] = NSNull() }
+        kept["colour"] = inColour ? "light" : "none"
         guard let data = try? JSONSerialization.data(withJSONObject: kept), let text = String(data: data, encoding: .utf8) else { return }
         UserDefaults.standard.set(text, forKey: Self.keptKey)
     }
@@ -216,6 +293,14 @@ final class Directories {
         if let typed = asked("q") { query = typed.replacingOccurrences(of: "_", with: " ") }
         if let narrowed = asked("filter") { filter = narrowed }
         if asked("legend") == "1" { picked = .legend }
+        if let id = asked("source") { source = id }
+        if asked("diag") == "1" { setting = .diagnostics }
+        switch asked("guide") {
+        case "privacy"?: setting = .privacy
+        case "look"?: setting = .appearance
+        case let which?: setting = .guide(which)
+        case nil: break
+        }
         guard let app = asked("app").flatMap({ Int($0) }) else { return }
         if asked("detail") == "1" { picked = .app(app) }
         if let focus = asked("report") { reporting = Ask(id: app, focus: focus) }

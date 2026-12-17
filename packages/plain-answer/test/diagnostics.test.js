@@ -1,7 +1,7 @@
 // @ts-check
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { diagnostics, diagnosticsText, stamp } from "./diagnostics.js";
+import { diagnostics, diagnosticsText, stamp } from "../src/diagnostics.js";
 
 const held = { name: "WorksOnDuo", state: /** @type {const} */ ("ok"), records: 1297, updated: "2026-12-09", saved: "2026-12-15T19:10:30Z", checked: "2026-12-15T20:02:00Z", problem: null };
 const info = {

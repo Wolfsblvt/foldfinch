@@ -13,7 +13,8 @@
  */
 import { findApps, openLibrary, plainAnswer } from "../../../../packages/plain-answer/src/index.js";
 import { reportText } from "../../../../packages/plain-answer/src/report.js";
-import { screenAnswer, screenLegend, screenReport, screenRows, screenSearch, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
+import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenGuide, screenLegend, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
+import { diagnostics, diagnosticsText } from "../../../../packages/plain-answer/src/diagnostics.js";
 import { SIGHTINGS, placeWords, readSeen, sightingSaid } from "../../../../packages/plain-answer/src/sightings.js";
 import { PROVIDERS } from "../../../../packages/compat-core/src/providers/registry.js";
 import { PlainURL } from "./url.js";
@@ -21,6 +22,8 @@ import { PlainURL } from "./url.js";
 if (typeof (/** @type {any} */ (globalThis).URL) !== "function") /** @type {any} */ (globalThis).URL = PlainURL;
 
 /** The providers that publish a file. */
+/** The public page that lists every request the app makes and everything it keeps. */
+const PRIVACY_PAGE = "https://github.com/Wolfsblvt/foldfinch/blob/main/docs/PRIVACY-AND-DATA.md";
 const FEEDS = PROVIDERS.filter((provider) => provider.feed).map((provider) => provider.id);
 /** Each provider's file as text, by provider id. @type {Record<string, string>} */
 const texts = {};
@@ -126,4 +129,51 @@ function answer(work) {
    * @param {string} context  JSON: a name and storefront for an app no directory lists, and `defaultSite`.
    */
   routes: (id, focus, context) => answer(() => screenReport(open().library, Number(id), /** @type {any} */ (focus), JSON.parse(context || "{}"))),
+  /** Communities: every source, and the choice of a default report site. */
+  sources: () => answer(() => screenSources({ label: "Foldfinch" })),
+  /**
+   * One source's own page.
+   * @param {string} id @param {string} context  JSON: `status`, `saved` (when each copy was saved, as ISO text), `sample` and `defaultSite`.
+   */
+  source: (id, context) => answer(() => screenSource(open(), String(id), { ...JSON.parse(context || "{}"), label: "Foldfinch" })),
+  /** How current each provider's copy is. @param {string} context  JSON: `status` and `saved`. */
+  data: (context) => answer(() => screenData(open(), JSON.parse(context || "{}"))),
+  /**
+   * What a tester copies when something is off: the rows, and the same as text to paste.
+   * @param {string} context  JSON: `about` (version and build), `device` (system and model), `sample`, `status`,
+   *   `copies` (each provider's `saved`, `checked` and `problem`), `built` (whether the Safari section and the
+   *   Share Sheet action are in this build) and `safariOn` (`on`, `off` or `unknown`).
+   */
+  diagnostics: (context) => answer(() => {
+    const more = JSON.parse(context || "{}");
+    const { library, updated } = open();
+    const status = more.status ?? {}, copies = more.copies ?? {};
+    const directories = PROVIDERS.filter((provider) => provider.feed).map((provider) => {
+      const state = status[provider.id] ?? (provider.id in updated ? "ok" : "failed");
+      let records = 0;
+      for (const app of library.apps.values()) records += app.observations.some((item) => item.provider === provider.id) ? 1 : 0;
+      const copy = copies[provider.id] ?? {};
+      return { name: provider.name, state, records: state === "ok" && provider.id in updated ? records : null,
+        updated: updated[provider.id] ?? null, saved: copy.saved ?? null, checked: copy.checked ?? null, problem: copy.problem ?? null };
+    });
+    const rows = diagnostics({ app: "Foldfinch", about: more.about ?? null, device: more.device ?? null, sample: more.sample === true,
+      directories, built: more.built ?? null, safariOn: more.safariOn ?? "unknown" });
+    return { ...screenDiagnostics(), rows, text: diagnosticsText(rows, new Date().toISOString()) };
+  }),
+  /** Settings' rows and About. @param {string} context  JSON: `built` and `about`. */
+  settings: (context) => answer(() => screenSettings(JSON.parse(context || "{}"))),
+  /** What privacy means in the app, in full, with the public page behind it. */
+  privacy: () => answer(() => screenPrivacy({ label: "Foldfinch", page: PRIVACY_PAGE })),
+  /** The choice of icon and of answer colours. */
+  appearance: () => answer(() => screenAppearance({ label: "Foldfinch" })),
+  /**
+   * How to set up Siri and Shortcuts, the Share Sheet, or Safari.
+   * @param {string} which @param {string} context  JSON: `built`, and `app`: an App Store ID to try the Share Sheet on.
+   */
+  guide: (which, context) => answer(() => {
+    const more = JSON.parse(context || "{}");
+    const id = Number(more.app);
+    const app = Number.isInteger(id) && id > 0 ? open().library.apps.get(id) ?? null : null;
+    return screenGuide(/** @type {any} */ (String(which)), { label: "Foldfinch", built: more.built ?? {}, app });
+  }),
 };
