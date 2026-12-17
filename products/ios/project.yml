@@ -51,6 +51,12 @@ targets:
         INAlternativeAppNames:
           - INAlternativeAppName: Fold Finch
         LSRequiresIPhoneOS: true
+        # Looking up the names from a person's screenshots goes on when they leave the app, as the system's
+        # continued-processing task. Its identifier is fixed in docs/DECISIONS.md; see NameLookups.swift.
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.wolfsblvt.foldfinch.names
+        UIBackgroundModes:
+          - processing
         # Export compliance: the only encryption is the system's own, for HTTPS through URLSession.
         # The app has no cryptography of its own and links no library that has. See docs/DEVELOPMENT.md.
         ITSAppUsesNonExemptEncryption: false

@@ -11,7 +11,9 @@ import WebKit
 /// the apps on screen; `IconStore` fetches and keeps those, and Apple's badge with them. It asks for what
 /// the person saw themselves; `SeenStore` keeps that. It asks for the system's share sheet when the
 /// person shares their own report. It asks for the screenshots a person chooses to be read; `Screenshots`
-/// shows the system's picker and reads them on the device. A link that leaves the page opens in the browser.
+/// shows the system's picker and reads them on the device. It hands over the names in them that no
+/// directory has, to be looked up in the App Store; `NameLookups` asks, keeps the answers and goes on when
+/// the person leaves the app. A link that leaves the page opens in the browser.
 struct DirectionView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator {
         // A launch that names a scene is a photograph: it reads the bundled sample and asks no provider.
@@ -64,9 +66,9 @@ struct DirectionView: UIViewRepresentable {
     final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandlerWithReply {
         /// What the page may ask the app for: a directory's file, what the person kept, to be taken to a
         /// place in the system, the icons of the apps it is showing, what the person saw themselves, the
-        /// App Store's search for a name, the system's share sheet for their own report, and the text of
-        /// the screenshots a person chooses.
-        static let ports = ["feeds", "settings", "system", "icons", "mine", "store", "share", "shots"]
+        /// App Store's search for a name, the system's share sheet for their own report, the text of the
+        /// screenshots a person chooses, and the looking up of the names in them.
+        static let ports = ["feeds", "settings", "system", "icons", "mine", "store", "share", "shots", "lookups"]
         private static let keptKey = "kept"
         /// The Safari Web Extension's identifier, as fixed in docs/DECISIONS.md.
         private static let safariExtension = "com.wolfsblvt.foldfinch.SafariExtension"
@@ -184,25 +186,17 @@ struct DirectionView: UIViewRepresentable {
                 // an app no directory lists. Apple's documented search is asked, as an action asks it,
                 // and the page gets App Store IDs with the names to show. A photograph asks nobody.
                 guard let name = body["name"] as? String, name.count <= 80 else { return (nil, "not understood") }
-                var apps: [StoreApp] = []
-                var problem: String?
-                if body["listed"] as? Bool == true {
-                    // One name of many, read from the person's screenshots, that no directory has. It
-                    // waits its turn at the pace Apple states, and the page is told when Apple refused.
-                    switch await AppSearch.shared.apps(listed: name) {
-                    case .apps(let listed): apps = listed
-                    case .wait: problem = "wait"
-                    case .unreachable: problem = "unreachable"
-                    }
-                } else {
-                    apps = await AppSearch.shared.apps(named: name)
-                }
                 var found: [[String: Any]] = []
-                for app in apps {
+                for app in await AppSearch.shared.apps(named: name) {
                     found.append(["id": app.id, "name": app.name, "developer": Self.orNull(app.developer)])
                 }
-                let reply: [String: Any] = ["apps": found, "problem": Self.orNull(problem)]
+                let reply: [String: Any] = ["apps": found, "problem": NSNull()]
                 return (reply, nil)
+            case "lookups":
+                // The names read from the person's screenshots that no directory has, looked up in the App
+                // Store at the pace Apple states. The app asks and keeps the answers, and the page asks how
+                // far it is. A photograph has its own stand-in in the page, and asks nobody.
+                return (lookups(body), nil)
             case "shots":
                 // A photograph has nobody to choose pictures, so it has the app draw made-up screens and
                 // read those back, with the same reading a person's pictures get.
@@ -233,6 +227,34 @@ struct DirectionView: UIViewRepresentable {
             default:
                 return (nil, "not understood")
             }
+        }
+
+        /// Answers the page about the looking up of names: starts it, says how far it is, keeps the review,
+        /// goes on, stops or ends it. Every answer is how far it is then, or `null` when there is none.
+        private func lookups(_ body: [String: Any]) -> Any {
+            let lookups = NameLookups.shared
+            if sample { return ["job": NSNull()] }
+            if let names = body["start"] as? [String] {
+                guard let review = body["review"] as? String, review.utf8.count < 2_000_000 else { return NSNull() }
+                lookups.start(names: names, review: review)
+            } else if let review = body["review"] as? String {
+                guard review.utf8.count < 2_000_000 else { return NSNull() }
+                lookups.save(review: review)
+                return true
+            } else if body["go"] != nil {
+                lookups.go()
+            } else if body["stop"] != nil {
+                lookups.stop()
+            } else if body["end"] != nil {
+                lookups.end()
+                return true
+            } else if body["kept"] != nil {
+                return ["job": lookups.status(from: 0, withReview: true)]
+            } else if body["status"] == nil {
+                return NSNull()
+            }
+            let from = (body["status"] as? NSNumber)?.intValue ?? 0
+            return ["job": lookups.status(from: from)]
         }
 
         /// What was read in each picture, as the page takes it: lines of text, each with its box.
@@ -336,6 +358,12 @@ struct DirectionView: UIViewRepresentable {
         private static func orNull(_ value: String?) -> Any {
             if let value { return value }
             return NSNull()
+        }
+
+        /// The system may end the page's process while the app is in the background for long, as it is
+        /// while names are looked up. The page is loaded again, and takes up what the app kept.
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            webView.reload()
         }
 
         func webView(

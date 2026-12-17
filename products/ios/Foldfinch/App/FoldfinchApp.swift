@@ -3,6 +3,12 @@ import SwiftUI
 
 @main
 struct FoldfinchApp: App {
+    init() {
+        // What lets the looking up of names from screenshots go on when the person leaves the app. The
+        // system asks for it at launch. A photograph asks the App Store nothing; see NameLookups.
+        if !Launch.sample { NameLookups.register() }
+    }
+
     var body: some Scene {
         WindowGroup {
             if !Launch.action.isEmpty {
