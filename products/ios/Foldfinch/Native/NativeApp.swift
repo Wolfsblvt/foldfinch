@@ -81,27 +81,39 @@ struct LookUp: View {
                 .ignoresSafeArea()
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             if width > 0 {
-                NavigationSplitView(columnVisibility: .constant(.all)) {
-                    LookUpList()
-                        // The fold runs down the middle, and nothing crosses it.
-                        .navigationSplitViewColumnWidth(width / 2)
-                        .toolbar(removing: .sidebarToggle)
-                } detail: {
-                    switch model.picked {
-                    case .app(let id):
-                        AnswerScreen(id: id).id(id)
-                    case .legend, nil:
-                        LegendScreen()
+                if wide && systemClass == .regular {
+                    // Two panes, half the display each, so the fold runs between them and nothing crosses it.
+                    // The system's split view keeps its first column to about a third, so the halves are laid
+                    // out here; each is still the system's own navigation, with its own bar.
+                    HStack(spacing: 0) {
+                        NavigationStack { LookUpList() }
+                            .frame(width: width / 2)
+                        NavigationStack { detail }
                     }
+                    .environment(\.sideBySide, true)
+                } else {
+                    // One pane: the answer comes over the list, and the system's Back returns to it.
+                    NavigationSplitView(columnVisibility: .constant(.all)) {
+                        LookUpList()
+                            .toolbar(removing: .sidebarToggle)
+                    } detail: {
+                        detail
+                    }
+                    // Unfolded and held upright the display is wide for a phone and still too narrow for two panes.
+                    .environment(\.horizontalSizeClass, .compact)
+                    .environment(\.sideBySide, false)
                 }
-                .navigationSplitViewStyle(.balanced)
-                // Unfolded and held upright the display is wide for a phone and still too narrow for two panes.
-                .environment(\.horizontalSizeClass, wide ? systemClass : .compact)
-                .environment(\.sideBySide, wide && systemClass == .regular)
-                // The panes are laid out afresh when the display folds or unfolds, so the list's half is
-                // measured from the display as it now is. What is chosen is kept by the model, not by the panes.
-                .id(wide)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var detail: some View {
+        switch model.picked {
+        case .app(let id):
+            AnswerScreen(id: id).id(id)
+        case .legend, nil:
+            LegendScreen()
         }
     }
 }
@@ -177,6 +189,7 @@ private struct LookUpList: View {
     private var top: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Look Up")
+                .padding(.top, 14)
                 .font(.largeTitle.weight(.bold))
                 .foregroundStyle(Look.ink)
                 .accessibilityAddTraits(.isHeader)
