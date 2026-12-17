@@ -67,7 +67,7 @@ Left empty here. It is shown to every tester and is the reply-to address of invi
 > 2. Look up apps you use. Is the answer clear, and is it right for what you see on your Duo?
 > 3. In the App Store, open an app's page, tap Share and choose "Check Duo compatibility". Does it show the right app, folded and unfolded?
 > 4. Say "Check an app with Foldfinch" or "Tell Foldfinch what I see" to Siri, or run the two actions from Shortcuts.
-> 5. Under Library, tap "Add from screenshots" and follow the steps: screenshot your list of apps in Settings, then choose the screenshots. Did it find your apps? Tell us which names it read wrongly, missed, or matched to the wrong app.
+> 5. Under Library, tap "Add from screenshots" and follow the steps: screenshot your list of apps in Settings, then choose the screenshots. Did it find your apps? Tell us which names it read wrongly, missed, or matched to the wrong app. While it looks names up, switch to another app for a while and come back, and once close Foldfinch from the app switcher and open it again: did it go on, and did you see how far it was?
 > 6. Under Library, "What I've seen": add what you saw for an app, open it and look at "Your report". Would you send that to a community?
 > 7. Safari: the build contains an extension that adds a section to app pages on apps.apple.com. On iPhone those links open the App Store app instead, so you will probably never see it. Tell us if you do.
 >

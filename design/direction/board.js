@@ -8,6 +8,7 @@ import { EXAMPLES, mount, useDirectories } from "./app.js";
 import { followDirectories, hostPort } from "./live.js";
 import { PRESENTATION_WORDS } from "../../packages/plain-answer/src/reading.js";
 import { EXAMPLE_SCREENS, listLines } from "./shots.js";
+import { readStatus } from "./lookups.js";
 import { PROVIDERS } from "../../packages/compat-core/src/providers/registry.js";
 import { readSeenList } from "../../packages/plain-answer/src/sightings.js";
 
@@ -33,7 +34,7 @@ const POSES = {
 };
 const SURFACES = { app: "The app", safari: "Safari section", share: "Share Sheet" };
 const SCENARIOS = { fresh: "Up to date", loading: "Loading", down: "A source is down", offline: "Offline", first: "First use" };
-const SHOTS = ["steps", "pick", "reading", "asking", "review", "offline", "blank", "done", "read"];
+const SHOTS = ["steps", "pick", "reading", "asking", "back", "live", "review", "offline", "blank", "done", "read"];
 
 const PETIT = 6776621908, NETFLIX = 363590051, NOTION = 1232780281, MCD = 922103212, WHATSAPP = 310633997;
 const ABSENT = EXAMPLES.find((example) => example.label.includes("Nothing known"))?.id ?? PETIT;
@@ -65,7 +66,9 @@ const WALL = [
   { title: "From screenshots: the steps", note: "Leading to the list of apps in Settings is steps. The button opens the one page an app may open.", pose: "outer", opts: { appId: PETIT, tab: "library", shotsAt: "steps" } },
   { title: "From screenshots: what was found", note: "Unfolded, beside the library. What needs a look comes first: the first app is chosen and marked as a guess.", pose: "inner", opts: { appId: PETIT, tab: "library", shotsAt: "review" } },
   { title: "From screenshots: found, folded", note: "Names no directory has were looked up in the App Store on the way. Apple's own apps have a section.", pose: "outer", opts: { appId: PETIT, tab: "library", shotsAt: "review" } },
-  { title: "From screenshots: asking the App Store", note: "Apple says how often it may be asked, so a long list takes minutes. It says how far it is, and can be stopped.", pose: "outer", opts: { appId: PETIT, tab: "library", shotsAt: "asking" } },
+  { title: "From screenshots: asking the App Store", note: "A long list takes minutes at Apple's pace. It counts what the directories placed and what Apple found, says how long the rest takes, and what happens if you leave.", pose: "outer", opts: { appId: PETIT, tab: "library", shotsAt: "asking" } },
+  { title: "From screenshots: back after leaving", note: "The app kept asking while you were elsewhere, and says how far it got.", pose: "outer", opts: { appId: PETIT, tab: "library", shotsAt: "back" } },
+  { title: "From screenshots: found so far, still asking", note: "What's found shows while the asking goes on. New finds come in below without moving what you're looking at.", pose: "outer", opts: { appId: PETIT, tab: "library", shotsAt: "live" } },
   { title: "From screenshots: the App Store can't be reached", note: "What the directories know is still found. The other names wait, and say so.", pose: "outer", opts: { appId: PETIT, tab: "library", shotsAt: "review", storeDown: true } },
   { title: "From screenshots: nothing readable", note: "Says what reads best, and offers to choose again.", pose: "outer", opts: { appId: PETIT, tab: "library", shotsAt: "blank" } },
   { title: "Loading", note: "One directory in, one still coming. The answer says which.", pose: "outer", opts: { appId: WHATSAPP, detail: true, scenario: "loading", hold: true } },
@@ -298,9 +301,9 @@ function solo(host = null) {
   const realOptions = () => !real ? store : {
     ...store,
     saved: new Set(kept.saved), names: kept.names, defaultSite: kept.defaultSite, intro: kept.intro, colour: kept.colour,
-    // One name of many from a person's screenshots, at the pace Apple states. The app says when Apple refused.
-    ...(ports?.store ? { onStoreName: (/** @type {string} */ name) => ports.store.postMessage({ name, listed: true })
-      .then((/** @type {any} */ reply) => ({ apps: readStore(reply), problem: ["wait", "unreachable"].includes(reply?.problem) ? reply.problem : null })) } : {}),
+    // The names of a person's screenshots that no directory has, looked up by the app at the pace Apple states.
+    // The app keeps them and Apple's answers, and goes on when the person leaves; the page asks how far it is.
+    ...(ports?.lookups ? { onNames: lookupsThrough(ports.lookups) } : {}),
     appIcon: iconNow(host?.icon) ?? "night",
     onAppIcon: (/** @type {string} */ id) => keeper?.postMessage({ icon: id }).then((/** @type {any} */ reply) => iconNow(reply?.icon)) ?? Promise.resolve(null),
     onRefresh: () => directories?.refresh(),
@@ -372,6 +375,25 @@ function solo(host = null) {
   };
   document.addEventListener("visibilitychange", back);
   leave = () => { watch.disconnect(); dark.removeEventListener("change", follow); document.removeEventListener("visibilitychange", back); document.body.style.background = ""; };
+}
+
+/**
+ * The app's looking up of names, as the page asks for it. Every answer is read as input.
+ * @param {{ postMessage(message: object): Promise<unknown> }} port
+ * @returns {import("./lookups.js").Lookups}
+ */
+function lookupsThrough(port) {
+  /** @param {object} message */
+  const ask = (message) => port.postMessage(message).then(readStatus);
+  return {
+    start: (names, review) => ask({ start: names, review }),
+    status: (from) => ask({ status: from }),
+    kept: () => ask({ kept: true }),
+    save: (review) => port.postMessage({ review }),
+    go: () => ask({ go: true }),
+    stop: () => ask({ stop: true }),
+    end: () => port.postMessage({ end: true }),
+  };
 }
 
 /** The app's answer about the person's own observations: the whole list, as text. @param {any} reply */

@@ -36,11 +36,15 @@ SCENES = [
     ("report", "detail=1&report=tried", "light"),
     ("library", "tab=library", "light"),
     # The Library's other half, the library with nothing in it, and adding apps from screenshots: the steps,
-    # asking the App Store, what was found, and what was added. These show the made-up pictures as written.
+    # asking the App Store, the same after leaving the app and coming back, what was found while it still
+    # asks, what was found, and what was added. These show the made-up pictures as written, and a long
+    # list's made-up counts while it asks.
     ("library-seen", "tab=library&part=seen", "light"),
     ("library-empty", "tab=library&have=none", "light"),
     ("screenshots-steps", "shots=steps", "light"),
     ("screenshots-asking", "shots=asking", "light"),
+    ("screenshots-back", "shots=back", "light"),
+    ("screenshots-live", "shots=live", "light"),
     ("screenshots-found", "shots=review", "light"),
     ("screenshots-added", "shots=done", "light"),
     # Here the app draws the made-up screens as pictures and reads them with the system's text recognition,
