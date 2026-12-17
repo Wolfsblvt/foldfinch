@@ -129,6 +129,8 @@ SCENES = [
     # made-up screens and reads them with the system's text recognition, as a person's pictures are read.
     ("native-screenshots-steps", "native=1&shots=steps", "light"),
     ("native-screenshots-asking", "native=1&shots=asking", "light"),
+    ("native-screenshots-back", "native=1&shots=back", "light"),
+    ("native-screenshots-live", "native=1&shots=live", "light"),
     ("native-screenshots-found", "native=1&shots=review", "light"),
     ("native-screenshots-added", "native=1&shots=done", "light"),
     ("native-screenshots-read", "native=1&shots=read", "light"),

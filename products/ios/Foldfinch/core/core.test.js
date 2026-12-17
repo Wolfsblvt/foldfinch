@@ -218,7 +218,12 @@ test("adding from screenshots steps through the core, the state crossing as text
   assert.equal(done.stage, "done");
   assert.ok(done.added.length > 0 && done.added.every((/** @type {any} */ app) => Number.isInteger(app.id)));
   assert.ok(core("exampleScreens").length > 4);
-  assert.deepEqual(core("shotsScreen", "null", JSON.stringify({ asking: { count: 3, done: 1 } })).asking.progress, "Asking the App Store · 1 of 3");
+  // The lookup's review crosses as the text `shots` gave it.
+  const going = { show: "asking", adding: { review: step.state, running: true }, now: 0 };
+  assert.deepEqual(core("shotsScreen", step.state, JSON.stringify(going)),
+    screenShots(library, JSON.parse(step.state), { ...going, adding: { review: JSON.parse(step.state), running: true }, label: "Foldfinch" }));
+  assert.equal(core("shotsScreen", "null", JSON.stringify(going)).stage, "asking");
+  assert.equal(core("library", JSON.stringify({ saved: [], adding: going.adding })).apps.going.title, "Adding apps from screenshots");
 });
 
 test("settings, privacy, appearance and the guides answer as the modules do", () => {

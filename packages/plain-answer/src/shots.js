@@ -323,6 +323,26 @@ export function chosenOf(review, saved) {
 }
 
 /**
+ * Where the names of a review stand, counted: placed by the directories, and how far the App Store is.
+ * @param {{ names: number, per: unknown[], placed: ReturnType<typeof placeNames>, stored: ReadonlyMap<string, StoreAnswer> }} review
+ * @param {{ running?: boolean, problem?: string | null, retryAt?: number | null } | null} [job]  The lookup, as it last said.
+ */
+export function lookupTally(review, job = null) {
+  const asked = lookedUp(review.placed);
+  /** @type {Record<string, number>} */ const kinds = { ready: 0, choose: 0, none: 0 };
+  for (const name of asked) {
+    const kind = review.stored.get(name)?.kind;
+    if (kind) kinds[kind] += 1;
+  }
+  return { names: review.names, screenshots: review.per.length, directories: review.placed.ready.length + review.placed.choose.length, had: review.placed.had.length,
+    total: asked.length, found: kinds.ready, check: kinds.choose, none: kinds.none, asked: kinds.ready + kinds.choose + kinds.none,
+    running: Boolean(job?.running), problem: job?.problem ?? null, retryAt: job?.retryAt ?? null };
+}
+
+/** A lookup on its way, as a photograph shows it: the counts of a long list, made up. */
+export const MADE_UP_TALLY = Object.freeze({ names: 254, screenshots: 6, directories: 36, had: 8, total: 210, found: 51, check: 12, none: 9, asked: 72, running: true, problem: null, retryAt: null });
+
+/**
  * Adding apps from screenshots as the app keeps it between steps: plain values, so it crosses to Swift
  * and back as text. The app reads the pictures and asks Apple; everything decided is decided here.
  * @typedef {{ stage: "steps" } | { stage: "blank" } | { stage: "done", added: Found[] }
@@ -345,7 +365,8 @@ const STORE = ["asked", "failed", "refused", "stopped", "absent"];
  *   `{ read, into }` the pictures as the device read them, added to the review when `into`;
  *   `{ pictures, into }` pictures already as lines (the made-up ones a photograph uses);
  *   `{ stored: name, apps }` Apple's answer for one name; `{ store }` how asking Apple went;
- *   `{ tick: id }`; `{ pick: name, id }`; `{ add: true }`; `{ stage: "steps" }`.
+ *   `{ tick: id }`; `{ pick: name, id }`; `{ add: true }`; `{ stage: "steps" }`; `{ place: true }` the
+ *   names placed again, as the library now stands, once some of them were added while the rest is asked.
  * @param {ReadonlySet<number>} [saved]  The person's library.
  * @returns {Shots}
  */
@@ -382,6 +403,7 @@ export function stepShots(library, shots, action, saved = new Set()) {
     return { ...review, picks: [...review.picks.filter(([name]) => name !== action.pick), [action.pick, id]] };
   }
   if (action?.add === true) return { stage: "done", added: chosenOf(reviewOf(review), saved) };
+  if (action?.place === true) return { ...review, placed: placeNames(library, readNames(review.pictures).names, saved) };
   return review;
 }
 

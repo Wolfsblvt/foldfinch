@@ -10,6 +10,7 @@ import SwiftUI
 /// It is built beside the page while the screens are rebuilt one place at a time; see `Switches.nativeInterface`.
 struct NativeApp: View {
     @State private var model = Directories()
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         TabView(selection: $model.place) {
@@ -32,6 +33,10 @@ struct NativeApp: View {
         .environment(model)
         .environment(\.drawingsInColour, model.inColour)
         .overlay(alignment: .bottom) { JustDone(text: model.said) }
+        // Leaving the app while it asks: what it looks up meanwhile is said when the person is back.
+        .onChange(of: phase) { _, now in
+            if now == .background { model.inApp(false) } else if now == .active { model.inApp(true) }
+        }
         .task {
             await model.open()
             // A photograph names the screen it wants.

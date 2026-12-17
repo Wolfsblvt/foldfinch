@@ -139,40 +139,90 @@ struct ShotsScreen: View {
 
     // MARK: Asking Apple
 
+    /// How far the App Store is: what the directories found on the device, what is asked of Apple and how
+    /// that goes, that the person can leave, and the way to what is found so far.
     private func askingPage(_ asking: Core.Shots.Asking) -> some View {
         DetailPage(title: asking.title, lead: asking.lead) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
-                    ProgressView()
-                    Text(verbatim: asking.progress).font(.callout.weight(.semibold)).foregroundStyle(Look.ink)
-                }
-                if let part = asking.part {
-                    ProgressView(value: part).tint(Look.tint).accessibilityHidden(true)
+            if let away = asking.away { AwayNote(line: away).padding(.top, 14) }
+            VStack(spacing: 0) {
+                ForEach(Array(asking.rows.enumerated()), id: \.offset) { index, row in
+                    if index > 0 { Divider().overlay(Look.hairline).padding(.leading, 14) }
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(verbatim: row.title).font(.callout.weight(.semibold)).foregroundStyle(Look.ink)
+                            Text(verbatim: row.line).font(.footnote).foregroundStyle(Look.inkSoft)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(verbatim: row.count).font(.callout.weight(.semibold)).monospacedDigit().foregroundStyle(Look.ink)
+                    }
+                    .padding(14)
+                    .accessibilityElement(children: .combine)
                 }
             }
-            .padding(14)
             .card()
             .padding(.top, 14)
-            .accessibilityElement(children: .combine)
-            if let pace = asking.pace {
-                Text(verbatim: pace)
-                    .font(.caption)
-                    .foregroundStyle(Look.inkSoft)
-                    .padding(.top, 10)
-                    .padding(.horizontal, 4)
+            SectionTitle(asking.section).padding(.top, 22).padding(.bottom, 8).padding(.horizontal, 4)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 10) {
+                    ProgressView()
+                    Text(verbatim: asking.status).font(.callout.weight(.semibold)).foregroundStyle(Look.ink)
+                }
+                LookupProgress(howFar: asking.progress)
+                if let pace = asking.pace {
+                    Text(verbatim: pace).font(.caption).foregroundStyle(Look.inkSoft).padding(.top, 6)
+                }
             }
-            if let stop = asking.stop {
-                Button(stop) { model.stopAsking() }
-                    .buttonStyle(SoftAction())
-                    .padding(.top, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .card()
+            FactCard(facts: asking.facts.map { (title: $0.title, line: $0.line) }).padding(.top, 12)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    showSoFar(asking.show).fixedSize()
+                    stopAsking(asking.stop).fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    showSoFar(asking.show)
+                    stopAsking(asking.stop)
+                }
             }
+            .padding(.top, 14)
+            Text(verbatim: asking.foot)
+                .font(.caption)
+                .foregroundStyle(Look.inkSoft)
+                .padding(.top, 8)
+                .padding(.horizontal, 4)
         }
+    }
+
+    private func showSoFar(_ words: String) -> some View {
+        Button(words) { model.showFoundSoFar() }.buttonStyle(SoftAction())
+    }
+
+    private func stopAsking(_ words: String) -> some View {
+        Button(words) { model.stopAsking() }.buttonStyle(PlainAction())
     }
 
     // MARK: Added
 
     private func donePage(_ done: Core.Shots.Done) -> some View {
         DetailPage(title: done.title, lead: done.lead) {
+            // Added while the App Store was still being asked: the rest goes on, and waits to be added too.
+            if let going = done.going {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 10) {
+                        if going.running { ProgressView() }
+                        Text(verbatim: going.title).font(.callout.weight(.semibold)).foregroundStyle(Look.ink)
+                    }
+                    Text(verbatim: going.line).font(.footnote).foregroundStyle(Look.inkSoft)
+                    Button(going.show) { model.showFoundSoFar() }.buttonStyle(PlainAction())
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
+                .card()
+                .padding(.top, 14)
+                .accessibilityElement(children: .contain)
+            }
             if let open = done.open {
                 Button { model.showOpenApps() } label: {
                     HStack(spacing: 12) {
@@ -218,6 +268,24 @@ private struct ReviewPage: View {
                 ShotsNote(symbol: "exclamationmark.triangle", line: unread.line) {
                     Button(unread.add) { model.chooseShots(into: true) }.buttonStyle(PlainAction())
                 }
+                .padding(.top, 12)
+            }
+            if let away = review.away, review.going == nil { AwayNote(line: away).padding(.top, 12) }
+            // While the App Store is still being asked, how far it is comes first. What it finds comes in below.
+            if let going = review.going {
+                VStack(alignment: .leading, spacing: 0) {
+                    if let away = review.away { AwayNote(line: away).padding(.bottom, 12) }
+                    HStack(spacing: 10) {
+                        ProgressView()
+                        Text(verbatim: going.title).font(.callout.weight(.semibold)).foregroundStyle(Look.ink)
+                    }
+                    LookupProgress(howFar: going.progress)
+                    Text(verbatim: going.line).font(.caption).foregroundStyle(Look.inkSoft).padding(.top, 6)
+                    Button(going.stop) { model.stopAsking() }.buttonStyle(PlainAction()).padding(.top, 4)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
+                .card()
                 .padding(.top, 12)
             }
             if let waiting = review.waiting {
@@ -386,6 +454,88 @@ private struct Which: View {
         .card()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: item.label))
+    }
+}
+
+/// How far the App Store is, as one bar: what it found, what needs a look, what it does not have, and what
+/// still waits. The same in words beside it, and how long the rest takes.
+private struct LookupProgress: View {
+    let howFar: Core.Shots.HowFar
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            bar
+                .padding(.top, 12)
+                .padding(.bottom, 8)
+                .accessibilityElement()
+                .accessibilityLabel(Text(verbatim: howFar.label))
+                .accessibilityValue(Text("\(howFar.asked) of \(howFar.total)"))
+            FlowRow(spacing: 14) {
+                ForEach(howFar.key, id: \.kind) { part in
+                    HStack(spacing: 6) {
+                        Circle().fill(Self.fill(part.kind)).overlay { Circle().strokeBorder(Self.edge(part.kind), lineWidth: 1) }
+                            .frame(width: 8, height: 8)
+                            .accessibilityHidden(true)
+                        Text(verbatim: part.words).font(.footnote).monospacedDigit().foregroundStyle(Look.inkSoft)
+                    }
+                }
+            }
+            if let time = howFar.time {
+                Text(verbatim: time.said).font(.footnote).foregroundStyle(Look.inkSoft).padding(.top, 8)
+            }
+        }
+    }
+
+    /// One part to each kind, as wide as its count; every part shows, however small.
+    private var bar: some View {
+        GeometryReader { space in
+            let shown = howFar.key.filter { $0.kind != "waiting" }
+            let waiting = howFar.key.first { $0.kind == "waiting" }?.count ?? 0
+            let gaps = CGFloat(max(shown.count + (waiting > 0 ? 1 : 0) - 1, 0)) * 2
+            let room = max(space.size.width - gaps, 0)
+            HStack(spacing: 2) {
+                ForEach(shown, id: \.kind) { part in
+                    Rectangle()
+                        .fill(Self.fill(part.kind))
+                        .overlay { Rectangle().strokeBorder(Self.edge(part.kind), lineWidth: 1) }
+                        .frame(width: max(3, room * CGFloat(part.count) / CGFloat(max(howFar.total, 1))))
+                }
+                Spacer(minLength: 0)
+            }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: howFar.asked)
+        }
+        .frame(height: 10)
+        .background(Look.surfaceRaised)
+        .clipShape(.rect(cornerRadius: 5))
+    }
+
+    /// Found in the tint; to check in a lighter tint, edged; not found in a faint grey; waiting is the bar itself.
+    private static func fill(_ kind: String) -> Color {
+        switch kind {
+        case "found": Look.tint
+        case "check": Look.tint.opacity(0.35)
+        case "none": Look.inkFaint.opacity(0.55)
+        default: Look.surfaceRaised
+        }
+    }
+
+    private static func edge(_ kind: String) -> Color {
+        switch kind {
+        case "check": Look.tint
+        case "waiting": Look.inkFaint
+        default: .clear
+        }
+    }
+}
+
+/// What happened to the lookup while the person was away, said once.
+private struct AwayNote: View {
+    let line: String
+
+    var body: some View {
+        ShotsNote(symbol: "checkmark", line: line) { EmptyView() }
+            .accessibilityElement(children: .combine)
     }
 }
 

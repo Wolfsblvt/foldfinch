@@ -19,7 +19,7 @@ import { BASIS_WORDS, PRESENTATION_WORDS, readApp } from "../../packages/plain-a
 import { report, reportJson, reportLines, sourceWords } from "../../packages/plain-answer/src/report.js";
 import { NOTE_MAX, SIGHTINGS, readSeenList, seenOn, sightingById } from "../../packages/plain-answer/src/sightings.js";
 import { EXAMPLE_SAVED, EXAMPLE_SEEN } from "../../packages/plain-answer/src/examples.js";
-import { EXAMPLE_PICTURES, chosenOf, exampleStore, lookedUp, placeNames, placeStoreAnswer, readNames, readyOf, unsureOf } from "../../packages/plain-answer/src/shots.js";
+import { EXAMPLE_PICTURES, MADE_UP_TALLY, chosenOf, exampleStore, lookedUp, lookupTally, placeNames, placeStoreAnswer, readNames, readyOf, unsureOf } from "../../packages/plain-answer/src/shots.js";
 import { minutesLeft, readReview, reviewText, standInLookups, STORE_PER_MINUTE } from "./lookups.js";
 
 /** @type {any} Injected by build.mjs: the sample, normalized by compat-core from the fixtures. */
@@ -1588,18 +1588,8 @@ export function mount(container, options = {}) {
    * @param {Record<string, any>} shots
    */
   function tallyOf(shots) {
-    const asked = lookedUp(shots.placed);
-    /** @type {Record<string, number>} */ const kinds = { ready: 0, choose: 0, none: 0 };
-    for (const name of asked) {
-      const kind = shots.stored.get(name)?.kind;
-      if (kind) kinds[kind] += 1;
-    }
-    return { names: shots.names, screenshots: shots.per.length, directories: shots.placed.ready.length + shots.placed.choose.length, had: shots.placed.had.length,
-      total: asked.length, found: kinds.ready, check: kinds.choose, none: kinds.none, asked: kinds.ready + kinds.choose + kinds.none,
-      running: Boolean(shots.job?.running), problem: shots.job?.problem ?? null, retryAt: shots.job?.retryAt ?? null };
+    return lookupTally(shots, shots.job);
   }
-  /** A lookup on its way, as a photograph shows it: the counts of a long list, made up. */
-  const MADE_UP_TALLY = { names: 254, screenshots: 6, directories: 36, had: 8, total: 210, found: 51, check: 12, none: 9, asked: 72, running: true, problem: null, retryAt: null };
 
   /** A time of day, as the device writes one. @param {number} at */
   const clockAt = (at) => new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });

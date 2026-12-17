@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { blankApp, byApple } from "../src/library.js";
-import { EXAMPLE_PICTURES, EXAMPLE_SCREENS, OFFERED, chosenOf, exampleStore, exampleStoreApps, listLines, placeNames, placeStoreAnswer, readDrawn, readNames, reviewOf, stepShots, stillToAsk } from "../src/shots.js";
+import { EXAMPLE_PICTURES, EXAMPLE_SCREENS, OFFERED, chosenOf, exampleStore, exampleStoreApps, listLines, lookedUp, lookupTally, placeNames, placeStoreAnswer, readDrawn, readNames, reviewOf, stepShots, stillToAsk } from "../src/shots.js";
 
 /** @param {[number, string][]} entries */
 function directories(entries) {
@@ -235,4 +235,23 @@ test("pictures as the device reads them are placed as their lines are", () => {
   const lines = stepShots(library, null, { pictures: EXAMPLE_PICTURES });
   assert.ok(read.stage === "review" && lines.stage === "review");
   if (read.stage === "review" && lines.stage === "review") assert.deepEqual(read.placed, lines.placed);
+});
+
+test("a review's names are counted by where they stand, and placed again once some were added", () => {
+  let shots = stepShots(library, null, { pictures: EXAMPLE_PICTURES });
+  assert.equal(shots.stage, "review");
+  if (shots.stage !== "review") return;
+  const asked = lookedUp(shots.placed);
+  for (const name of stillToAsk(shots).slice(0, 3)) shots = stepShots(library, shots, { stored: name, apps: exampleStoreApps(name) });
+  if (shots.stage !== "review") return;
+  const tally = lookupTally({ ...shots, stored: new Map(shots.stored) }, { running: true });
+  assert.deepEqual([tally.total, tally.asked, tally.running], [asked.length, 3, true]);
+  assert.equal(tally.found + tally.check + tally.none, 3);
+  assert.equal(tally.directories, shots.placed.ready.length + shots.placed.choose.length);
+
+  // An app added while the rest is asked is the person's now, and placed so.
+  const first = shots.placed.ready[0].app.id;
+  const placed = stepShots(library, shots, { place: true }, new Set([first]));
+  assert.ok(placed.stage === "review" && placed.placed.had.length === shots.placed.had.length + 1);
+  if (placed.stage === "review") assert.deepEqual([placed.stored, placed.off, placed.picks], [shots.stored, shots.off, shots.picks]);
 });

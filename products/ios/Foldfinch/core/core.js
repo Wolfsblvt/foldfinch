@@ -32,6 +32,17 @@ const texts = {};
 /** @type {ReturnType<typeof openLibrary> | null} */ let opened = null;
 const open = () => (opened ??= openLibrary(texts));
 
+/**
+ * A context with a lookup from screenshots in it: the app keeps the lookup's review as the text `shots`
+ * gave it, and hands it back so.
+ * @param {Record<string, any>} context
+ */
+function readAdding(context) {
+  const adding = context.adding;
+  if (!adding || typeof adding.review !== "string") return { ...context, adding: null };
+  return { ...context, adding: { ...adding, review: JSON.parse(adding.review) } };
+}
+
 /** @param {() => unknown} work @returns {string} */
 function answer(work) {
   try { return JSON.stringify(work() ?? null); } catch { return "null"; }
@@ -165,10 +176,10 @@ function answer(work) {
   /**
    * The Library: what the person keeps, or what they saw.
    * @param {string} context  JSON: `saved`, `known` (names for apps no directory lists), `seen` (as stored),
-   *   `status`, `filter`, `part`, and `sample` for a photograph.
+   *   `status`, `filter`, `part`, `adding` (its `review` as `shots` gave it), and `sample` for a photograph.
    */
   library: (context) => answer(() => {
-    const more = JSON.parse(context || "{}");
+    const more = readAdding(JSON.parse(context || "{}"));
     // A photograph shows the examples the page's photographs show, in place of what the person saw.
     return screenLibrary(open().library, more.sample === true ? { ...more, seen: EXAMPLE_SEEN } : more);
   }),
@@ -215,9 +226,10 @@ function answer(work) {
   /**
    * What the screen of adding from screenshots says.
    * @param {string} state  JSON, as `shots` gave it, or null.
-   * @param {string} context  JSON: `saved`, `status`, `reading` and `asking`.
+   * @param {string} context  JSON: `saved`, `status`, `reading`, `show`, `adding` (its `review` as `shots`
+   *   gave it), `closed` and `now`.
    */
-  shotsScreen: (state, context) => answer(() => screenShots(open().library, JSON.parse(state || "null"), { ...JSON.parse(context || "{}"), label: "Foldfinch" })),
+  shotsScreen: (state, context) => answer(() => screenShots(open().library, JSON.parse(state || "null"), { ...readAdding(JSON.parse(context || "{}")), label: "Foldfinch" })),
   /** The made-up screens a photograph has the device draw and read back. */
   exampleScreens: () => answer(() => EXAMPLE_SCREENS),
   /** What the stand-in App Store answers for a name, for a photograph. @param {string} name */
