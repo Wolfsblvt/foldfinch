@@ -98,6 +98,23 @@ actor Core {
         return unread
     }
 
+    /// Hands the core one provider's file as the store holds it, for the screens that show how far each
+    /// file has come.
+    ///
+    /// - Returns: Whether the core now holds a file of that provider's, this one or an earlier one.
+    func take(_ copy: FeedStore.Copy, for id: String) -> Bool {
+        if let text = copy.text, call("load", [id, text]) != nil {
+            held[id] = copy.savedAt
+            loaded.insert(id)
+        }
+        return loaded.contains(id)
+    }
+
+    /// When the file the core holds for a provider was downloaded, so the store need not hand it over again.
+    func heldAt(_ id: String) -> Date? {
+        held[id]
+    }
+
     /// The apps a person may have meant by what they said, typed or handed over.
     func find(_ said: String, limit: Int) -> Found? {
         decoded(Found.self, call("find", [said, limit]))
@@ -168,7 +185,7 @@ actor Core {
     }
 
     /// Calls one of the core's functions. Each answers with JSON, and with `null` for nothing.
-    private func call(_ name: String, _ arguments: [Any]) -> Data? {
+    func call(_ name: String, _ arguments: [Any]) -> Data? {
         guard let core = engine()?.objectForKeyedSubscript("core"),
             let reply = core.invokeMethod(name, withArguments: arguments), reply.isString,
             let text = reply.toString(), text != "null"
@@ -176,7 +193,7 @@ actor Core {
         return Data(text.utf8)
     }
 
-    private func decoded<Value: Decodable>(_ type: Value.Type, _ data: Data?) -> Value? {
+    func decoded<Value: Decodable>(_ type: Value.Type, _ data: Data?) -> Value? {
         guard let data else { return nil }
         return try? JSONDecoder().decode(type, from: data)
     }

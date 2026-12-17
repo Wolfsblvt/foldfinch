@@ -1,0 +1,138 @@
+import SwiftUI
+
+/// The small pieces the screens share: an app's tile, a card, the line above a card, and the buttons.
+
+/// An app's tile where its icon is not shown: its letter on a colour of its own.
+struct AppTile: View {
+    let letter: String
+    let id: Int
+    var side: CGFloat = 44
+
+    var body: some View {
+        Text(verbatim: letter)
+            .font(.system(size: side * 0.41, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: side, height: side)
+            .background(Look.tile(for: id), in: .rect(cornerRadius: side * 0.25))
+            .accessibilityHidden(true)
+    }
+}
+
+/// The word for an answer with its drawing: what a row says about an app.
+struct AnswerChip: View {
+    let kind: String
+    let tested: Bool
+    let word: String
+    var sub = ""
+
+    var body: some View {
+        HStack(spacing: 6) {
+            AnswerGlyph(kind: kind, tested: tested)
+            Text("\(Text(verbatim: word).fontWeight(.semibold))\(Text(verbatim: sub.isEmpty ? "" : "  \(sub)").foregroundStyle(Look.inkSoft))")
+                .font(.footnote)
+                .foregroundStyle(Look.ink)
+                .lineLimit(1)
+        }
+    }
+}
+
+/// The line above a card.
+struct SectionTitle: View {
+    let text: String
+
+    init(_ text: String) {
+        self.text = text
+    }
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(.footnote.weight(.semibold))
+            .textCase(.uppercase)
+            .kerning(0.5)
+            .foregroundStyle(Look.inkFaint)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+extension View {
+    /// A card: a surface on the ground, with rounded corners.
+    func card(radius: CGFloat = 20) -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .background(Look.surface, in: .rect(cornerRadius: radius))
+    }
+}
+
+/// The one main action on a screen, in gold.
+struct MainAction: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.body.weight(.semibold))
+            .foregroundStyle(Look.onGold)
+            .frame(maxWidth: .infinity, minHeight: 46)
+            .padding(.horizontal, 18)
+            .background(Look.gold, in: .capsule)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
+/// An action beside the main one: tinted, on a soft ground.
+struct SoftAction: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Look.tint)
+            .frame(minHeight: 40)
+            .padding(.horizontal, 16)
+            .background(Look.tintSoft, in: .capsule)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
+/// An action in the text: tinted words and nothing around them.
+struct PlainAction: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Look.tint)
+            .frame(minHeight: 36)
+            .contentShape(.rect)
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+/// Words that leave for another site, with the arrow that says so.
+struct LeavingLabel: View {
+    let text: String
+
+    init(_ text: String) {
+        self.text = text
+    }
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(verbatim: text)
+            Image(systemName: "arrow.up.right").imageScale(.small).accessibilityHidden(true)
+        }
+    }
+}
+
+/// A place that is not rebuilt yet. Only a build with the native screens switched on shows it.
+struct NotYet: View {
+    let title: String
+
+    var body: some View {
+        NavigationStack {
+            ContentUnavailableView {
+                Label(title, systemImage: "hammer")
+            } description: {
+                Text("This place is not rebuilt yet. The app still shows it as the page.")
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Look.ground)
+            .navigationTitle(title)
+        }
+    }
+}

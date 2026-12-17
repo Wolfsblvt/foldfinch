@@ -52,12 +52,13 @@ test("it gives the native screens what the modules give, and nothing when asked 
   const plain = (/** @type {unknown} */ value) => JSON.parse(JSON.stringify(value));
   // Before any file: no rows, and a summary that says the directories are on their way.
   assert.deepEqual(core("rows"), []);
-  assert.equal(core("summary", JSON.stringify({ worksonduo: "pending", duokits: "pending" }), false).loading, "Loading WorksOnDuo and DuoKits…");
+  assert.equal(core("summary", JSON.stringify({ status: { worksonduo: "pending", duokits: "pending" } })).loading, "Loading WorksOnDuo and DuoKits…");
   for (const [id, text] of Object.entries(files)) core("load", id, text);
   const { library } = openLibrary(files);
   assert.deepEqual(core("words"), plain(screenWords()));
   assert.deepEqual(core("rows"), plain(screenRows(library)));
-  assert.deepEqual(core("summary", "{}", true), plain(screenSummary(library, {}, true)));
+  assert.deepEqual(core("summary", JSON.stringify({ sample: true })), plain(screenSummary(library, {}, true)));
+  assert.deepEqual(core("summary", JSON.stringify({ status: { duokits: "pending" } })), plain(screenSummary(library, { duokits: "pending" })));
   assert.deepEqual(core("legend", "{}"), plain(screenLegend(library)));
   for (const [query, filter] of [["", ""], ["not", ""], ["", "letterboxed"], ["netflix", "letterboxed"], ["https://apps.apple.com/de/app/some-app/id999999999", ""]]) {
     assert.deepEqual(core("search", query, filter), plain(screenSearch(library, query, filter || null)), `${query} / ${filter}`);
@@ -68,7 +69,7 @@ test("it gives the native screens what the modules give, and nothing when asked 
     assert.deepEqual(core("routes", app.id, "wrong", JSON.stringify({ defaultSite: "fitsduo" })), plain(screenReport(library, app.id, "wrong", { defaultSite: "fitsduo" })));
   }
   assert.equal(core("screen", 1441312370, JSON.stringify({ name: "TARGOBANK Banking" })).owners.line.startsWith("Duo owners post how apps run on these sites. Foldfinch can't"), true);
-  for (const call of [["summary", "not json", false], ["screen", 363590051, "not json"], ["legend", "not json"], ["routes", 363590051, "tried", "not json"]]) {
+  for (const call of [["summary", "not json"], ["screen", 363590051, "not json"], ["legend", "not json"], ["routes", 363590051, "tried", "not json"]]) {
     assert.equal(core(.../** @type {[string, ...unknown[]]} */ (call)), null, call.join(" "));
   }
   assert.deepEqual(core("search", 7, 7).ids.length, library.listed.length);

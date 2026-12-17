@@ -43,6 +43,9 @@ const storeUrl = (app) => `https://apps.apple.com/${app.storefront ? app.storefr
 /** A link a person may be sent to: a web address, or nothing. @param {string | null | undefined} url */
 const web = (url) => (typeof url === "string" && /^https?:\/\//i.test(url) ? url : null);
 
+/** The letter on an app's tile where its icon is not shown. @param {string | null | undefined} name */
+const letterOf = (name) => (name ?? "").trim().charAt(0).toUpperCase() || "#";
+
 /** @param {string} url */
 function host(url) {
   try { return new URL(url).host.replace(/^www\./, ""); } catch { return url; }
@@ -73,6 +76,7 @@ export function screenWords() {
  * @property {number} id          Numeric App Store ID.
  * @property {string} name        The app's name, or its App Store ID when nobody names it.
  * @property {string | null} developer
+ * @property {string} letter      The letter on its tile where its icon is not shown.
  * @property {string} kind        A key of PRESENTATION_WORDS: what the drawing shows and the word beside it.
  * @property {boolean} tested     Whether a source says it was run on a Duo. The drawing is solid only then.
  * @property {string} sub         What the reading rests on, in a word or two, or how many sources differ.
@@ -83,7 +87,7 @@ function row(app) {
   const reading = app.reading;
   const sub = reading.kind === "disagree" ? `${reading.sides.length} sources`
     : reading.lead && reading.lead.basis !== "none" ? BASIS_WORDS[reading.lead.basis].short : "";
-  return { id: app.id, name: appName(app), developer: app.developer, kind: reading.kind, tested: reading.tested, sub };
+  return { id: app.id, name: appName(app), developer: app.developer, letter: letterOf(app.name), kind: reading.kind, tested: reading.tested, sub };
 }
 
 /**
@@ -115,7 +119,7 @@ export function screenSearch(library, query, filter = null) {
     return {
       title: "From your link",
       link: {
-        id: listing.appId, name: app ? appName(app) : named ?? `App Store ID ${listing.appId}`, named,
+        id: listing.appId, name: app ? appName(app) : named ?? `App Store ID ${listing.appId}`, named, letter: letterOf(app ? app.name : named),
         storefront: listing.storefront ?? null, sub: `From your link · App Store ID ${listing.appId}`,
       },
       ids: /** @type {number[]} */ ([]), filter: narrowed, empty: null,
@@ -239,7 +243,7 @@ function sourcePart(provider, app, status) {
     quiet: /** @type {string | null} */ (null), kind: /** @type {string | null} */ (null), tested: false,
     word: /** @type {string | null} */ (null), theirs: /** @type {string | null} */ (null), meta: /** @type {string | null} */ (null),
     summary: /** @type {string | null} */ (null),
-    evidence: /** @type {{ kind: string, where: string, url: string | null, date: string }[]} */ ([]),
+    evidence: /** @type {{ kind: string, site: string, url: string | null, date: string }[]} */ ([]),
     evidenceTitle: /** @type {string | null} */ (null),
     link: /** @type {{ label: string, url: string } | null} */ (null),
     action: /** @type {{ label: string, does: Intent | "retry" } | null} */ (null),
@@ -271,7 +275,7 @@ function sourcePart(provider, app, status) {
       observation.appVersion && "version " + observation.appVersion, day(observation.checkedAt) && "checked " + day(observation.checkedAt)].filter(Boolean).join(" · "),
     summary: observation.summary,
     evidence: observation.evidence.map((item) => ({
-      kind: BASIS_WORDS[item.kind].short, where: web(item.url) ? host(/** @type {string} */ (item.url)) : "no link", url: web(item.url), date: day(item.date) ?? "",
+      kind: BASIS_WORDS[item.kind].short, site: web(item.url) ? host(/** @type {string} */ (item.url)) : "no link", url: web(item.url), date: day(item.date) ?? "",
     })),
     evidenceTitle: observation.evidence.length ? `Sources (${observation.evidence.length})` : null,
     link: record ? { label: `Open on ${provider.name}`, url: record } : null,
@@ -300,7 +304,7 @@ export function screenAnswer(library, id, context = {}) {
   const failed = FEEDS.filter((provider) => at(status, provider.id) === "failed");
   const links = providerLinks({ name: app.name, observations: app.observations });
   return {
-    id: app.id, name: appName(app),
+    id: app.id, name: appName(app), letter: letterOf(app.name),
     // An app known only from a pasted link has no developer on record. Its ID is what identifies it.
     sub: app.developer ?? `App Store ID ${app.id}`,
     storeUrl: storeUrl(app),
@@ -351,7 +355,7 @@ export function screenLegend(library, status = {}) {
     tested: read.length
       ? `Right now ${read.map((provider) => `${count(each[provider.id].tested)} of ${count(each[provider.id].records)} apps in ${provider.name}`).join(" and ")} ${read.length === 1 && each[read[0].id].tested === 1 ? "was" : "were"} tested on a real Duo. Reports from owners are what's missing.`
       : "The directories haven't loaded yet.",
-    where: "Where to report",
+    report: "Where to report",
   };
 }
 

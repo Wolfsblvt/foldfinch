@@ -60,8 +60,10 @@ test("an App Store link names exactly one app, listed or not, and nothing is sea
   const listed = screenSearch(library, `https://apps.apple.com/us/app/netflix/id${NETFLIX}`, "letterboxed");
   assert.deepEqual([listed.title, listed.ids, listed.link?.id, listed.link?.name, listed.link?.named], ["From your link", [], NETFLIX, "Netflix", null]);
   const unlisted = screenSearch(library, `https://apps.apple.com/de/app/targobank-banking/id${UNLISTED}`);
-  assert.deepEqual(unlisted.link, { id: UNLISTED, name: "Targobank Banking", named: "Targobank Banking", storefront: "de", sub: `From your link · App Store ID ${UNLISTED}` });
-  assert.equal(screenSearch(library, `https://apps.apple.com/app/id${UNLISTED}`).link?.name, `App Store ID ${UNLISTED}`);
+  assert.deepEqual(unlisted.link, { id: UNLISTED, name: "Targobank Banking", named: "Targobank Banking", letter: "T", storefront: "de", sub: `From your link · App Store ID ${UNLISTED}` });
+  const bare = screenSearch(library, `https://apps.apple.com/app/id${UNLISTED}`).link;
+  // With no name at all the tile has no letter to show, and never the "A" of "App Store ID".
+  assert.deepEqual([bare?.name, bare?.letter, screenAnswer(library, UNLISTED).letter], [`App Store ID ${UNLISTED}`, "#", "#"]);
   // Read nothing yet, and a link still names its app.
   assert.equal(screenSearch(empty, `https://apps.apple.com/app/id${UNLISTED}`).link?.id, UNLISTED);
 });

@@ -98,8 +98,8 @@ function answer(work) {
     return read ? reportText(read, { client: { name: "Foldfinch", version: build.version, build: build.build } }) : null;
   }),
 
-  // What the native screens draw. `status` is JSON: how far each provider's file has come, by provider
-  // id, as `pending`, `ok` or `failed`.
+  // What the native screens draw. Where a call takes `status`, it is how far each provider's file has
+  // come, by provider id, as `pending`, `ok` or `failed`.
 
   /** The words a drawing is read by. */
   words: () => answer(() => screenWords()),
@@ -107,16 +107,19 @@ function answer(work) {
   rows: () => answer(() => screenRows(open().library)),
   /** What the list shows for what was typed. @param {string} query @param {string} filter  One of the filters, or "". */
   search: (query, filter) => answer(() => screenSearch(open().library, typeof query === "string" ? query : "", typeof filter === "string" && filter ? filter : null)),
-  /** What stands above the list of every app. @param {string} status @param {boolean} sample */
-  summary: (status, sample) => answer(() => screenSummary(open().library, JSON.parse(status || "{}"), sample === true)),
+  /** What stands above the list of every app. @param {string} context  JSON: `status`, and `sample` when the files are the bundled sample. */
+  summary: (context) => answer(() => {
+    const more = JSON.parse(context || "{}");
+    return screenSummary(open().library, more.status ?? {}, more.sample === true);
+  }),
   /**
    * One app's answer, part by part.
    * @param {number} id
    * @param {string} context  JSON: a name, developer and storefront for an app no directory lists, and `status`.
    */
   screen: (id, context) => answer(() => screenAnswer(open().library, Number(id), { ...JSON.parse(context || "{}"), label: "Foldfinch" })),
-  /** The key to the drawings. @param {string} status */
-  legend: (status) => answer(() => screenLegend(open().library, JSON.parse(status || "{}"))),
+  /** The key to the drawings. @param {string} context  JSON: `status`. */
+  legend: (context) => answer(() => screenLegend(open().library, JSON.parse(context || "{}").status ?? {})),
   /**
    * Where a report about one app can go.
    * @param {number} id @param {string} focus  `tried`, `wrong` or `missing`.
