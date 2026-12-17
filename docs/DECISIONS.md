@@ -44,7 +44,7 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 - **Everything else stays in the system face:** the app's words, the website's and the store's. "Foldfinch" in a sentence is running text.
 - **The licence is the SIL Open Font License 1.1.** It lets the typeface be used for this, and it says of itself that it does not cover what is made with a typeface. The letters' outlines kept here were read out of the typeface's file, so its copyright line and the licence's text are kept beside them. This is a reading of the licence, not legal advice.
 - **Rejected:** Fraunces, a soft serif; Figtree, the one nearest the system face; and Atkinson Hyperlegible Next, drawn so letters cannot be mistaken. Also rejected: leaving the name in the system face. Apple licenses San Francisco for mock-ups of interfaces on its own systems, so a file of the name could not be made from it.
-- **Not decided here:** whether "Foldfinch" is free to use as a mark, which is open, below. Where the app itself shows the drawn name was decided the same day, above.
+- **Since:** where the app itself shows the drawn name was decided the same day, above.
 
 ### foldfinch.app shows one small page until the whole website exists
 
@@ -267,7 +267,6 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 
 - **Whether the Duo's Safari can be shown an App Store page at all.** Seen on an iPhone Duo on 10 December 2026: App Store links open the App Store app. Measured the same day from a desktop: asked as an iPhone or as an iPad's mobile Safari, `apps.apple.com` answers an app's address with a redirect into the App Store app, and no page. Asked as a Mac, which is what an iPad's Safari says by default and what "Request Desktop Website" says, it answers with the page. Whether "Request Desktop Website" works on the Duo has not been tried. The extension stays in the build either way.
 - **Where the reading rules and the words live.** `packages/web-section` imports them from `design/direction/`, which is still a proposal. Once the direction is accepted they belong in a package; until then a shared package leans on a proposal folder.
-- **Whether "Foldfinch" is free to use as a mark.** Nobody has checked: no search of trademark registers has been made, in any country. That `foldfinch.com` belongs to someone else is a different fact and does not answer it. The typeface for the name is chosen, above.
 - **Domain.** `foldfinch.app` is registered (Wolf, 16 December 2026). `foldfinch.com` belongs to someone else. What the address shows for now, and that people write to `contact@foldfinch.app`, are decided, above. The page went public at `https://foldfinch.app/` on 16 December 2026, on Wolf's yes.
 - **Merge policy and the compact vocabulary shown to users.** Belongs to the Lead and the experience worker together, after the first rendered design direction. A proposal now exists in [`design/direction/`](../design/direction/README.md); it is not accepted until the owner has reacted to the rendered direction.
 - **What the App Store app hands to the Share Sheet, and whether it offers the action at all.** The action asks to be offered for a link or text, and reads the App Store ID from whichever it gets. Nothing found says what the App Store app shares. Only a Duo can show it.

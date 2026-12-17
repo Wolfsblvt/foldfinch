@@ -426,7 +426,6 @@ ${controls}
 
   <h3>Left open for the builders</h3>
   <ul class="open">
-    <li>Whether “Foldfinch” is free to use as a mark. Nobody has checked.</li>
     <li>Icon Composer layers and the real default, dark, tinted and clear looks, judged on a device, for each of the three icons.</li>
     <li>SF Symbols for every stand-in symbol drawn here, and the system's real glass.</li>
     <li>The upright unfolded pose, the iPad and an ordinary iPhone. They follow the prototype's rules and are not redrawn here.</li>

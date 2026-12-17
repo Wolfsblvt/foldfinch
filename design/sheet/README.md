@@ -88,7 +88,7 @@ Not checked: anything on a device. Colour contrast was worked out by hand for th
 
 ## Left open for the builders
 
-- Whether "Foldfinch" is free to use as a mark. Nobody has checked. The finch, the name, the lockup and the icons exist as [files of their own](../../brand/README.md), and this sheet draws them from there.
+- The finch, the name, the lockup and the icons exist as [files of their own](../../brand/README.md), and this sheet draws them from there.
 - Icon Composer layers and the real default, dark, tinted and clear looks, judged on a device, for each of the three icons.
 - SF Symbols for every stand-in symbol, and the system's real glass.
 - The upright unfolded pose, the iPad and an ordinary iPhone. They follow the prototype's rules and are not redrawn on the sheet.
