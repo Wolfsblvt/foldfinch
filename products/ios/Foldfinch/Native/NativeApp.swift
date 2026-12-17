@@ -43,6 +43,7 @@ struct NativeApp: View {
 /// What was just done, said for a moment at the foot of the screen.
 private struct JustDone: View {
     let text: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -57,7 +58,7 @@ private struct JustDone: View {
             }
         }
         .padding(.bottom, 72)
-        .animation(.easeOut(duration: 0.26), value: text)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.26), value: text)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -101,7 +102,7 @@ private struct LookUpList: View {
                     HStack(spacing: 12) {
                         AppTile(letter: link.letter, id: link.id)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(verbatim: link.name).font(.callout.weight(.semibold)).foregroundStyle(Look.ink).lineLimit(1)
+                            Text(verbatim: link.name).font(.callout.weight(.semibold)).foregroundStyle(Look.ink)
                             Text(verbatim: link.sub).font(.footnote).foregroundStyle(Look.inkSoft)
                         }
                         Spacer(minLength: 0)
@@ -272,7 +273,7 @@ struct AppRow: View {
         HStack(spacing: 12) {
             AppTile(letter: row.letter, id: row.id)
             VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: row.name).font(.callout.weight(.semibold)).foregroundStyle(Look.ink).lineLimit(1)
+                Text(verbatim: row.name).font(.callout.weight(.semibold)).foregroundStyle(Look.ink)
                 AnswerChip(kind: row.kind, tested: row.tested, word: word, sub: row.sub)
             }
             Spacer(minLength: 0)

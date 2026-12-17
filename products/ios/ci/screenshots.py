@@ -133,6 +133,9 @@ SCENES = [
     ("native-screenshots-added", "native=1&shots=done", "light"),
     ("native-screenshots-read", "native=1&shots=read", "light"),
     ("native-first-use", "native=1&scenario=first", "light"),
+    # Larger text, one of the system's accessibility sizes: names and words wrap rather than being cut off.
+    ("native-lookup-larger", "native=1&tab=lookup", "light-larger"),
+    ("native-answer-larger", f"native=1&detail=1&app={PETIT}", "light-larger"),
 ]
 # Enough to judge the layout in a pose, or on another device, without repeating every screen.
 BRIEF = ("lookup", "answer", "settings", "disagree-dark", "native-lookup", "native-answer", "native-disagree-dark", "native-communities", "native-settings", "native-library")
@@ -296,7 +299,10 @@ def photograph_scenes(udid: str, destination: Path, prefix: str, scenes: list[tu
         if names is not None and name not in names:
             continue
         if wanted != appearance:
-            simctl("ui", udid, "appearance", wanted)
+            look, _, text = wanted.partition("-")
+            simctl("ui", udid, "appearance", look)
+            # Every other scene is at the system's default text size.
+            simctl("ui", udid, "content_size", "accessibility-large" if text == "larger" else "large", check=False)
             # The simulator redraws everything when its appearance changes, and an app launched meanwhile
             # can take longer to draw than the wait below allows.
             time.sleep(12)
@@ -341,9 +347,10 @@ def main(app: str, output: str, kinds: list[str]) -> None:
     destination = Path(output)
     destination.mkdir(parents=True, exist_ok=True)
     added, wanted_in = showcase_wants(json.loads(SHOTS.read_text(encoding="utf-8"))["shots"], SCENES)
-    # All light scenes, then all dark ones, each in the order written: the simulator redraws everything when its
-    # appearance changes and photographs taken soon after have come out black, so it changes once in a pose.
-    scenes = sorted(SCENES + added, key=lambda scene: scene[2] != "light")
+    # All light scenes, then those with larger text, then all dark ones, each in the order written: the simulator
+    # redraws everything when its appearance changes and photographs taken soon after have come out black, so it
+    # changes as few times as it can in a pose.
+    scenes = sorted(SCENES + added, key=lambda scene: {"light": 0, "light-larger": 1}.get(scene[2], 2))
     if only:
         scenes = [scene for scene in scenes if scene[0].startswith(only)]
         print(f"only: {len(scenes)} scenes whose name starts with {only!r}, in every pose", flush=True)

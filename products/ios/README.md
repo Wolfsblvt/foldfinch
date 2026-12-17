@@ -36,7 +36,8 @@ The app's screens as system views, in [`Foldfinch/Native/`](Foldfinch/Native), b
 - **Two panes when there is room.** From 700 points of width the list leads and the answer trails, half the display each, so nothing crosses the fold. Narrower, the answer comes over the list.
 - **The drawings are drawn in Swift,** line for line from [`draw.js`](../../packages/web-section/src/draw.js) in `web-section`, and the colours are the [sheet](../../design/sheet/README.md)'s. Symbols, glass, the text sizes and the size a person chose for text are the system's.
 - **It keeps what the page keeps.** The saved apps and the default report site are read from, and written to, the same record the page uses, so a person switching between the two interfaces sees the same shortlist.
-- **Not there yet:** motion, and the Share Sheet's own screen. The page still opens by default; the native screens are switched on for photographs.
+- **Not there yet:** the Share Sheet's own screen.
+- **Motion and larger text:** what moves is what the direction moves, between 150 and 380 ms; with Reduce Motion every change happens at once. App names and the words for answers wrap at larger sizes rather than being cut off, and the photographs show Look Up and an answer at an accessibility size. The page still opens by default; the native screens are switched on for photographs.
 - **Not seen on a device:** all of it. The photographs are of the simulator.
 
 ## The Safari extension

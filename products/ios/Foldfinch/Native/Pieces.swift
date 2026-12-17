@@ -12,6 +12,7 @@ struct AppTile: View {
     var isApp = true
 
     @Environment(Directories.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// An answer's tile asks for the large icon, a row's for the small one.
     private var size: IconStore.Size { side > 50 ? .detail : .row }
@@ -34,7 +35,7 @@ struct AppTile: View {
                         .transition(.opacity)
                 }
             }
-            .animation(.easeOut(duration: 0.2), value: icon != nil)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: icon != nil)
             .onAppear { if isApp { model.icons.want(id, size: size) } }
             .onDisappear { if isApp { model.icons.drop(id, size: size) } }
             .accessibilityHidden(true)
@@ -54,7 +55,6 @@ struct AnswerChip: View {
             Text("\(Text(verbatim: word).fontWeight(.semibold))\(Text(verbatim: sub.isEmpty ? "" : "  \(sub)").foregroundStyle(Look.inkSoft))")
                 .font(.footnote)
                 .foregroundStyle(Look.ink)
-                .lineLimit(1)
         }
     }
 }
@@ -107,6 +107,8 @@ extension View {
 
 /// The one main action on a screen, in gold.
 struct MainAction: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.body.weight(.semibold))
@@ -115,12 +117,14 @@ struct MainAction: ButtonStyle {
             .padding(.horizontal, 18)
             .background(Look.gold, in: .capsule)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }
 
 /// An action beside the main one: tinted, on a soft ground.
 struct SoftAction: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.subheadline.weight(.semibold))
@@ -129,7 +133,7 @@ struct SoftAction: ButtonStyle {
             .padding(.horizontal, 16)
             .background(Look.tintSoft, in: .capsule)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }
 

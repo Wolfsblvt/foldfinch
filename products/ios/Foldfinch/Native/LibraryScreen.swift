@@ -284,7 +284,7 @@ private struct MyAppRow: View {
         HStack(spacing: 12) {
             AppTile(letter: row.letter, id: row.id)
             VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: row.name).font(.callout.weight(.semibold)).foregroundStyle(Look.ink).lineLimit(1)
+                Text(verbatim: row.name).font(.callout.weight(.semibold)).foregroundStyle(Look.ink)
                 if let state = row.state {
                     HStack(spacing: 6) {
                         AnswerGlyph(kind: "nothing", tested: false)
@@ -319,7 +319,7 @@ private struct SeenRow: View {
         HStack(spacing: 12) {
             AppTile(letter: row.letter, id: row.appId)
             VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: row.name).font(.callout.weight(.semibold)).foregroundStyle(Look.ink).lineLimit(1)
+                Text(verbatim: row.name).font(.callout.weight(.semibold)).foregroundStyle(Look.ink)
                 HStack(spacing: 8) {
                     AnswerGlyph(kind: row.drawn, tested: false)
                     Text(verbatim: row.line).font(.footnote).foregroundStyle(Look.inkSoft)

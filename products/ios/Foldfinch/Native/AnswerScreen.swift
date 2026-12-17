@@ -10,6 +10,7 @@ struct AnswerScreen: View {
 
     @Environment(Directories.self) private var model
     @Environment(\.openURL) private var openURL
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var answer: Core.Screen?
     /// Which sources have their evidence open, by provider id.
     @State private var open: Set<String> = []
@@ -108,7 +109,7 @@ struct AnswerScreen: View {
                 }
             }
         }
-        .animation(.easeOut(duration: 0.2), value: badge != nil)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: badge != nil)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.bottom, 4)
     }
@@ -153,7 +154,8 @@ struct AnswerScreen: View {
     }
 
     private func toggle(_ provider: String) {
-        withAnimation(.snappy(duration: 0.26)) {
+        // With Reduce Motion the evidence opens at once.
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.26)) {
             if open.contains(provider) { open.remove(provider) } else { open.insert(provider) }
         }
     }
