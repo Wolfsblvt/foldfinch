@@ -17,7 +17,7 @@ enum Said {
     static func kept(_ app: StoreApp, _ saw: Sighting, noted: Bool) -> String {
         // Only the first letter goes small: "made for the Duo" keeps its name.
         let word = saw.word.prefix(1).lowercased() + saw.word.dropFirst()
-        return "Kept as yours: \(app.name), \(word)\(noted ? ", with your note" : ""). It's in Foldfinch, under Shortlist."
+        return "Kept as yours: \(app.name), \(word)\(noted ? ", with your note" : ""). It's in Foldfinch, under Library."
     }
 
     /// For an app no directory lists: how to keep what the person sees, in the one sentence that

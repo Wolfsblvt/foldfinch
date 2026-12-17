@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { blankApp } from "./library.js";
-import { EXAMPLE_PICTURES, OFFERED, byApple, exampleStore, placeNames, placeStoreAnswer, readNames } from "./shots.js";
+import { EXAMPLE_PICTURES, EXAMPLE_SCREENS, OFFERED, byApple, exampleStore, listLines, placeNames, placeStoreAnswer, readDrawn, readNames } from "./shots.js";
 
 /** @param {[number, string][]} entries */
 function directories(entries) {
@@ -121,11 +121,73 @@ test("the made-up pictures show every state the screen has", async () => {
   assert.ok(read.pictures.some((picture) => picture.names === 0), "a picture that reads badly");
   assert.ok(read.names.some((name) => name.cut), "a name cut short");
   assert.ok(read.names.some((name) => name.text === "Settings") && !read.names.some((name) => /^(?:apps|search apps|default apps)$/i.test(name.text)), "the list's own words are not names");
-  const stored = await exampleStore(["Fernweh Maps", "Hausverwaltung 24", "Tally", "Clock", "Camera"]);
+  /** @type {Record<string, any[]>} */ const stored = {};
+  for (const name of ["Fernweh Maps", "Hausverwaltung 24", "Tally", "Clock", "Camera"]) stored[name] = (await exampleStore(name)).apps;
   const clock = placeStoreAnswer("Clock", stored.Clock);
   assert.ok(clock.kind === "ready" && byApple(clock.app), "one of Apple's own, found");
   assert.equal(placeStoreAnswer("Camera", stored.Camera).kind, "none", "one of Apple's own with no page");
   assert.equal(placeStoreAnswer("Fernweh Maps", stored["Fernweh Maps"]).kind, "ready");
   assert.equal(placeStoreAnswer("Hausverwaltung 24", stored["Hausverwaltung 24"]).kind, "none", "an app nobody knows");
   assert.equal(placeStoreAnswer("Tally", stored.Tally).kind, "choose", "a name that fits several apps");
+});
+
+// ───────────────────────── Which lines of a picture are its list ─────────────────────────
+
+/** A line as the device would hand it over. @param {string} text @param {number} x @param {number} y @param {number} [h] */
+const at = (text, x, y, h = 0.016) => ({ text, x, y, w: Math.min(1 - x, text.length * 0.012), h });
+const namesOf = (/** @type {any} */ pictures) => readNames(pictures).names.map((name) => name.text + (name.cut ? "…" : ""));
+
+test("the made-up screens, read perfectly, give the names of the made-up pictures", () => {
+  const read = EXAMPLE_SCREENS.map(readDrawn);
+  assert.deepEqual(namesOf(listLines(read)), namesOf(EXAMPLE_PICTURES));
+  // The same when the boxes sit tight around the letters, as a real reading's may.
+  const tight = read.map((picture) => ({ ...picture, lines: picture.lines.map((line) => ({ ...line, y: line.y + line.h * 0.15, h: line.h * 0.7 })) }));
+  assert.deepEqual(namesOf(listLines(tight)), namesOf(EXAMPLE_PICTURES));
+  assert.ok(EXAMPLE_SCREENS.every((screen) => screen.texts.every((text) => text.x >= 0 && text.x < 1 && text.y >= 0 && text.y < 0.96)), "every text is on its screen");
+  assert.ok(EXAMPLE_SCREENS.some((screen) => screen.texts.length === 0), "a picture with nothing to read");
+});
+
+test("unfolded, only the list is taken, and not the sections Settings shows beside it", () => {
+  const [picture] = listLines([{ id: "a", aspect: 0.7, lines: [
+    at("Siri", 0.1, 0.05), at("Wallpaper", 0.1, 0.11), at("Focus", 0.1, 0.17), at("Screen Time", 0.1, 0.23),
+    at("Apps", 0.66, 0.04), at("9:41", 0.82, 0.04), at("A", 0.43, 0.2),
+    at("Asphalt", 0.49, 0.25), at("Chiptune", 0.493, 0.305), at("DoorDash", 0.491, 0.36),
+  ] }]);
+  assert.deepEqual(picture.lines, ["Asphalt", "Chiptune", "DoorDash"]);
+});
+
+test("the row that is not an app has a second line under it, in any language, and both are left out", () => {
+  const [picture] = listLines([{ id: "a", aspect: 0.7, lines: [
+    at("Standard-Apps", 0.49, 0.1), at("Standard-Apps auf dem iPhone verwalten", 0.49, 0.121, 0.011),
+    at("Asphalt", 0.49, 0.25), at("Chiptune", 0.49, 0.305), at("DoorDash", 0.49, 0.36),
+  ] }]);
+  assert.deepEqual(picture.lines, ["Asphalt", "Chiptune", "DoorDash"]);
+});
+
+test("a row under the search field, and a row the screen cut off, are left for the next screenshot", () => {
+  const [picture] = listLines([{ id: "a", aspect: 0.7, lines: [
+    at("Asphalt", 0.49, 0.25), at("Chiptune", 0.49, 0.305), at("DoorDash", 0.49, 0.36),
+    // Smeared by the glass, with the field's own words over it.
+    at("XqIoJIcep", 0.49, 0.925), at("Apps suchen", 0.465, 0.943),
+    at("Edits", 0.49, 0.985),
+  ] }]);
+  assert.deepEqual(picture.lines, ["Asphalt", "Chiptune", "DoorDash"]);
+});
+
+test("a screenshot with too few rows to tell takes the column the others of its shape agree on", () => {
+  const side = [at("Siri", 0.1, 0.05), at("Wallpaper", 0.1, 0.11), at("Focus", 0.1, 0.17)];
+  const pictures = listLines([
+    { id: "a", aspect: 0.703, lines: [...side, at("Asphalt", 0.49, 0.25), at("Chiptune", 0.49, 0.305), at("DoorDash", 0.49, 0.36)] },
+    { id: "b", aspect: 0.704, lines: [...side, at("YumYums", 0.49, 0.25)] },
+    // Another shape, with no column of its own: nothing is taken from it.
+    { id: "c", aspect: 1.4, lines: [at("One line", 0.3, 0.2), at("and another", 0.5, 0.4)] },
+  ]);
+  assert.deepEqual(pictures.map((picture) => picture.lines), [["Asphalt", "Chiptune", "DoorDash"], ["YumYums"], null]);
+});
+
+test("what the app hands over is input: anything that is not text in a box inside the picture is dropped", () => {
+  assert.deepEqual(listLines(null), []);
+  assert.deepEqual(listLines([null, { lines: "no" }, { id: 7, lines: [{ text: "Asphalt", x: 2, y: 0, w: 0, h: 0 }, { text: 5, x: 0, y: 0, w: 0, h: 0 }] }]).map((picture) => picture.lines), [null, null, null]);
+  const [picture] = listLines([{ id: "a", aspect: "wide", lines: [at("Asphalt", 0.2, 0.2), at("Chiptune", 0.2, 0.3), at("DoorDash", 0.2, 0.4), { text: "Edits", x: 0.2, y: Number.NaN, w: 0.1, h: 0.02 }] }]);
+  assert.deepEqual(picture.lines, ["Asphalt", "Chiptune", "DoorDash"]);
 });

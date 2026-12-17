@@ -32,7 +32,18 @@ SCENES = [
     ("lookup", "tab=lookup", "light"),
     ("answer", "detail=1", "light"),
     ("report", "detail=1&report=tried", "light"),
-    ("shortlist", "tab=shortlist", "light"),
+    ("library", "tab=library", "light"),
+    # The Library's other half, the library with nothing in it, and adding apps from screenshots: the steps,
+    # asking the App Store, what was found, and what was added. These show the made-up pictures as written.
+    ("library-seen", "tab=library&part=seen", "light"),
+    ("library-empty", "tab=library&have=none", "light"),
+    ("screenshots-steps", "shots=steps", "light"),
+    ("screenshots-asking", "shots=asking", "light"),
+    ("screenshots-found", "shots=review", "light"),
+    ("screenshots-added", "shots=done", "light"),
+    # Here the app draws the made-up screens as pictures and reads them with the system's text recognition,
+    # as it reads a person's screenshots. What this shows is what the reading found.
+    ("screenshots-read", "shots=read", "light"),
     ("communities", "tab=communities", "light"),
     ("settings", "tab=settings", "light"),
     ("setup", "tab=settings&guide=share", "light"),
@@ -56,8 +67,8 @@ SCENES = [
     ("action-named", "@named=1", "light"),
     ("action-report-said", "@app=petit&said=it_only_shows_in_the_middle_with_black_borders_left_and_right&then=1", "light"),
     ("action-report-said-none", "@app=petit&said=works_great_but_the_keyboard_sits_over_half_of_it&saw=cutoff&then=1", "light"),
-    ("seen-pick", "tab=shortlist&pick=petit", "light"),
-    ("seen-pick-unlisted", "tab=shortlist&pick=been", "light"),
+    ("seen-pick", "tab=library&pick=petit", "light"),
+    ("seen-pick-unlisted", "tab=library&pick=been", "light"),
     ("settings-version", "tab=settings&end=1", "light"),
     ("first-use", "scenario=first", "light"),
     ("safari", f"surface=safari&open=1&app={NOTION}", "light"),
@@ -70,7 +81,7 @@ SCENES = [
     # The look by night, and the screen where the icon and the colour code are chosen.
     ("answer-dark", "detail=1", "dark"),
     ("appearance", "tab=settings&guide=look", "light"),
-    ("shortlist-dark", "tab=shortlist", "dark"),
+    ("library-dark", "tab=library", "dark"),
     # Privacy in full, behind the one line About gives it, and Communities by night with each source's address.
     ("privacy", "tab=settings&guide=privacy", "light"),
     ("communities-dark", "tab=communities", "dark"),
@@ -78,6 +89,10 @@ SCENES = [
 ]
 # Enough to judge the layout in a pose, or on another device, without repeating every screen.
 BRIEF = ("lookup", "answer", "settings", "disagree-dark")
+# Photographed unfolded as well: the Library beside an answer, and what the reading found beside the Library.
+UNFOLDED_TOO = ("library", "screenshots-read")
+# Scenes that are not drawn at once, and how many seconds longer each is given: reading pictures takes a while.
+SLOW = {"screenshots-read": 20}
 
 # The Duo's poses: the hinge angle and how the device is held. Unfolded and held as it opens, the inner
 # display is wider than tall; "upright" is that display turned to be taller than wide.
@@ -243,7 +258,7 @@ def photograph_scenes(udid: str, destination: Path, prefix: str, scenes: list[tu
         # Every launch names a scene or an action. A launch without one would fetch the communities' real files.
         simctl("launch", udid, BUNDLE, *(("-action", scene[1:]) if scene.startswith("@") else ("-scene", scene)))
         # A photograph taken before the page has drawn shows only the launch colour.
-        time.sleep(6)
+        time.sleep(6 + SLOW.get(name, 0))
         target = destination / f"{prefix}-{name}.png"
 
         def take() -> bool:
@@ -310,7 +325,7 @@ def main(app: str, output: str, kinds: list[str]) -> None:
                 # The displays take a few seconds to follow the hinge.
                 time.sleep(8)
             print(f"pose: {pose}", flush=True)
-            names = None if pose == "folded" else set(BRIEF) | wanted_in.get(pose, set())
+            names = None if pose == "folded" else set(BRIEF) | set(UNFOLDED_TOO if pose == "open" else ()) | wanted_in.get(pose, set())
             photograph_scenes(udid, destination, f"duo-{pose}", scenes, names, wanted_angle > 0)
         simctl("shutdown", udid, check=False)
     if not any(destination.glob("*.png")):

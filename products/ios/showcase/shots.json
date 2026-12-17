@@ -38,7 +38,7 @@
       "caption": "Under “What I've seen”, an owner notes what an app did on their own Duo: one of six plain observations, with a note if they like. It is kept on the device as their own and is never mixed into what the directories say.",
       "marks": ["records", "example"],
       "photographs": [
-        { "label": "Folded", "shows": "The Shortlist tab with two kept observations under “What I've seen”", "scene": "tab=shortlist" }
+        { "label": "Folded", "shows": "The Library tab with two kept observations under “What I've seen”", "scene": "tab=library&part=seen" }
       ]
     },
     {

@@ -10,7 +10,8 @@ import WebKit
 /// directory's file; `FeedStore` fetches and keeps those files. It asks, by App Store ID, for the icons of
 /// the apps on screen; `IconStore` fetches and keeps those, and Apple's badge with them. It asks for what
 /// the person saw themselves; `SeenStore` keeps that. It asks for the system's share sheet when the
-/// person shares their own report. A link that leaves the page opens in the browser.
+/// person shares their own report. It asks for the screenshots a person chooses to be read; `Screenshots`
+/// shows the system's picker and reads them on the device. A link that leaves the page opens in the browser.
 struct DirectionView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator {
         // A launch that names a scene is a photograph: it reads the bundled sample and asks no provider.
@@ -63,8 +64,9 @@ struct DirectionView: UIViewRepresentable {
     final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandlerWithReply {
         /// What the page may ask the app for: a directory's file, what the person kept, to be taken to a
         /// place in the system, the icons of the apps it is showing, what the person saw themselves, the
-        /// App Store's search for a name, and the system's share sheet for their own report.
-        static let ports = ["feeds", "settings", "system", "icons", "mine", "store", "share"]
+        /// App Store's search for a name, the system's share sheet for their own report, and the text of
+        /// the screenshots a person chooses.
+        static let ports = ["feeds", "settings", "system", "icons", "mine", "store", "share", "shots"]
         private static let keptKey = "kept"
         /// The Safari Web Extension's identifier, as fixed in docs/DECISIONS.md.
         private static let safariExtension = "com.wolfsblvt.foldfinch.SafariExtension"
@@ -72,6 +74,7 @@ struct DirectionView: UIViewRepresentable {
         private let sample: Bool
         private let store: FeedStore
         private let icons: IconStore
+        private let chooser = Screenshots.Chooser()
 
         init(sample: Bool) {
             self.sample = sample
@@ -103,7 +106,7 @@ struct DirectionView: UIViewRepresentable {
                 ]
                 return (reply, nil)
             case "settings":
-                // What the person kept (their shortlist, their default report site) stays on this device.
+                // What the person kept (their library, their default report site) stays on this device.
                 if let save = body["save"] as? String, save.utf8.count < 200_000 {
                     if !sample { UserDefaults.standard.set(save, forKey: Self.keptKey) }
                     return (true, nil)
@@ -134,11 +137,14 @@ struct DirectionView: UIViewRepresentable {
                     if sample { return ("unknown", nil) }
                     return (await Self.safariExtensionState(), nil)
                 }
-                // The two places the page may ask to be taken. A photograph stays where it is.
+                // The three places the page may ask to be taken. A photograph stays where it is.
                 let place = body["open"] as? String
-                guard place == "safari-extensions" || place == "shortcuts" else { return (nil, "not understood") }
+                guard place == "safari-extensions" || place == "shortcuts" || place == "own-page" else {
+                    return (nil, "not understood")
+                }
                 if sample { return ("none", nil) }
                 if place == "shortcuts" { return (await Self.openShortcuts(), nil) }
+                if place == "own-page" { return (await Self.openOwnPage(), nil) }
                 return (await Self.openSafariExtensions(), nil)
             case "icons":
                 // The page names apps only by App Store ID. Which address that means is decided here.
@@ -178,12 +184,40 @@ struct DirectionView: UIViewRepresentable {
                 // an app no directory lists. Apple's documented search is asked, as an action asks it,
                 // and the page gets App Store IDs with the names to show. A photograph asks nobody.
                 guard let name = body["name"] as? String, name.count <= 80 else { return (nil, "not understood") }
+                var apps: [StoreApp] = []
+                var problem: String?
+                if body["listed"] as? Bool == true {
+                    // One name of many, read from the person's screenshots, that no directory has. It
+                    // waits its turn at the pace Apple states, and the page is told when Apple refused.
+                    switch await AppSearch.shared.apps(listed: name) {
+                    case .apps(let listed): apps = listed
+                    case .wait: problem = "wait"
+                    case .unreachable: problem = "unreachable"
+                    }
+                } else {
+                    apps = await AppSearch.shared.apps(named: name)
+                }
                 var found: [[String: Any]] = []
-                for app in await AppSearch.shared.apps(named: name) {
+                for app in apps {
                     found.append(["id": app.id, "name": app.name, "developer": Self.orNull(app.developer)])
                 }
-                let reply: [String: Any] = ["apps": found]
+                let reply: [String: Any] = ["apps": found, "problem": Self.orNull(problem)]
                 return (reply, nil)
+            case "shots":
+                // A photograph has nobody to choose pictures, so it has the app draw made-up screens and
+                // read those back, with the same reading a person's pictures get.
+                if let screens = body["draw"] as? [[String: Any]] {
+                    guard sample else { return (nil, "not understood") }
+                    return (Self.read(await Screenshots.drawn(screens)), nil)
+                }
+                // The person asked to add apps from screenshots. They choose the pictures in the system's
+                // picker, the pictures are read on this device, and the page gets the text with its places.
+                guard body["choose"] != nil else { return (nil, "not understood") }
+                guard !sample, let pictures = await chooser.choose(over: message.webView) else {
+                    let none: [String: Any] = ["pictures": NSNull()]
+                    return (none, nil)
+                }
+                return (Self.read(pictures), nil)
             case "share":
                 // The person asked to hand their own report to the system's share sheet. The words are
                 // theirs and already on the screen. Where it goes from there is their choice, in the
@@ -199,6 +233,28 @@ struct DirectionView: UIViewRepresentable {
             default:
                 return (nil, "not understood")
             }
+        }
+
+        /// What was read in each picture, as the page takes it: lines of text, each with its box.
+        private static func read(_ pictures: [Screenshots.Picture]) -> [String: Any] {
+            var list: [[String: Any]] = []
+            for picture in pictures {
+                var lines: [[String: Any]] = []
+                for line in picture.lines {
+                    lines.append(["text": line.text, "x": line.x, "y": line.y, "w": line.width, "h": line.height])
+                }
+                var entry: [String: Any] = ["lines": lines, "aspect": NSNull()]
+                if let aspect = picture.aspect { entry["aspect"] = aspect }
+                list.append(entry)
+            }
+            return ["pictures": list]
+        }
+
+        /// Opens this app's own page in Settings, which is the one page of Settings an app may open.
+        /// The list of apps is one step back from there. Answers "settings" or "none".
+        private static func openOwnPage() async -> String {
+            guard let settings = URL(string: UIApplication.openSettingsURLString) else { return "none" }
+            return await UIApplication.shared.open(settings) ? "settings" : "none"
         }
 
         /// Opens the Shortcuts app, where the actions are. Answers "shortcuts" or "none".

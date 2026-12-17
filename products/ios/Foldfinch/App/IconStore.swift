@@ -131,7 +131,14 @@ actor IconStore {
         }
 
         calling = true
-        nextCall = now.addingTimeInterval(Self.betweenCalls)
+        // Apple's lookup and its search share one pace. With no room this minute, the page asks again.
+        if let wait = await ApplePace.shared.take() {
+            calling = false
+            nextCall = Date().addingTimeInterval(wait)
+            answer.again = max(1, wait)
+            return answer
+        }
+        nextCall = Date().addingTimeInterval(Self.betweenCalls)
         // The page names the rows from the top of the screen down, and the first of them are fetched.
         let wait = await fetch(Array(open.prefix(Self.idsPerCall)), size: size)
         calling = false

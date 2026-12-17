@@ -67,8 +67,9 @@ Left empty here. It is shown to every tester and is the reply-to address of invi
 > 2. Look up apps you use. Is the answer clear, and is it right for what you see on your Duo?
 > 3. In the App Store, open an app's page, tap Share and choose "Check Duo compatibility". Does it show the right app, folded and unfolded?
 > 4. Say "Check an app with Foldfinch" or "Tell Foldfinch what I see" to Siri, or run the two actions from Shortcuts.
-> 5. Under Shortlist, add what you saw for an app, open it and look at "Your report". Would you send that to a community?
-> 6. Safari: the build contains an extension that adds a section to app pages on apps.apple.com. On iPhone those links open the App Store app instead, so you will probably never see it. Tell us if you do.
+> 5. Under Library, tap "Add from screenshots" and follow the steps: screenshot your list of apps in Settings, then choose the screenshots. Did it find your apps? Tell us which names it read wrongly, missed, or matched to the wrong app.
+> 6. Under Library, "What I've seen": add what you saw for an app, open it and look at "Your report". Would you send that to a community?
+> 7. Safari: the build contains an extension that adds a section to app pages on apps.apple.com. On iPhone those links open the App Store app instead, so you will probably never see it. Tell us if you do.
 >
 > If something is off, Settings → About → Version → Copy diagnostics gives a few lines to send with your feedback. They contain nothing about you or what you looked up.
 
@@ -89,10 +90,11 @@ Each later build gets its own text: what changed, and what to try again.
 > 1. Open Foldfinch with a network connection. It downloads the public app lists of two community directories, WorksOnDuo and DuoKits, and shows their apps under Look Up.
 > 2. Search for "Netflix", or paste an App Store link, and open the answer. It shows what each directory says under that directory's name, with the date it checked.
 > 3. Communities lists every source, what is read from it and under which licence.
-> 4. Under Shortlist, the plus beside "What I've seen" keeps an observation of your own on the device. From it, "Your report" shows as text or JSON what a community would get. Nothing is sent; Copy and Share hand it to you.
-> 5. In the App Store app, open any app's page, tap Share and choose "Check Duo compatibility". The same answer appears in a sheet.
-> 6. Say "Check an app with Foldfinch" to Siri, or run "Check Duo Compatibility" in Shortcuts.
-> 7. The build also contains a Safari extension (Settings, Apps, Safari, Extensions) that adds a section to app pages on apps.apple.com. On iPhone those links open the App Store app, so Safari normally shows no page for it; the app says so where it presents the extension. It is the least tested part of this beta.
+> 4. Under Library, "Add from screenshots" adds the apps a person has in one go. They choose screenshots of their list of apps in the system's photo picker; the app asks for no access to the photo library. The pictures are read on the device with the system's text recognition and are neither kept nor sent. The app names that neither directory has are looked up in Apple's App Store search, and the screen says so before the pictures are chosen.
+> 5. Under Library, "What I've seen": the plus keeps an observation of your own on the device. From it, "Your report" shows as text or JSON what a community would get. Nothing is sent; Copy and Share hand it to you.
+> 6. In the App Store app, open any app's page, tap Share and choose "Check Duo compatibility". The same answer appears in a sheet.
+> 7. Say "Check an app with Foldfinch" to Siri, or run "Check Duo Compatibility" in Shortcuts.
+> 8. The build also contains a Safari extension (Settings, Apps, Safari, Extensions) that adds a section to app pages on apps.apple.com. On iPhone those links open the App Store app, so Safari normally shows no page for it; the app says so where it presents the extension. It is the least tested part of this beta.
 >
 > Where the content comes from: WorksOnDuo and DuoKits publish their app lists as public data files under CC BY 4.0. Foldfinch downloads those files as published, credits the source beside every answer and links to its page. It shows nothing from the two owner-report sites, Is it Duo-ready? and Fits Duo; it only links to them. App icons come from Apple's public lookup at itunes.apple.com.
 >
@@ -124,8 +126,9 @@ The reasoning, against Apple's own definitions on [App privacy details](https://
 - **Apple's test.** "Collect" means sending data off the device in a way that lets you or your third-party partners keep it for longer than it takes to answer the request. Data processed only on the device is not collected.
 - **Foldfinch has no server.** Nothing the app sends reaches the people who make it. There is no analytics, advertising or third-party code in the app.
 - **The directories.** The app downloads each directory's whole public file. The request says nothing about which app a person looks up, and the directories are not partners that receive data from Foldfinch. Like any web server they see the network address of the request. Apple says an address sent on a server call and not retained by the developer need not be disclosed, and Foldfinch never has it.
-- **Apple.** Icon lookups send App Store IDs to Apple, and the name search sends a name a person typed or said. Apple says a developer does not disclose data that Apple collects.
-- **What a person keeps.** The shortlist, observations and notes stay on the device. A report leaves only when the person copies or shares it themselves.
+- **Apple.** Icon lookups send App Store IDs to Apple, and the name search sends a name a person typed or said, or the names read from screenshots they chose that no directory has. Apple says a developer does not disclose data that Apple collects.
+- **Screenshots.** A person chooses them in the system's photo picker. They are read on the device and are neither kept nor sent, so they are processed only on the device.
+- **What a person keeps.** The library, observations and notes stay on the device. A report leaves only when the person copies or shares it themselves.
 - **Tracking.** None. The app's privacy manifests declare no tracking and no tracking domains.
 - **TestFlight's own figures.** Crash reports and feedback that testers send through TestFlight are handled by Apple and are not something the app collects.
 
