@@ -29,7 +29,7 @@ struct NativeApp: View {
         .tint(Look.tint)
         .environment(model)
         .environment(\.drawingsInColour, model.inColour)
-        .overlay(alignment: .bottom) { Said(text: model.said) }
+        .overlay(alignment: .bottom) { JustDone(text: model.said) }
         .task {
             await model.open()
             // A photograph names the screen it wants.
@@ -39,7 +39,7 @@ struct NativeApp: View {
 }
 
 /// What was just done, said for a moment at the foot of the screen.
-private struct Said: View {
+private struct JustDone: View {
     let text: String?
 
     var body: some View {
