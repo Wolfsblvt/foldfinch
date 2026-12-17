@@ -119,7 +119,11 @@ final class Directories {
         opened = true
         readKept()
         // A photograph keeps the page's example library, so the two can be set side by side.
-        if Launch.sample { saved = await Core.shared.examples() }
+        if Launch.sample {
+            saved = await Core.shared.examples()
+            intro = false
+        }
+        ways = await Core.shared.firstUse()
         appIcon = AppIcon.current
         let store = Launch.feeds
         let ids = await store.ids()
@@ -323,6 +327,30 @@ final class Directories {
         picked = .app(id)
     }
 
+    // MARK: First use
+
+    /// The ways in show above Look Up's list until the person first picks something, as on the page.
+    private(set) var intro = true
+    private(set) var ways: Core.FirstUse?
+
+    func endIntro() {
+        guard intro else { return }
+        intro = false
+        keep()
+    }
+
+    /// One of the ways in: adding from screenshots, or one of the setup screens.
+    func take(way action: String) {
+        endIntro()
+        if action == "shots" {
+            place = .library
+            picked = .shots
+        } else if action.hasPrefix("guide:") {
+            place = .settings
+            setting = .guide(String(action.dropFirst("guide:".count)))
+        }
+    }
+
     // MARK: Adding apps from screenshots
 
     /// Adding apps from screenshots as the core left it, in the core's own text. Nothing at the steps.
@@ -360,8 +388,19 @@ final class Directories {
     }
 
     private func placeShots(_ pictures: [Screenshots.Picture]) async {
+        await directoriesAnswered()
         await stepShots(["read": Screenshots.found(pictures), "into": shotsInto])
         lookUpShots()
+    }
+
+    /// Waits until every directory has answered, with its file or a failure: names placed before then are
+    /// placed against no directory, and all go to Apple. The reading screen stays up meanwhile. A first
+    /// launch can be that early; two minutes is longer than any directory takes to fail.
+    private func directoriesAnswered() async {
+        for _ in 0..<480 {
+            if !status.isEmpty, !status.values.contains("pending") { return }
+            try? await Task.sleep(for: .milliseconds(250))
+        }
     }
 
     /// Hands one step to the core and keeps what it leaves.
@@ -556,6 +595,7 @@ final class Directories {
         saved = (kept["saved"] as? [Any] ?? []).compactMap { ($0 as? NSNumber)?.intValue }.filter { $0 > 0 }
         defaultSite = kept["defaultSite"] as? String
         inColour = (kept["colour"] as? String) != "none"
+        intro = (kept["intro"] as? Bool) != false
         // An app no directory lists has only the name and maker it was found under, kept with it.
         for entry in (kept["names"] as? [[Any]] ?? []).prefix(2000) {
             guard entry.count >= 2, let id = (entry[0] as? NSNumber)?.intValue, id > 0,
@@ -574,6 +614,7 @@ final class Directories {
         kept["saved"] = saved
         if let defaultSite { kept["defaultSite"] = defaultSite } else { kept["defaultSite"] = NSNull() }
         kept["colour"] = inColour ? "light" : "none"
+        kept["intro"] = intro
         // The names of kept apps no directory lists go with them, as the page keeps them.
         kept["names"] = saved.compactMap { id -> [Any]? in
             guard rows[id] == nil, let name = known[id]?.name else { return nil }
@@ -601,6 +642,7 @@ final class Directories {
         if asked("part") == "seen" { libraryPart = "seen" }
         if asked("have") == "none" { saved = [] }
         if asked("diag") == "1" { setting = .diagnostics }
+        if asked("scenario") == "first" { intro = true }
         if let stage = asked("shots") { await showShots(stage) }
         switch asked("guide") {
         case "privacy"?: setting = .privacy

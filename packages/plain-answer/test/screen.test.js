@@ -6,7 +6,7 @@ import { PRESENTATION_WORDS } from "../src/reading.js";
 import { PROVIDERS } from "../../compat-core/src/index.js";
 import { openLibrary, plainAnswer } from "../src/index.js";
 import { SIGHTINGS } from "../src/sightings.js";
-import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenGuide, screenLegend, screenLibrary, screenMyReport, screenPick, screenSeen, screenShots, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../src/screen.js";
+import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenFirstUse, screenGuide, screenLegend, screenLibrary, screenMyReport, screenPick, screenSeen, screenShots, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../src/screen.js";
 
 const texts = Object.fromEntries(Object.entries(sampleFiles()).map(([id, file]) => [id, JSON.stringify(file)]));
 const { library } = openLibrary(texts);
@@ -377,4 +377,10 @@ test("adding from screenshots says every stage, from the steps to what was added
   const done = screenShots(library, stepShots(library, shots, { add: true }), { saved: [1, 2, 3] }).done;
   assert.match(done?.title ?? "", /^\d+ apps added$/);
   assert.equal(done?.lead, "Your library has 3 apps now.");
+});
+
+test("first use offers the ways in, each opening its place, and says pasting a link", () => {
+  const { ways } = screenFirstUse({ label: "Foldfinch" });
+  assert.deepEqual(ways.map((way) => way.action), [null, "shots", "guide:share", "guide:siri", "guide:safari"]);
+  assert.equal(ways[3].line, "“Report an app in Foldfinch”, or the Action button.");
 });

@@ -138,6 +138,10 @@ private struct LookUpList: View {
         // The place is named at the head of the list, where the direction names it, so the bar above it stays away.
         .toolbar(.hidden, for: .navigationBar)
         .task(id: Asked(query: model.query, filter: model.filter)) { await model.search() }
+        // First use ends with the first thing the person picks.
+        .onChange(of: model.picked) { _, picked in
+            if picked != nil { model.endIntro() }
+        }
     }
 
     /// A row is marked as chosen only where what it opened is on show beside it.
@@ -161,6 +165,9 @@ private struct LookUpList: View {
                 .padding(.bottom, 16)
             VStack(alignment: .leading, spacing: 13) {
                 field
+                if model.intro, let ways = model.ways {
+                    WaysIn(ways: ways.ways)
+                }
                 if let summary = model.summary {
                     above(summary)
                 }
@@ -274,5 +281,52 @@ struct AppRow: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(row.name), \(spoken)\(row.sub.isEmpty ? "" : ", \(row.sub)")"))
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// First use: the ways in, one card. Pasting a link is said, not offered: the search field above does it.
+private struct WaysIn: View {
+    @Environment(Directories.self) private var model
+    let ways: [Core.FirstUse.Way]
+
+    private static let symbols = ["paste": "doc.on.clipboard", "shots": "photo.on.rectangle", "share": "square.and.arrow.up",
+        "siri": "mic", "safari": "safari"]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(ways.enumerated()), id: \.element.id) { index, way in
+                if index > 0 { Divider().overlay(Look.hairline).padding(.leading, 50) }
+                if let action = way.action {
+                    Button { model.take(way: action) } label: { row(way, opens: true) }
+                        .buttonStyle(.plain)
+                } else {
+                    row(way, opens: false)
+                }
+            }
+        }
+        .card(radius: 18)
+    }
+
+    private func row(_ way: Core.FirstUse.Way, opens: Bool) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: Self.symbols[way.id] ?? "circle")
+                .font(.body)
+                .foregroundStyle(Look.tint)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: way.title).font(.callout.weight(.semibold)).foregroundStyle(Look.ink)
+                Text(verbatim: way.line).font(.footnote).foregroundStyle(Look.inkSoft)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if opens {
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Look.inkFaint)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
     }
 }

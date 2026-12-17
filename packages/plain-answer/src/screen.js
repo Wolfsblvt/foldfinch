@@ -1218,3 +1218,21 @@ function reviewWords(shots, saved) {
     add: { label: chosen.length ? `Add ${countOf(chosen.length)}` : "Nothing to add yet", count: chosen.length },
   };
 }
+
+/**
+ * First use: the ways in, above Look Up's list until the person picks something. Pasting a link is said,
+ * not offered: it is what the search field does. Each other way opens its place.
+ * @param {{ label?: string }} [context]
+ */
+export function screenFirstUse(context = {}) {
+  const label = context.label ?? "Foldfinch";
+  return {
+    ways: [
+      { id: "paste", title: "Paste an App Store link", line: "Works for any app, listed here or not.", action: null },
+      { id: "shots", title: "Start with the apps you have", line: "Screenshot your list of apps and add them all at once.", action: "shots" },
+      { id: "share", title: "Check from the App Store", line: "Share, then Check Duo compatibility.", action: "guide:share" },
+      { id: "siri", title: "Ask from anywhere", line: `“Report an app in ${label}”, or the Action button.`, action: "guide:siri" },
+      { id: "safari", title: "See it on App Store pages", line: "In Safari, on an iPad. Does nothing on the Duo by default.", action: "guide:safari" },
+    ],
+  };
+}

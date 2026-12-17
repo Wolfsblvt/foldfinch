@@ -228,6 +228,7 @@ test("settings, privacy, appearance and the guides answer as the modules do", ()
   assert.deepEqual(core("settings", JSON.stringify(context)), screenSettings(context));
   assert.equal(core("privacy").link.url, "https://github.com/Wolfsblvt/foldfinch/blob/main/docs/PRIVACY-AND-DATA.md");
   assert.deepEqual(core("appearance"), screenAppearance({ label: "Foldfinch" }));
+  assert.equal(core("firstUse").ways.length, 5);
   const id = core("rows")[0].id;
   const share = core("guide", "share", JSON.stringify({ built: context.built, app: id }));
   assert.equal(share.sections[0].items[0].action.kind, "store");

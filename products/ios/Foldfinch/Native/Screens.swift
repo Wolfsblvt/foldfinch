@@ -861,6 +861,25 @@ extension Core {
         return decoded(Routes.self, call("routes", [id, focus, Self.json(context)]))
     }
 
+    // MARK: First use
+
+    /// The ways in, above Look Up's list on first use.
+    struct FirstUse: Decodable, Sendable {
+        struct Way: Decodable, Sendable, Identifiable {
+            let id: String
+            let title: String
+            let line: String
+            /// "shots", "guide:<which>", or nothing for a way that is only said.
+            let action: String?
+        }
+
+        let ways: [Way]
+    }
+
+    func firstUse() -> FirstUse? {
+        decoded(FirstUse.self, call("firstUse", []))
+    }
+
     // MARK: Adding apps from screenshots
 
     /// One step of adding apps from screenshots: the state to keep, as the core's own text; the names

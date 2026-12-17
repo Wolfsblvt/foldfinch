@@ -273,7 +273,7 @@ private struct ReviewPage: View {
                             ForEach(0..<5, id: \.self) { index in
                                 Capsule()
                                     .fill(Look.hatch)
-                                    .frame(width: 34 * (0.44 + Double((index * 37) % 42) / 100), height: 3)
+                                    .frame(width: Self.lineWidth(index), height: 3)
                             }
                         }
                         .padding(8)
@@ -288,6 +288,12 @@ private struct ReviewPage: View {
             }
         }
         .scrollIndicators(.hidden)
+    }
+
+    /// How long a drawn line is, so the five lines of a picture differ as the page's do.
+    private static func lineWidth(_ index: Int) -> CGFloat {
+        let part = CGFloat((index * 37) % 42) / 100
+        return 34 * (0.44 + part)
     }
 
     private func ticks(_ part: Core.Shots.Ticks) -> some View {

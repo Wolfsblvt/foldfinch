@@ -132,6 +132,7 @@ SCENES = [
     ("native-screenshots-found", "native=1&shots=review", "light"),
     ("native-screenshots-added", "native=1&shots=done", "light"),
     ("native-screenshots-read", "native=1&shots=read", "light"),
+    ("native-first-use", "native=1&scenario=first", "light"),
 ]
 # Enough to judge the layout in a pose, or on another device, without repeating every screen.
 BRIEF = ("lookup", "answer", "settings", "disagree-dark", "native-lookup", "native-answer", "native-disagree-dark", "native-communities", "native-settings", "native-library")

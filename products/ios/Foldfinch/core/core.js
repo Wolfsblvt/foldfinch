@@ -13,7 +13,7 @@
  */
 import { findApps, openLibrary, plainAnswer } from "../../../../packages/plain-answer/src/index.js";
 import { reportText } from "../../../../packages/plain-answer/src/report.js";
-import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenGuide, screenLegend, screenLibrary, screenMyReport, screenPick, screenSeen, screenShots, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
+import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenFirstUse, screenGuide, screenLegend, screenLibrary, screenMyReport, screenPick, screenSeen, screenShots, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
 import { diagnostics, diagnosticsText } from "../../../../packages/plain-answer/src/diagnostics.js";
 import { EXAMPLE_SAVED, EXAMPLE_SEEN } from "../../../../packages/plain-answer/src/examples.js";
 import { EXAMPLE_PICTURES, EXAMPLE_SCREENS, exampleStoreApps, stepShots, stillToAsk } from "../../../../packages/plain-answer/src/shots.js";
@@ -224,6 +224,8 @@ function answer(work) {
   exampleStore: (name) => answer(() => exampleStoreApps(String(name ?? ""))),
   /** Settings' rows and About. @param {string} context  JSON: `built` and `about`. */
   settings: (context) => answer(() => screenSettings(JSON.parse(context || "{}"))),
+  /** First use: the ways in, above Look Up's list. */
+  firstUse: () => answer(() => screenFirstUse({ label: "Foldfinch" })),
   /** What privacy means in the app, in full, with the public page behind it. */
   privacy: () => answer(() => screenPrivacy({ label: "Foldfinch", page: PRIVACY_PAGE })),
   /** The choice of icon and of answer colours. */
