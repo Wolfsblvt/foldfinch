@@ -4,6 +4,8 @@
 
 The Foldfinch app for iPhone and iPad, its Safari Web Extension, its Share Sheet action and its two actions for Siri and Shortcuts. **Today the app is a thin shell, not the product:** it shows the proposed [design direction](../../design/direction/README.md) full screen, so that direction can be judged on a real iPhone Duo with real safe areas and a real fold, and so the build and delivery path is proven before the interface is written natively. Carrying the direction does not make it accepted.
 
+**The screens are being rebuilt in SwiftUI beside that page,** one place at a time. A build shows the page until the native screens are whole; see [the native screens](#the-native-screens-being-rebuilt).
+
 ## What the shell does
 
 - Opens the bundled design direction as the prototype alone, edge to edge. The page fills the display, puts its controls where the system keeps room for them, and switches layout as the display changes shape.
@@ -23,6 +25,19 @@ The Foldfinch app for iPhone and iPad, its Safari Web Extension, its Share Sheet
 - **Shares the person's own report.** "Your report" on a kept observation shows all a community would get. Its Share button asks the app for the system's share sheet, with the text, or with the JSON as a file named for the App Store ID. Where it goes from there is the person's choice in that sheet; the app sends nothing. Not seen on a device yet.
 - **Settings → Prototype controls** opens the prototype's own controls: surface, app, situation, appearance, text size. On the stand-in Safari and Share Sheet pages, which have no Settings, a round button in the lower corner opens them.
 - Launched with `-scene`, it opens one screen directly, for example `-scene "tab=settings&theme=dark"`. The keys are listed in the [design direction](../../design/direction/README.md). This is how one build is photographed on many screens. **A launch that names a scene reads the bundled sample and contacts no one**, so photographs are repeatable and cost the communities nothing.
+
+## The native screens, being rebuilt
+
+The app's screens as system views, in [`Foldfinch/Native/`](Foldfinch/Native), built beside the page and switched off in a build: `Switches.nativeInterface` in [`Foldfinch/App/Switches.swift`](Foldfinch/App/Switches.swift). A photograph asks for them with `native=1` in its scene, so each run shows them beside the page's screens of the same name.
+
+- **Rebuilt so far:** Look Up with its search, counts and filters; one app's answer, with both drawings, what each source says and where owners report; the key to the drawings; and the sheet that says where a report goes. The Library, Communities and Settings say that they are not rebuilt yet.
+- **The words and the rules stay in the core.** A native screen asks the core what it shows and gets plain data back: [`screen.js`](../../packages/plain-answer/src/screen.js) in `plain-answer` gives a list its rows, the line above it and its filters, and an answer its parts. Swift decides how a part looks and never what it says. A test holds what the bundled script answers to those functions.
+- **The bars are the system's own.** The four places are a `TabView`, each with the system's navigation and toolbars. Apple's guidance for iPhone Duo is that the system then stands those bars in a column beside the display when it is folded, or open and held wide, and lays them along the top and bottom when it is open and held upright. Nothing in the app places a bar by hand.
+- **Two panes when there is room.** From 700 points of width the list leads and the answer trails, half the display each, so nothing crosses the fold. Narrower, the answer comes over the list.
+- **The drawings are drawn in Swift,** line for line from [`draw.js`](../../packages/web-section/src/draw.js) in `web-section`, and the colours are the [sheet](../../design/sheet/README.md)'s. Symbols, glass, the text sizes and the size a person chose for text are the system's.
+- **It keeps what the page keeps.** The saved apps and the default report site are read from, and written to, the same record the page uses, so a person switching between the two interfaces sees the same shortlist.
+- **Not there yet:** app icons and Apple's badge, what a person saw, the Library, first use, and every place but Look Up.
+- **Not seen on a device:** all of it. The photographs are of the simulator.
 
 ## The Safari extension
 
@@ -82,7 +97,7 @@ Two App Intents in the app itself, in [`Foldfinch/Actions/`](Foldfinch/Actions).
 
 ## What it is not
 
-- No native interface. Everything on screen is the web prototype, so it shows layout, wording, motion and folding, and says nothing about native performance or real Liquid Glass.
+- No native interface in a build yet. Everything a build shows is the web prototype, so it shows layout, wording, motion and folding, and says nothing about native performance or real Liquid Glass. The [native screens](#the-native-screens-being-rebuilt) are in the source, switched off.
 - No entitlements file. The build is unsigned; whether a signed build has the App Group is settled where it is signed. Until it has, the app and each extension keep their own copies of the directories.
 - No extension icons. None is drawn yet, so Safari's settings and the Share Sheet show the system's placeholder.
 - No decided refresh policy. The intervals are provisional and listed under [Decisions → Open](../../docs/DECISIONS.md#open).
@@ -97,6 +112,8 @@ Foldfinch/
                      and Device, the system version and model code
   Actions/           the two actions for Siri and Shortcuts, the core they run, the search by name,
                      what a person saw, and the cards they show
+  Native/            the screens as system views, being rebuilt beside the page: the look, the two drawings,
+                     what the core gives a screen, and Look Up, the answer, the key and the report sheet
   core/              the entry of the script the actions run, its URL stand-in, and their tests; not compiled
   Assets.xcassets/   the launch background
   PrivacyInfo.xcprivacy   the app's privacy manifest; each extension has its own beside its sources
@@ -134,7 +151,9 @@ The build is unsigned. The bundle identifiers of the app and its extensions are 
 
 ## Photographs
 
-Each run photographs the simulator build with [`ci/screenshots.py`](ci/screenshots.py): every scene on the folded Duo, and a shorter set folded and turned, unfolded, and unfolded and upright. The files are named `duo-<pose>-<scene>.png`. The `action-*` photographs are the app launched with `-action`: what each action finds, says and shows, laid out on one screen. They are not Siri or Shortcuts.
+Each run photographs the simulator build with [`ci/screenshots.py`](ci/screenshots.py): every scene on the folded Duo, and a shorter set folded and turned, unfolded, and unfolded and upright. The files are named `duo-<pose>-<scene>.png`. The `action-*` photographs are the app launched with `-action`: what each action finds, says and shows, laid out on one screen. They are not Siri or Shortcuts. The `native-*` photographs are the [native screens](#the-native-screens-being-rebuilt), each showing what the page's scene of the same name shows.
+
+Started by hand with `only` filled in, a run photographs just the scenes whose name starts that way, each in every pose: `native` gives the native screens alone. Such a run makes no showcase pictures.
 
 The `screenshots-*` photographs are adding apps from screenshots. Four show the made-up pictures as written. `screenshots-read` is different: there the app draws the made-up screens as pictures and reads them with the system's text recognition, as it reads a person's screenshots, so what it shows is what the reading found. It is given twenty seconds longer than the others. Drawn text on a white ground is the easy case; it shows that the picker's path, the reading and the rules hold together, and says little about a real screenshot.
 

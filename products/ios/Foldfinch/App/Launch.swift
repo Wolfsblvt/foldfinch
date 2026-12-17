@@ -12,6 +12,18 @@ enum Launch {
     static let sample = !scene.isEmpty || !action.isEmpty
     /// The page and the actions read the same copies, so an answer heard is the answer seen.
     static let feeds = FeedStore(sample: sample)
+    /// The native screens in place of the page: for a build switched to them, and for a photograph whose
+    /// scene asks, as in `-scene "native=1&tab=lookup"`. See `Switches.nativeInterface`.
+    static let native = Switches.nativeInterface || asked("native", in: scene) == "1"
+
+    /// One value of a scene, as `settings` for `tab` in `tab=settings&theme=dark`.
+    static func asked(_ key: String, in scene: String) -> String? {
+        for part in scene.split(separator: "&") {
+            let pair = part.split(separator: "=", maxSplits: 1)
+            if pair.count == 2, pair[0] == key { return String(pair[1]) }
+        }
+        return nil
+    }
 
     /// Only the characters a scene is made of are kept, so whatever starts the app cannot put script
     /// into the page.

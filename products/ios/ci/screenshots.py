@@ -1,8 +1,10 @@
 """Launch the simulator build and photograph its screens, on the Duo in each of its poses.
 
-Usage: screenshots.py <Foldfinch.app> <output directory> [duo] [phone] [tablet]
+Usage: screenshots.py <Foldfinch.app> <output directory> [duo] [phone] [tablet] [--only=<start of a name>]
 
 With no kind named, only the Duo is photographed: booting a simulator for the first time takes minutes.
+With `--only`, just the scenes whose name starts that way are photographed, each in every pose: a quick look
+at a few screens while they are being built, and not a set the showcase can be made from.
 
 The pictures are how a build is checked without a device in hand: they show how each screen sits on each
 display. The app opens a named screen when it is launched with `-scene`, and shows what an action says
@@ -25,7 +27,7 @@ import zlib
 
 BUNDLE = "com.wolfsblvt.foldfinch"
 SHOTS = Path(__file__).resolve().parent.parent / "showcase" / "shots.json"
-NOTION, NETFLIX = 1232780281, 363590051
+NOTION, NETFLIX, PETIT, MCDONALDS, UNLISTED = 1232780281, 363590051, 6776621908, 922103212, 1441312370
 
 # Each scene: its name, what the app is asked to open, and the system appearance it is photographed in.
 SCENES = [
@@ -86,9 +88,21 @@ SCENES = [
     ("privacy", "tab=settings&guide=privacy", "light"),
     ("communities-dark", "tab=communities", "dark"),
     ("disagree-dark", f"detail=1&app={NOTION}", "dark"),
+    # The same screens as system views, while they are rebuilt beside the page: `native=1` asks for them.
+    # Each names its app, so it shows the app the page's scene of the same name shows.
+    ("native-lookup", "native=1&tab=lookup", "light"),
+    ("native-answer", f"native=1&detail=1&app={PETIT}", "light"),
+    ("native-report", f"native=1&detail=1&app={PETIT}&report=tried", "light"),
+    ("native-legend", "native=1&legend=1", "light"),
+    ("native-search", "native=1&q=net", "light"),
+    ("native-tested", f"native=1&detail=1&app={MCDONALDS}", "light"),
+    ("native-unlisted", f"native=1&detail=1&app={UNLISTED}", "light"),
+    ("native-lookup-dark", "native=1&tab=lookup", "dark"),
+    ("native-answer-dark", f"native=1&detail=1&app={PETIT}", "dark"),
+    ("native-disagree-dark", f"native=1&detail=1&app={NOTION}", "dark"),
 ]
 # Enough to judge the layout in a pose, or on another device, without repeating every screen.
-BRIEF = ("lookup", "answer", "settings", "disagree-dark")
+BRIEF = ("lookup", "answer", "settings", "disagree-dark", "native-lookup", "native-answer", "native-disagree-dark")
 # Photographed unfolded as well: the Library beside an answer, and what the reading found beside the Library.
 UNFOLDED_TOO = ("library", "screenshots-read")
 # Scenes that are not drawn at once, and how many seconds longer each is given: reading pictures takes a while.
@@ -279,6 +293,8 @@ def photograph_scenes(udid: str, destination: Path, prefix: str, scenes: list[tu
 
 
 def main(app: str, output: str, kinds: list[str]) -> None:
+    only = next((kind.partition("=")[2] for kind in kinds if kind.startswith("--only=")), "")
+    kinds = [kind for kind in kinds if not kind.startswith("--")]
     listed = json.loads(simctl("list", "devices", "available", "--json"))["devices"]
     runtimes = sorted((name for name in listed if "iOS" in name and listed[name]), reverse=True)
     if not runtimes:
@@ -295,6 +311,9 @@ def main(app: str, output: str, kinds: list[str]) -> None:
     # All light scenes, then all dark ones, each in the order written: the simulator redraws everything when its
     # appearance changes and photographs taken soon after have come out black, so it changes once in a pose.
     scenes = sorted(SCENES + added, key=lambda scene: scene[2] != "light")
+    if only:
+        scenes = [scene for scene in scenes if scene[0].startswith(only)]
+        print(f"only: {len(scenes)} scenes whose name starts with {only!r}, in every pose", flush=True)
     print(f"showcase: {len(added)} more to photograph:", ", ".join(name for name, _, _ in added) or "none", flush=True)
     for kind in kinds or ["duo"]:
         device = chosen[kind]
@@ -311,7 +330,7 @@ def main(app: str, output: str, kinds: list[str]) -> None:
         simctl("launch", udid, BUNDLE, "-scene", "tab=lookup")
         time.sleep(12)
         if kind != "duo":
-            photograph_scenes(udid, destination, kind, scenes, set(BRIEF), None)
+            photograph_scenes(udid, destination, kind, scenes, None if only else set(BRIEF), None)
             simctl("shutdown", udid, check=False)
             continue
         hinge = build_hinge(destination.parent)
@@ -325,7 +344,7 @@ def main(app: str, output: str, kinds: list[str]) -> None:
                 # The displays take a few seconds to follow the hinge.
                 time.sleep(8)
             print(f"pose: {pose}", flush=True)
-            names = None if pose == "folded" else set(BRIEF) | set(UNFOLDED_TOO if pose == "open" else ()) | wanted_in.get(pose, set())
+            names = None if only or pose == "folded" else set(BRIEF) | set(UNFOLDED_TOO if pose == "open" else ()) | wanted_in.get(pose, set())
             photograph_scenes(udid, destination, f"duo-{pose}", scenes, names, wanted_angle > 0)
         simctl("shutdown", udid, check=False)
     if not any(destination.glob("*.png")):
