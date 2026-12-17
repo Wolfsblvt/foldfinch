@@ -387,6 +387,16 @@ export function mount(container, options = {}) {
   /** The reading of what can be shown now. @param {App} app */
   const readingOf = (app) => { const shown = visible(app); return shown.length === app.observations.length ? app.reading : readApp(shown); };
   const feeds = PROVIDERS.filter((provider) => provider.feed);
+  /** Resolves once every directory has answered, with its file or with a failure. @returns {Promise<void>} */
+  const directoriesIn = () => new Promise((done) => {
+    const check = () => {
+      if (feeds.some((provider) => copies[provider.id]?.state === "pending")) return;
+      watchers.delete(check);
+      done();
+    };
+    watchers.add(check);
+    check();
+  });
 
   function retry() {
     if (!st.onRefresh) return set({ scenario: "loading" });
@@ -1345,6 +1355,11 @@ export function mount(container, options = {}) {
   async function foundShots(pictures, into = null, quick = false) {
     const read = readNames(pictures);
     if (!read.names.length) return shotsGo({ stage: "blank" });
+    // On a first launch the directories may still be on their way. Names placed before they are in would
+    // all go to Apple, and the apps the directories know would be missed.
+    const before = st.shots;
+    await directoriesIn();
+    if (st.shots !== before) return;
     const placed = placeNames(library, read.names, st.saved);
     const shots = { stage: "review", pictures, per: read.pictures, names: read.names.length, placed,
       // What the person changed: apps unticked, and the app chosen for a name that was not certain.
