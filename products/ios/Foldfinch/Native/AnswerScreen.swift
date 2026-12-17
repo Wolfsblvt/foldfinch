@@ -62,7 +62,7 @@ struct AnswerScreen: View {
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button { model.toggleSaved(id) } label: {
-                    Label(model.isSaved(id) ? "Remove from shortlist" : "Save to shortlist", systemImage: model.isSaved(id) ? "bookmark.fill" : "bookmark")
+                    Label(model.isSaved(id) ? "Remove from library" : "Add to library", systemImage: model.isSaved(id) ? "books.vertical.fill" : "books.vertical")
                 }
                 Button {
                     guard let answer else { return }

@@ -16,8 +16,8 @@ struct NativeApp: View {
             Tab("Look Up", systemImage: "magnifyingglass", value: Directories.Place.lookup) {
                 LookUp()
             }
-            Tab("Shortlist", systemImage: "bookmark", value: Directories.Place.shortlist) {
-                NotYet(title: "Shortlist")
+            Tab("Library", systemImage: "books.vertical", value: Directories.Place.library) {
+                NotYet(title: "Library")
             }
             Tab("Communities", systemImage: "person.2", value: Directories.Place.communities) {
                 NotYet(title: "Communities")

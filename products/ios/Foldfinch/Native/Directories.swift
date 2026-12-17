@@ -5,13 +5,13 @@ import SwiftUI
 ///
 /// It holds no reading rules. It hands each provider's file to the core as the store has it, asks the
 /// core what a screen shows, and keeps the answers for the views. What the person kept is the same record
-/// the page keeps, so both interfaces show the same shortlist while they live side by side.
+/// the page keeps, so both interfaces show the same library while they live side by side.
 @MainActor
 @Observable
 final class Directories {
     /// The four places of the app.
     enum Place: String, Hashable {
-        case lookup, shortlist, communities, settings
+        case lookup, library, communities, settings
     }
 
     /// What is on show beside the list, or over it when there is one pane.
@@ -159,10 +159,10 @@ final class Directories {
     func toggleSaved(_ id: Int) {
         if let at = saved.firstIndex(of: id) {
             saved.remove(at: at)
-            say("Removed from your shortlist")
+            say("Removed from your library")
         } else {
             saved.append(id)
-            say("Saved to your shortlist")
+            say("Added to your library")
         }
         keep()
     }
