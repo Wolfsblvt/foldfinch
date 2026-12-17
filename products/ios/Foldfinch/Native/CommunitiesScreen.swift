@@ -208,8 +208,7 @@ struct SourceScreen: View {
         }
         .sideRoom()
         .background(Look.ground)
-        .navigationTitle(page?.name ?? "")
-        .navigationBarTitleDisplayMode(.inline)
+        .titleOnceScrolled(page?.name ?? "")
         .task(id: model.read) { page = await model.source(id) }
     }
 

@@ -199,8 +199,7 @@ struct DetailPage<Content: View>: View {
         }
         .sideRoom()
         .background(Look.ground)
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
+        .titleOnceScrolled(title)
     }
 }
 

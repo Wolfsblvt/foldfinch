@@ -182,3 +182,37 @@ struct NotYet: View {
         }
     }
 }
+
+extension View {
+    /// A page that names itself in large type at its head: the bar above names it only once that title has
+    /// scrolled away, as the system's large titles do, so the name is never shown twice.
+    func titleOnceScrolled(_ title: String) -> some View {
+        modifier(TitleOnceScrolled(title: title))
+    }
+}
+
+private struct TitleOnceScrolled: ViewModifier {
+    let title: String
+    @State private var past = false
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentOffset.y + geometry.contentInsets.top > 44
+            } action: { _, isPast in
+                past = isPast
+            }
+            // The name still goes to the back button and to VoiceOver.
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text(verbatim: title)
+                        .font(.headline)
+                        .foregroundStyle(Look.ink)
+                        .opacity(past ? 1 : 0)
+                        .accessibilityHidden(!past)
+                }
+            }
+    }
+}
