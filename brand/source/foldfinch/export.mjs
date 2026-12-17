@@ -5,7 +5,8 @@
  *   node brand/source/foldfinch/export.mjs
  *
  * It writes `brand/bundle/foldfinch/`, which is the only place anything reads the identity from,
- * the three app icons into the iOS app's asset catalog, and the finch, the name, the browser's icons
+ * the three app icons into the iOS app's asset catalog with a small picture of each for choosing among
+ * them and the name beside the finch for its About, and the finch, the name, the browser's icons
  * and the picture a shared link shows into the website. All are committed. None is edited by hand:
  * change the master, then run this again.
  */
@@ -38,6 +39,11 @@ const FAVICON_SHARE = 0.84, FAVICON_ROUND = 0.22;
 const CARD = Object.freeze({ width: 1200, height: 630, finch: 0.56, name: 0.44, gap: 0.035 });
 /** How wide the name and the lockup are drawn as pictures: enough for a title at twice its size. */
 const WORDMARK_WIDTH = 1600, LOCKUP_WIDTH = 2000;
+/**
+ * The app's own pictures: the side of each icon where a person chooses one, and how wide the name beside
+ * the finch is drawn above About. Both are shown at about a third of that, so three times over.
+ */
+const CHOICE = 276, NAME_IN_APP = 720;
 
 /** @typedef {import("./finch.mjs").Pose} Pose */
 
@@ -117,9 +123,9 @@ function wordmarkPng(appearance) {
   return png(width, height, draw(width, height, letters(appearance, scale, -WORD.box.x * scale, -WORD.box.y * scale), null));
 }
 
-/** @param {import("./name.mjs").Appearance} appearance */
-function lockupPng(appearance) {
-  const { width, height, scale } = pictured(LOCKUP_SET.box, LOCKUP_WIDTH);
+/** @param {import("./name.mjs").Appearance} appearance @param {number} [across] */
+function lockupPng(appearance, across = LOCKUP_WIDTH) {
+  const { width, height, scale } = pictured(LOCKUP_SET.box, across);
   return png(width, height, draw(width, height, lockup(appearance, scale, 0, 0), null));
 }
 
@@ -181,11 +187,11 @@ function cardPng() {
   return png(width, height, draw(width, height, all, gradient(width, height, TILE_TURN, TILES.night.stops)), true);
 }
 
-/** @param {keyof typeof TILES} kind */
-function iconPng(kind) {
+/** @param {keyof typeof TILES} kind @param {number} [side] */
+function iconPng(kind, side = ICON) {
   const tile = TILES[kind];
-  const { scale, left, top } = seat(ICON);
-  return png(ICON, ICON, draw(ICON, ICON, shapes(PERCHED, tile.tone, scale, left, top), gradient(ICON, ICON, TILE_TURN, tile.stops)), true);
+  const { scale, left, top } = seat(side);
+  return png(side, side, draw(side, side, shapes(PERCHED, tile.tone, scale, left, top), gradient(side, side, TILE_TURN, tile.stops)), true);
 }
 
 /** @param {Pose} pose */
@@ -242,6 +248,16 @@ const ICON_SET = `${JSON.stringify({ images: [{ filename: "icon-1024.png", idiom
 /** The icon sets by name: the app's own, and the two a person can choose instead. */
 export const ICON_SETS = Object.freeze({ night: "AppIcon", gold: "AppIconGold", paper: "AppIconPaper" });
 const ROLES = Object.freeze({ night: "icon-application", gold: "icon-alternate-gold", paper: "icon-alternate-paper" });
+/** The app's own pictures of each icon, for choosing one, by name in its asset catalog. */
+export const CHOICE_SETS = Object.freeze({ night: "IconChoiceNight", gold: "IconChoiceGold", paper: "IconChoicePaper" });
+/** The asset catalog's name for the name beside the finch, drawn for a light ground and, by night, for a dark one. */
+export const NAME_SET = "NameBesideFinch";
+const INFO = { author: "xcode", version: 1 };
+const CHOICE_SET = `${JSON.stringify({ images: [{ filename: "choice.png", idiom: "universal" }], info: INFO }, null, 2)}\n`;
+const NAME_SET_CONTENTS = `${JSON.stringify({ images: [
+  { filename: "on-light.png", idiom: "universal" },
+  { appearances: [{ appearance: "luminosity", value: "dark" }], filename: "on-dark.png", idiom: "universal" },
+], info: INFO }, null, 2)}\n`;
 
 const MARKS = /** @type {const} */ ([["mark-primary", PERCHED, "Foldfinch"], ["motif-primary", WING_UP, "Foldfinch, wing up"]]);
 const KINDS = /** @type {(keyof typeof TILES)[]} */ (Object.keys(TILES));
@@ -288,7 +304,11 @@ export function files() {
     const picture = iconPng(kind);
     for (const path of ICON_COPIES[at]) out.set(path, picture);
     out.set(`${CATALOG}/${ICON_SETS[kind]}.appiconset/Contents.json`, ICON_SET);
+    out.set(`${CATALOG}/${CHOICE_SETS[kind]}.imageset/choice.png`, iconPng(kind, CHOICE));
+    out.set(`${CATALOG}/${CHOICE_SETS[kind]}.imageset/Contents.json`, CHOICE_SET);
   });
+  for (const appearance of APPEARANCES) out.set(`${CATALOG}/${NAME_SET}.imageset/${appearance}.png`, lockupPng(appearance, NAME_IN_APP));
+  out.set(`${CATALOG}/${NAME_SET}.imageset/Contents.json`, NAME_SET_CONTENTS);
   out.set(`${BUNDLE}/assets/icon-favicon/universal-${FAVICON}x${FAVICON}.png`, sitePng(FAVICON, FAVICON_SHARE, FAVICON_ROUND));
   out.set(`${BUNDLE}/assets/icon-touch/universal-${TOUCH}x${TOUCH}.png`, sitePng(TOUCH, TILE_SHARE));
   for (const [role, , picture] of NAMES) {

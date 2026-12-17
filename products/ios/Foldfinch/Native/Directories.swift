@@ -61,6 +61,8 @@ final class Directories {
     private(set) var defaultSite: String?
     /// Whether drawings take the colour code.
     private(set) var inColour = true
+    /// The app's icon, as the system has it. Asked when the directories open.
+    private(set) var appIcon = AppIcon.night
     /// What was just done, said for a moment at the foot of the screen.
     private(set) var said: String?
 
@@ -80,6 +82,7 @@ final class Directories {
         guard !opened else { return }
         opened = true
         readKept()
+        appIcon = AppIcon.current
         let store = Launch.feeds
         let ids = await store.ids()
         for id in ids { status[id] = "pending" }
@@ -183,6 +186,45 @@ final class Directories {
         return await Core.shared.diagnostics(status: status, sample: sample, built: Extensions.built, safariOn: safariOn)
     }
 
+    func settings() async -> Core.SettingsList? {
+        await Core.shared.settings(built: Extensions.built)
+    }
+
+    func privacy() async -> Core.Privacy? {
+        await Core.shared.privacy()
+    }
+
+    func appearance() async -> Core.Appearance? {
+        await Core.shared.appearance()
+    }
+
+    /// A setup guide. The Share Sheet's is tried on the app last opened, else the first one saved, else the first listed.
+    func guide(_ which: String) async -> Core.Guide? {
+        var tryOn: Int?
+        if case .app(let id) = picked { tryOn = id }
+        tryOn = tryOn ?? saved.first ?? shown.first?.id ?? rows.keys.min()
+        return await Core.shared.guide(which, built: Extensions.built, app: tryOn)
+    }
+
+    // MARK: How the app looks
+
+    /// Changes the app's icon. The system confirms the change itself; where it refuses, the icon stays and
+    /// `failed` is said.
+    func chooseIcon(_ icon: AppIcon, failed: String) async {
+        guard !Launch.sample else {
+            appIcon = icon
+            return
+        }
+        let now = await AppIcon.choose(icon)
+        appIcon = now
+        if now != icon { say(failed) }
+    }
+
+    func setInColour(_ on: Bool) {
+        inColour = on
+        keep()
+    }
+
     // MARK: What the person kept
 
     func isSaved(_ id: Int) -> Bool {
@@ -232,6 +274,7 @@ final class Directories {
         var kept = Self.kept() ?? [:]
         kept["saved"] = saved
         if let defaultSite { kept["defaultSite"] = defaultSite } else { kept["defaultSite"] = NSNull() }
+        kept["colour"] = inColour ? "light" : "none"
         guard let data = try? JSONSerialization.data(withJSONObject: kept), let text = String(data: data, encoding: .utf8) else { return }
         UserDefaults.standard.set(text, forKey: Self.keptKey)
     }

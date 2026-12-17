@@ -359,8 +359,149 @@ extension Core {
             let value: String
         }
 
+        let title: String
+        let lead: String
         let rows: [Row]
         let text: String
+        let copy: String
+        let copied: String
+        let foot: String
+    }
+
+    /// Settings' rows and About. A row's `opens` names what it opens: `siri`, `share`, `safari`, `look`,
+    /// `privacy` or `diagnostics`.
+    struct SettingsList: Decodable, Sendable {
+        struct Row: Decodable, Sendable {
+            let title: String
+            let line: String
+            let opens: String?
+        }
+
+        struct Group: Decodable, Sendable {
+            let title: String
+            let rows: [Row]
+        }
+
+        let title: String
+        let groups: [Group]
+        let about: Group
+    }
+
+    struct Privacy: Decodable, Sendable {
+        struct Fact: Decodable, Sendable {
+            let title: String
+            let line: String
+        }
+
+        struct Section: Decodable, Sendable {
+            let title: String
+            let facts: [Fact]
+        }
+
+        let title: String
+        let lead: String
+        let sections: [Section]
+        let link: Source.Link?
+        let foot: String
+    }
+
+    struct Appearance: Decodable, Sendable {
+        struct Choice: Decodable, Sendable {
+            let id: String
+            let name: String
+            let line: String?
+        }
+
+        struct Shown: Decodable, Sendable {
+            let kind: String
+            let word: String
+        }
+
+        struct Icons: Decodable, Sendable {
+            let title: String
+            let choices: [Choice]
+            let foot: String
+            let failed: String
+        }
+
+        struct Colours: Decodable, Sendable {
+            let title: String
+            let choices: [Choice]
+            let shown: [Shown]
+            let foot: String
+        }
+
+        let title: String
+        let icons: Icons
+        let colours: Colours
+    }
+
+    /// How to set up one way in from outside the app, in sections of steps, things to say, or actions a
+    /// shortcut can use.
+    struct Guide: Decodable, Sendable {
+        /// Something the app can do itself: `store` opens the App Store at `url`, `settings` opens Safari's
+        /// extensions, `shortcuts` opens the Shortcuts app, and `guide` opens the guide named by `opens`.
+        /// Where the system will not go there, `fallback` says the way.
+        struct Action: Decodable, Sendable {
+            let kind: String
+            let title: String
+            let url: String?
+            let opens: String?
+            let fallback: String?
+        }
+
+        struct Item: Decodable, Sendable {
+            let title: String
+            let hint: String?
+            let line: String?
+            let action: Action?
+        }
+
+        struct Section: Decodable, Sendable {
+            let title: String?
+            /// `steps`, numbered; `say`, things to say; or `uses`, a shortcut's actions.
+            let kind: String
+            let items: [Item]
+            let foot: String?
+            let action: Action?
+        }
+
+        struct Warning: Decodable, Sendable {
+            let text: String
+            let action: Action?
+        }
+
+        let title: String
+        let lead: String
+        let soon: String?
+        let warning: Warning?
+        let sections: [Section]
+    }
+
+    func settings(built: (safari: Bool, share: Bool)) -> SettingsList? {
+        let context: [String: Any] = ["built": ["safari": built.safari, "share": built.share], "about": Self.about]
+        return decoded(SettingsList.self, call("settings", [Self.json(context)]))
+    }
+
+    func privacy() -> Privacy? {
+        decoded(Privacy.self, call("privacy", []))
+    }
+
+    func appearance() -> Appearance? {
+        decoded(Appearance.self, call("appearance", []))
+    }
+
+    /// - Parameter app: An App Store ID to try the Share Sheet on.
+    func guide(_ which: String, built: (safari: Bool, share: Bool), app: Int?) -> Guide? {
+        var context: [String: Any] = ["built": ["safari": built.safari, "share": built.share]]
+        if let app { context["app"] = app }
+        return decoded(Guide.self, call("guide", [which, Self.json(context)]))
+    }
+
+    /// This build's version and build number, as a tester is asked for them.
+    private static var about: [String: Any] {
+        let info = Bundle.main.infoDictionary
+        return ["version": info?["CFBundleShortVersionString"] as? String ?? "Not known", "build": info?["CFBundleVersion"] as Any? ?? NSNull()]
     }
 
     func sources() -> Sources? {
@@ -381,9 +522,8 @@ extension Core {
     ///   - built: Whether the Safari section and the Share Sheet action are in this build.
     ///   - safariOn: `on`, `off` or `unknown`, as the system says.
     func diagnostics(status: [String: String], sample: Bool, built: (safari: Bool, share: Bool), safariOn: String) -> Diagnostics? {
-        let info = Bundle.main.infoDictionary
         let context: [String: Any] = [
-            "about": ["version": info?["CFBundleShortVersionString"] as? String ?? "Not known", "build": info?["CFBundleVersion"] as Any? ?? NSNull()],
+            "about": Self.about,
             "device": ["system": Device.system, "model": Device.model as Any? ?? NSNull()],
             "sample": sample, "status": status, "copies": copies(),
             "built": ["safari": built.safari, "share": built.share], "safariOn": safariOn,

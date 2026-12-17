@@ -106,6 +106,12 @@ SCENES = [
     ("native-settings", "native=1&tab=settings", "light"),
     ("native-privacy", "native=1&tab=settings&guide=privacy", "light"),
     ("native-diagnostics", "native=1&tab=settings&diag=1", "light"),
+    ("native-settings-version", "native=1&tab=settings&end=1", "light"),
+    ("native-setup", "native=1&tab=settings&guide=share", "light"),
+    ("native-setup-safari", "native=1&tab=settings&guide=safari", "light"),
+    ("native-setup-siri", "native=1&tab=settings&guide=siri", "light"),
+    ("native-appearance", "native=1&tab=settings&guide=look", "light"),
+    ("native-settings-dark", "native=1&tab=settings&end=1", "dark"),
     ("native-communities-dark", "native=1&tab=communities", "dark"),
 ]
 # Enough to judge the layout in a pose, or on another device, without repeating every screen.

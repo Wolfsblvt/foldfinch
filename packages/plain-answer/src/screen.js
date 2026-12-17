@@ -564,3 +564,194 @@ export function screenSource(opened, id, context = {}) {
     site: provider.ownerReports ? { title: "My default report site", toggle: `Use ${provider.name} for my reports`, on: context.defaultSite === provider.id } : null,
   };
 }
+
+// Settings and what it opens. The page says these same sentences in `design/direction/app.js` until it
+// draws from here too.
+
+/** What a setup row says when the build does not carry that part yet. */
+const NOT_BUILT = "Not in this build yet. See how it will work.";
+
+/**
+ * Settings: its rows, what each opens, and About. The default report site comes from `screenSources`
+ * and the directories' copies from `screenData`, so a screen sets them between the setup rows and About.
+ * A row's `opens` names what it opens: `siri`, `share`, `safari`, `look`, `privacy` or `diagnostics`.
+ * @param {object} [context]
+ * @param {{ share?: boolean, safari?: boolean }} [context.built]  Which parts outside the app this build carries.
+ * @param {{ version: string, build: string | null } | null} [context.about]  The build, when known.
+ */
+export function screenSettings(context = {}) {
+  const built = context.built ?? {};
+  const about = context.about ?? null;
+  /** @param {string} title @param {string} line @param {string | null} [opens] */
+  const row = (title, line, opens = null) => ({ title, line, opens });
+  return {
+    title: "Settings",
+    groups: [
+      { title: "From anywhere", rows: [row("Siri and Shortcuts", "Check an app, or keep what you see, without opening the app.", "siri")] },
+      { title: "Look", rows: [row("Appearance", "App icon and answer colours.", "look")] },
+      { title: "In the App Store and Safari", rows: [
+        row("Share Sheet", built.share ? "Check an app without leaving the App Store." : NOT_BUILT, "share"),
+        row("Safari", built.safari ? "For App Store pages in Safari, on an iPad. Does nothing on the Duo by default." : NOT_BUILT, "safari"),
+      ] },
+    ],
+    about: {
+      title: "About",
+      rows: [
+        about ? row(`Version ${about.build ? `${about.version} (${about.build})` : about.version}`, "Diagnostics, for when something is off.", "diagnostics") : null,
+        row("Private", "What you look up is never sent to us. No server, no analytics.", "privacy"),
+        row("Free, for good", "No paid features, no ads, no account."),
+        row("Open source", "AGPL-3.0-or-later. Community data keeps its own licence and credit."),
+        row("Independent", "Not affiliated with Apple or the communities. App names belong to their owners."),
+      ].filter(Boolean),
+    },
+  };
+}
+
+/**
+ * What privacy means in the app, in full: what leaves the device, to whom, and what stays.
+ * @param {object} [context]
+ * @param {string} [context.label]  What the product calls itself in its own sentences.
+ * @param {string | null} [context.page]  The public page that lists every request and everything kept.
+ */
+export function screenPrivacy(context = {}) {
+  const label = context.label ?? "Foldfinch";
+  /** @param {string} title @param {string} line */
+  const fact = (title, line) => ({ title, line });
+  const page = web(context.page);
+  return {
+    title: "Privacy",
+    lead: `What you look up is never sent to us. ${label} has no server, no account and no analytics.`,
+    sections: [
+      { title: "What leaves this device", facts: [
+        fact("A request for the directories", "Each one's whole public file, so it says nothing about which app you look up."),
+        fact("The IDs of the apps on screen", "To Apple, to show their icons. Apple's App Store badge is asked for too, with nothing else."),
+        fact("A name you search for", "To Apple's App Store search, when you ask Siri or Shortcuts about an app the directories don't have, or tap “Look in the App Store” when adding what you see."),
+        fact("Names from your screenshots", "To Apple's App Store search, when you add apps from screenshots: only the names no directory has. The pictures themselves are read on this device and go nowhere."),
+      ] },
+      { title: "What stays on this device", facts: [
+        fact("Your library and what you saw", "A report leaves only when you copy or share it."),
+        fact("The apps you asked Siri about", "Their names, which Siri is given so it knows them."),
+        fact("What you tell Siri in your own words", `${label} reads your sentence on this device, with Apple's on-device model where the device has one, and sends it nowhere.`),
+      ] },
+    ],
+    link: page ? { title: "Privacy, in full", url: page } : null,
+    foot: "Every request and everything kept, on the project's page.",
+  };
+}
+
+/** The words around the diagnostics rows, which `diagnostics.js` writes. */
+export function screenDiagnostics() {
+  return {
+    title: "Version and diagnostics",
+    lead: "When something is off, copy this and send it with what you saw. It says which build and system this is and how fresh the directory data is. Nothing in it is about you or the apps you looked up.",
+    copy: "Copy diagnostics",
+    copied: "Diagnostics copied",
+    foot: "Nothing is sent. Copy puts it on the clipboard, and you choose where it goes.",
+  };
+}
+
+/**
+ * How the app looks, as the person's own choice: which of its three icons, and whether drawings take a colour.
+ * The icons' pictures are the app's own; this names them in order.
+ * @param {object} [context]
+ * @param {string} [context.label]  What the product calls itself in its own sentences.
+ */
+export function screenAppearance(context = {}) {
+  const label = context.label ?? "Foldfinch";
+  return {
+    title: "Appearance",
+    icons: {
+      title: "App icon",
+      choices: [{ id: "night", name: "Night" }, { id: "gold", name: "Gold" }, { id: "paper", name: "Paper" }],
+      foot: `Night is the one ${label} comes with. iOS confirms a change once.`,
+      failed: "Couldn't change the icon. Try again.",
+    },
+    colours: {
+      title: "Answer colours",
+      choices: [
+        { id: "light", name: "Light", line: "The drawing takes a colour. Words stay in ink." },
+        { id: "none", name: "None", line: "Drawings and words in ink." },
+      ],
+      // One drawing of each colour, so the choice shows what it changes right where it is made.
+      shown: ["duo-specific", "fills-display", "letterboxed", "partial"].map((kind) => ({ kind, word: PRESENTATION_WORDS[kind].word })),
+      foot: "Colour is extra. The drawing and the word always say it too.",
+    },
+  };
+}
+
+/**
+ * How to set up one way in from outside the app: Siri and Shortcuts, the Share Sheet, or Safari.
+ * A guide is sections of numbered steps, things to say, or actions a shortcut can use. A step or a
+ * section may carry an action the app can take itself: `store` opens the App Store at `url`, `settings`
+ * opens Safari's extensions, `shortcuts` opens the Shortcuts app, and `guide` opens the guide named by `opens`.
+ * Where the system will not go there, `fallback` says the way.
+ * @param {"siri" | "share" | "safari"} which
+ * @param {object} [context]
+ * @param {string} [context.label]  What the product calls itself in its own sentences.
+ * @param {{ share?: boolean, safari?: boolean }} [context.built]  Which parts outside the app this build carries.
+ * @param {{ id: number, name?: string | null, storefront?: string | null } | null} [context.app]  An app to try the Share Sheet on.
+ * @returns {object | null}
+ */
+export function screenGuide(which, context = {}) {
+  const label = context.label ?? "Foldfinch";
+  const built = context.built ?? {};
+  /** @param {string} title @param {string | null} [hint] @param {object | null} [action] */
+  const step = (title, hint = null, action = null) => ({ title, hint, action });
+  /** @param {string | null} title @param {"steps" | "say" | "uses"} kind @param {object[]} items @param {string | null} [foot] @param {object | null} [action] */
+  const section = (title, kind, items, foot = null, action = null) => ({ title, kind, items, foot, action });
+  const soon = (/** @type {"share" | "safari"} */ part) => (built[part] ? null
+    : `This build doesn't have it yet. Here's how ${part === "safari" ? "you'll turn it on" : "it will work"}.`);
+  if (which === "share") {
+    const app = context.app ?? null;
+    return {
+      title: "Share Sheet", lead: "Check an app without leaving the App Store.", soon: soon("share"), warning: null,
+      sections: [section(null, "steps", [
+        step("Open an app in the App Store", null, app ? { kind: "store", title: `Open ${appName(app)}`, url: storeUrl(app) } : null),
+        step("Tap Share"),
+        step("Tap Check Duo compatibility", "Not in the list? Scroll to the end, tap Edit Actions and add it."),
+      ], "There's nothing to switch on in Settings for this one. The answer opens over the App Store. Done, or a swipe down, takes you back.")],
+    };
+  }
+  if (which === "safari") {
+    return {
+      title: "Safari", lead: "The Duo answer on an app's App Store page, where Safari shows that page.", soon: soon("safari"),
+      // Seen on a Duo on 10 December 2026: App Store links open the App Store app. Safari has no page there.
+      warning: {
+        text: "On an iPhone, the Duo included, this does nothing by default. App Store links open the App Store app, so Safari has no page to put the answer on. Check from the App Store instead.",
+        action: { kind: "guide", title: "Show me how", opens: "share" },
+      },
+      sections: [section("On an iPad", "steps", [
+        step("Open Safari's extensions", "Or go to Settings, Apps, Safari, Extensions.", { kind: "settings", title: "Open Settings", fallback: "Settings, then Apps, Safari, Extensions" }),
+        step(`Tap ${label} and turn it on`),
+        step("Allow it on apps.apple.com", "That's the only site it asks for."),
+        step("Open an app's App Store page in Safari", "The answer sits under the app's name."),
+      ])],
+    };
+  }
+  if (which === "siri") {
+    /** @param {string} words @param {string} does */
+    const say = (words, does) => ({ title: `“${words}”`, line: does });
+    /** @param {string} title @param {string} line */
+    const use = (title, line) => ({ title, line });
+    return {
+      title: "Siri and Shortcuts", lead: "Check an app, or keep what you see, from wherever you are. Nothing to switch on.", soon: null, warning: null,
+      sections: [
+        section("Say it", "say", [
+          say(`Report an app in ${label}`, "Says what the sources know, asks what you see, and keeps your answer as yours."),
+          say(`Check an app with ${label}`, "Says what the sources know, and stops there."),
+          say(`Report Netflix in ${label}`, "One sentence, for an app Siri already knows by name: one you kept or asked about, or one of the best-listed."),
+        ], `For any other app, Siri asks which one. Say its name. After that it knows the app, and one sentence works. ${label} can't see which app you have open; iOS doesn't tell it.`),
+        section("On the Action button", "steps", [step("Open Settings, then Action Button"), step("Swipe to Shortcut"), step(`Choose ${label}, then Report an App`)]),
+        section("In Control Center", "steps", [
+          step("Open Control Center and hold an empty spot"), step("Tap Add a Control, then Shortcut"),
+          step("Choose Report an App", "It's the Shortcuts app's own control, running our action."),
+        ]),
+        section("In your own shortcuts", "uses", [
+          use("Check Duo Compatibility", "Gives back the answer, with parts a shortcut can branch on: Tested on a Duo, Sources Disagree, the App Store link."),
+          use("Report How an App Runs", "Gives back your report as text, ready for Copy, Notes or a message."),
+        ], "Both take an app's name, its App Store link or its ID, so a shortcut can hand over an exact app.", { kind: "shortcuts", title: "Open Shortcuts", fallback: "Open the Shortcuts app" }),
+      ],
+    };
+  }
+  return null;
+}

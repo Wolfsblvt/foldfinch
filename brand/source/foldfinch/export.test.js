@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { ICON_COPIES, NAME_PICTURES, SITE_CARD, SITE_COPIES, drawings } from "./export.mjs";
+import { CHOICE_SETS, ICON_COPIES, NAME_PICTURES, NAME_SET, SITE_CARD, SITE_COPIES, drawings } from "./export.mjs";
 import { APPEARANCES, LOCKUP_SET, NAME, NAME_INK, SPACING, WORD } from "./name.mjs";
 import { draw, pathOutlines, pathPoints, png, rgb } from "./raster.mjs";
 
@@ -32,6 +32,21 @@ test("each app icon in the app is the bundle's, 1024 square, with no alpha", () 
     // Colour type 2 is red, green and blue with no alpha, which an app icon must not have.
     assert.equal(picture[25], 2);
   }
+});
+
+test("the app's pictures for choosing an icon are square and opaque, and its name is drawn for both grounds", () => {
+  const catalog = "products/ios/Foldfinch/Assets.xcassets";
+  for (const set of Object.values(CHOICE_SETS)) {
+    const picture = read(`${catalog}/${set}.imageset/choice.png`);
+    assert.equal(picture.readUInt32BE(16), picture.readUInt32BE(20), set);
+    assert.equal(picture[25], 2, set);
+    assert.deepEqual(JSON.parse(read(`${catalog}/${set}.imageset/Contents.json`).toString()).images.map((image) => image.filename), ["choice.png"]);
+  }
+  const named = JSON.parse(read(`${catalog}/${NAME_SET}.imageset/Contents.json`).toString()).images;
+  assert.deepEqual(named.map((image) => image.filename), APPEARANCES.map((appearance) => `${appearance}.png`));
+  assert.deepEqual(named[1].appearances, [{ appearance: "luminosity", value: "dark" }]);
+  // A name drawn on nothing: colour type 6 carries alpha, so either ground shows through.
+  for (const appearance of APPEARANCES) assert.equal(read(`${catalog}/${NAME_SET}.imageset/${appearance}.png`)[25], 6, appearance);
 });
 
 test("the website's finch, icons and shared-link picture are the bundle's, at the sizes a browser asks for", () => {

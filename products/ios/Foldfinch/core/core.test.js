@@ -8,7 +8,7 @@ import { bundleScript } from "../../../../design/direction/bundle.mjs";
 import { findAppStoreListing, parseAppStoreUrl } from "../../../../packages/compat-core/src/index.js";
 import { sampleFiles } from "../../../../design/direction/specimens.mjs";
 import { findApps, openLibrary, plainAnswer } from "../../../../packages/plain-answer/src/index.js";
-import { screenAnswer, screenData, screenLegend, screenReport, screenRows, screenSearch, screenSource, screenSources, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
+import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenGuide, screenLegend, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
 import { SIGHTINGS } from "../../../../packages/plain-answer/src/sightings.js";
 import { PlainURL } from "./url.js";
 
@@ -185,4 +185,20 @@ test("communities, a source's page, directory data and diagnostics answer as the
   assert.match(checked.rows.find((row) => row.title === "DuoKits").value, /^No copy on the device\./);
   assert.equal(checked.rows.find((row) => row.title === "Safari section").value, "In this build. Turned on.");
   assert.ok(checked.text.startsWith("Foldfinch: 1.0 (7)\n"));
+  assert.equal(checked.copy, screenDiagnostics().copy);
+});
+
+test("settings, privacy, appearance and the guides answer as the modules do", () => {
+  const core = bare();
+  for (const [id, text] of Object.entries(files)) core("load", id, text);
+  const context = { built: { share: true, safari: false }, about: { version: "1.0", build: "7" } };
+  assert.deepEqual(core("settings", JSON.stringify(context)), screenSettings(context));
+  assert.equal(core("privacy").link.url, "https://github.com/Wolfsblvt/foldfinch/blob/main/docs/PRIVACY-AND-DATA.md");
+  assert.deepEqual(core("appearance"), screenAppearance({ label: "Foldfinch" }));
+  const id = core("rows")[0].id;
+  const share = core("guide", "share", JSON.stringify({ built: context.built, app: id }));
+  assert.equal(share.sections[0].items[0].action.kind, "store");
+  assert.match(share.sections[0].items[0].action.url, new RegExp(`/id${id}$`));
+  assert.equal(core("guide", "share", JSON.stringify({ app: 1 })).sections[0].items[0].action, null);
+  assert.equal(core("guide", "nowhere", "{}"), null);
 });

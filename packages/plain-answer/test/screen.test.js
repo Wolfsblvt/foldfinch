@@ -5,7 +5,7 @@ import { searchApps } from "../src/library.js";
 import { PRESENTATION_WORDS } from "../src/reading.js";
 import { PROVIDERS } from "../../compat-core/src/index.js";
 import { openLibrary, plainAnswer } from "../src/index.js";
-import { screenAnswer, screenData, screenLegend, screenReport, screenRows, screenSearch, screenSource, screenSources, screenSummary, screenWords } from "../src/screen.js";
+import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenGuide, screenLegend, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../src/screen.js";
 
 const texts = Object.fromEntries(Object.entries(sampleFiles()).map(([id, file]) => [id, JSON.stringify(file)]));
 const { library } = openLibrary(texts);
@@ -219,4 +219,37 @@ test("directory data says when each copy was updated and saved, and what is stil
   assert.match(data.rows[0].line, /downloaded today at 09:30\.$/);
   assert.equal(data.rows[1].line, "Loading…");
   assert.equal(screenData(openLibrary({}), { status: { [first.id]: "failed" } }).rows[0].line, "Couldn't load it. Try again when you're online.");
+});
+
+test("settings say which setup parts this build lacks, and open only what has a screen", () => {
+  const without = screenSettings({ built: { share: false, safari: false } });
+  const rows = [...without.groups.flatMap((group) => group.rows), ...without.about.rows];
+  assert.deepEqual(rows.filter((row) => row.opens).map((row) => row.opens), ["siri", "look", "share", "safari", "privacy"]);
+  assert.equal(without.groups[2].rows[0].line, "Not in this build yet. See how it will work.");
+  const known = screenSettings({ built: { share: true, safari: true }, about: { version: "1.0", build: null } });
+  assert.equal(known.groups[2].rows[0].line, "Check an app without leaving the App Store.");
+  assert.deepEqual(known.about.rows[0], { title: "Version 1.0", line: "Diagnostics, for when something is off.", opens: "diagnostics" });
+});
+
+test("privacy links only a web page, and every guide's step says one thing to do", () => {
+  assert.equal(screenPrivacy({ page: "javascript:alert(1)" }).link, null);
+  assert.equal(screenPrivacy({ page: "https://example.org/privacy", label: "Example" }).lead.includes("Example has no server"), true);
+  for (const which of /** @type {const} */ (["siri", "share", "safari"])) {
+    const guide = screenGuide(which, { built: {} });
+    assert.ok(guide.sections.length > 0, which);
+    for (const section of guide.sections) for (const item of section.items) assert.ok(item.title, which);
+  }
+  assert.equal(screenGuide("share", { built: { share: true } }).soon, null);
+  assert.match(screenGuide("safari", { built: {} }).soon, /you'll turn it on/);
+  const store = screenGuide("share", { app: { id: 363590051, name: "Netflix", storefront: "gb" } }).sections[0].items[0].action;
+  assert.deepEqual(store, { kind: "store", title: "Open Netflix", url: "https://apps.apple.com/gb/app/id363590051" });
+  assert.equal(screenGuide(/** @type {any} */ ("elsewhere")), null);
+});
+
+test("appearance names the three icons in order and shows one drawing of each colour", () => {
+  const look = screenAppearance();
+  assert.deepEqual(look.icons.choices.map((choice) => choice.id), ["night", "gold", "paper"]);
+  assert.deepEqual(look.colours.choices.map((choice) => choice.id), ["light", "none"]);
+  for (const shown of look.colours.shown) assert.equal(shown.word, PRESENTATION_WORDS[shown.kind].word);
+  assert.ok(screenDiagnostics().copy);
 });
