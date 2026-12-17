@@ -89,10 +89,10 @@ Two looks are built while one is chosen: **Night**, the app icon's dark teal wit
 An app preview is a video of the app, 15 to 30 seconds, made only of screen captures. It plays before the screenshots and replaces them in search results. None is recommended for 1.0:
 
 - Apple gives the Duo only the iPhone video size, 886 × 1920 at 19.5 : 9. The inner display is nearly square, so the open Duo, the thing a preview would be best at showing, would play letterboxed.
-- A preview is recorded from the app, by hand, and goes stale with every screen. The screens are being rebuilt in SwiftUI, so one recorded now would be wrong soon.
+- A preview is recorded from the app, by hand, and goes stale with every screen. The native SwiftUI screens have only just become what a build shows and are still changing, so one recorded now would be wrong soon.
 - The images already show the folded and the open Duo side by side.
 
-Worth revisiting once the native screens are whole and a Duo can be recorded: Share in the App Store, then the answer, in one movement.
+Worth revisiting once the native screens settle and a Duo can be recorded: Share in the App Store, then the answer, in one movement.
 
 ## Apple's rules, read on 17 December 2026
 

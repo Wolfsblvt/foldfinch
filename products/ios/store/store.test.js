@@ -30,6 +30,8 @@ test("the words for the page fit Apple's limits as they stand", () => {
 test("an image that would mislead or break Apple's rules is refused in words", () => {
   // A stand-in the app draws for the Share Sheet, Safari or Siri is not the app in use.
   assert.match(said({ sets: { duo: [photograph({ scene: "surface=share&app=363590051" })], phone: [photograph()], tablet: [photograph()] } }), /stand-in/);
+  // An image shows the native screens a build shows, never the page they replaced.
+  assert.match(said({ sets: { duo: [photograph({ scene: "native=0&detail=1" })], phone: [photograph()], tablet: [photograph()] } }), /leave "native" out/);
   assert.match(said({ sets: { duo: [photograph({ scene: "@app=netflix" })], phone: [photograph()], tablet: [photograph()] } }), /names a scene/);
   assert.match(said({ line: "Read more at foldfinch.app" }), /no web address/);
   assert.match(said({ title: "Free for everyone" }), /no price/);
@@ -61,11 +63,15 @@ test("a photograph is found by kind, pose, scene and appearance", () => {
     { file: "phone-answer.png", kind: "phone", pose: null, scene: "detail=1", appearance: "light" },
     { file: "duo-folded-answer.png", kind: "duo", pose: "folded", scene: "detail=1", appearance: "light" },
     { file: "duo-open-answer.png", kind: "duo", pose: "open", scene: "detail=1", appearance: "light" },
+    { file: "tablet-page-answer.png", kind: "tablet", pose: null, scene: "native=0&detail=1", appearance: "light" },
   ];
   const read = readImage(image({ sets: { duo: [photograph({ pose: "open" })], phone: [photograph()], tablet: [photograph()] } }));
   assert.equal(photographOf(taken, "duo", read.sets.duo?.[0] ?? assert.fail())?.file, "duo-open-answer.png");
   assert.equal(photographOf(taken, "phone", read.sets.phone?.[0] ?? assert.fail())?.file, "phone-answer.png");
   assert.equal(photographOf(taken, "tablet", read.sets.tablet?.[0] ?? assert.fail()), null);
+  // Taken under the native screens' own name, it is the same photograph; taken of the page, it is not.
+  const native = [{ file: "tablet-native-answer.png", kind: "tablet", pose: null, scene: "native=1&detail=1", appearance: "light" }];
+  assert.equal(photographOf(native, "tablet", read.sets.tablet?.[0] ?? assert.fail())?.file, "tablet-native-answer.png");
   assert.equal(photographOf(taken, "phone", { ...(read.sets.phone?.[0] ?? assert.fail()), appearance: "dark" }), null);
 });
 

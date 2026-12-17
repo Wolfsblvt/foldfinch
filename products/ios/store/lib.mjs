@@ -107,6 +107,8 @@ export function problems(written, known) {
         if (typeof item.scene !== "string" || !item.scene || item.scene.startsWith("@")) { found.push(`${at}: each photograph names a scene of the app`); continue; }
         // An image shows the app in use, so never what the app draws to stand for something else.
         if (/surface=|^@/.test(item.scene)) found.push(`${at}: "${item.scene}" is drawn as a stand-in, not the app in use`);
+        // An image shows what a build shows, the native screens. Asking for the page, or for either by name, is refused.
+        if (/(^|&)native=/.test(item.scene)) found.push(`${at}: "${item.scene}" picks the screens; an image shows what a build shows, so leave "native" out`);
         const app = new URLSearchParams(item.scene).get("app");
         if (app && !known.apps.includes(Number(app))) found.push(`${at}: App Store ID ${app} is not in the sample`);
         for (const callout of item.callouts) {
@@ -124,7 +126,8 @@ export function problems(written, known) {
 }
 
 /**
- * The photograph of a scene among those a run took, or null when the run did not take it.
+ * The photograph of a scene among those a run took, or null when the run did not take it. A run may have taken
+ * it under the native screens' own name, `native=1&` before the scene, which is what a build shows.
  *
  * @param {Taken[]} taken
  * @param {keyof typeof SETS} kind
@@ -132,7 +135,7 @@ export function problems(written, known) {
  */
 export function photographOf(taken, kind, wanted) {
   return taken.find((item) => item.kind === kind && (kind !== "duo" || item.pose === wanted.pose)
-    && item.scene === wanted.scene && item.appearance === wanted.appearance) ?? null;
+    && item.scene.replace(/^native=1&/, "") === wanted.scene && item.appearance === wanted.appearance) ?? null;
 }
 
 /** `01-before-you-install`: an image's place in the list and its id, as a file name. @param {Image} image @param {number} index */
