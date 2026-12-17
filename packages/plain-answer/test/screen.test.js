@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sampleFiles } from "../../../design/direction/specimens.mjs";
-import { searchApps } from "../../../design/direction/library.js";
-import { PRESENTATION_WORDS } from "../../../design/direction/reading.js";
+import { searchApps } from "../src/library.js";
+import { PRESENTATION_WORDS } from "../src/reading.js";
 import { PROVIDERS } from "../../compat-core/src/index.js";
 import { openLibrary, plainAnswer } from "../src/index.js";
 import { screenAnswer, screenLegend, screenReport, screenRows, screenSearch, screenSummary, screenWords } from "../src/screen.js";

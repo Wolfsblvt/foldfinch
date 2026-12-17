@@ -1,9 +1,9 @@
 // @ts-check
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PROVIDERS } from "../../packages/compat-core/src/index.js";
-import { BASIS_WORDS, PRESENTATION_WORDS, deviceLine, readApp, reportRoutes, sharedEvidence, statementKind } from "./reading.js";
-import { loadSpecimens } from "./specimens.mjs";
+import { PROVIDERS } from "../../compat-core/src/index.js";
+import { BASIS_WORDS, PRESENTATION_WORDS, deviceLine, readApp, reportRoutes, sharedEvidence, statementKind } from "../src/reading.js";
+import { loadSpecimens } from "../../../design/direction/specimens.mjs";
 
 const { observations } = loadSpecimens();
 /** @param {number} appId */

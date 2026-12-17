@@ -18,9 +18,9 @@
  * a second, smaller line under it. A name under the search field at the bottom is smeared by the glass.
  */
 import { findApps } from "../../packages/plain-answer/src/index.js";
-import { blankApp } from "./library.js";
+import { blankApp } from "../../packages/plain-answer/src/library.js";
 
-/** @typedef {import("./library.js").App} App */
+/** @typedef {import("../../packages/plain-answer/src/library.js").App} App */
 /** @typedef {{ id: number, name: string | null, developer: string | null }} Found */
 /**
  * One picture as the app read it: its lines of text, top to bottom, or nothing when it found none.

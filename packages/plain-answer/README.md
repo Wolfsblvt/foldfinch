@@ -11,6 +11,8 @@ Plain JavaScript, no dependencies, and no networking or storage. Like `compat-co
 | File | What it does |
 | --- | --- |
 | `src/index.js` | `openLibrary` reads the providers' files into one library. `findApps` finds apps from a name, an App Store link or an ID, and says whether exactly one is called that. `plainAnswer` gives one app's answer: a word, a sentence, and one line per source |
+| `src/reading.js` | The reading rules and the words for each kind of answer: `readApp` sets one app's statements side by side without scoring them, `PRESENTATION_WORDS` and `BASIS_WORDS` name each kind, `deviceLine` and `reportRoutes` say what a source tested and where a report goes |
+| `src/library.js` | Every loaded directory joined into apps by App Store ID, with the counts, the filters and the search over them. The same code serves the sample's fifteen apps and the full files |
 | `src/screen.js` | What a native screen shows, as data with every word in it: `screenRows` and `screenSearch` for a list, `screenSummary` for the line above it and its filters, `screenAnswer` for one app's answer part by part, `screenLegend` for the key to the drawings, `screenReport` for where a report goes. A screen made of system views decides how a part looks and never what it says |
 | `src/sightings.js` | `SIGHTINGS`, the fixed list of what a person can say they see. `readSeen` and `readSeenList` validate a kept observation |
 | `src/report.js` | `report` turns a kept observation into the report a community can be handed, for one source or for none: one shape, with `null` for what is not known. `reportJson` and `reportLines` write it as JSON and as text for a form; `reportText` is the text in one call. `sourceWords` says which of the six a source has a word of its own for. The shape is documented in [`docs/report-format.md`](../../docs/report-format.md), and a test holds that document to this code |
@@ -27,6 +29,6 @@ Plain JavaScript, no dependencies, and no networking or storage. Like `compat-co
 
 ## Where the words come from
 
-The reading rules and the words for each kind of answer are imported from [`design/direction/`](../../design/direction/README.md), which is still a proposal, the same way `packages/web-section` does. The wording of the five choices and of the spoken sentence is proposed with it.
+The reading rules and the words for each kind of answer are here, in `src/reading.js`, and every place that shows an answer takes them from this package: the app's page and the Safari section through `packages/web-section`, the actions, and the native screens through `src/screen.js`. The words are the [design direction](../../design/direction/README.md)'s, which is where they are judged as a whole.
 
 **An answer's sentences are written twice for now.** `packages/web-section` builds them into a page and `src/screen.js` gives them as data, from the same rules and the same words for each kind of answer. A test holds `src/screen.js` to the reading `plainAnswer` gives; nothing holds its sentences to the page's until both draw from one.

@@ -6,7 +6,7 @@
  * Text only ever reaches the page as text. The only markup set as markup is the fixed drawings in
  * this file.
  */
-import { PRESENTATION_WORDS } from "../../../design/direction/reading.js";
+import { PRESENTATION_WORDS } from "../../plain-answer/src/reading.js";
 
 /**
  * @param {string} tag

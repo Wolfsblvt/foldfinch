@@ -15,7 +15,7 @@ import { answerBlocks, appName, storeUrl } from "./answer.js";
 import { h, plate } from "./draw.js";
 import { followApp } from "./follow.js";
 
-/** @typedef {import("../../../design/direction/library.js").App} App */
+/** @typedef {import("../../plain-answer/src/library.js").App} App */
 /** @typedef {import("../../compat-core/src/app-store-url.js").AppStoreListing} AppStoreListing */
 /**
  * What the person opened in the lookup. Kept by the caller, so it survives a redraw.

@@ -14,8 +14,8 @@ import { lookupState, mountLookup } from "../../packages/web-section/src/lookup.
 import { mountSection, sectionState } from "../../packages/web-section/src/section.js";
 import { diagnostics, diagnosticsText } from "./diagnostics.js";
 import { shelfFor } from "./icons.js";
-import { FILTERS, blankApp, buildLibrary, nameFromLink, searchApps } from "./library.js";
-import { BASIS_WORDS, PRESENTATION_WORDS, readApp } from "./reading.js";
+import { FILTERS, blankApp, buildLibrary, nameFromLink, searchApps } from "../../packages/plain-answer/src/library.js";
+import { BASIS_WORDS, PRESENTATION_WORDS, readApp } from "../../packages/plain-answer/src/reading.js";
 import { report, reportJson, reportLines, sourceWords } from "../../packages/plain-answer/src/report.js";
 import { NOTE_MAX, SIGHTINGS, readSeenList, seenOn, sightingById } from "../../packages/plain-answer/src/sightings.js";
 import { byApple, EXAMPLE_PICTURES, exampleStore, placeNames, placeStoreAnswer, readNames } from "./shots.js";
@@ -47,7 +47,7 @@ function monogram(name, id, cls = "") {
 
 // ───────────────────────── Data ─────────────────────────
 
-/** @typedef {import("./library.js").App} App */
+/** @typedef {import("../../packages/plain-answer/src/library.js").App} App */
 /** @typedef {import("../../packages/plain-answer/src/sightings.js").Seen} Seen */
 /**
  * What is known about one provider's file as it is loaded now.

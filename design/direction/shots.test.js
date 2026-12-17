@@ -1,7 +1,7 @@
 // @ts-check
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blankApp } from "./library.js";
+import { blankApp } from "../../packages/plain-answer/src/library.js";
 import { EXAMPLE_PICTURES, EXAMPLE_SCREENS, OFFERED, byApple, exampleStore, listLines, placeNames, placeStoreAnswer, readDrawn, readNames } from "./shots.js";
 
 /** @param {[number, string][]} entries */

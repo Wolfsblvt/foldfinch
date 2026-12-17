@@ -10,11 +10,11 @@
  * Provider text only ever reaches the page through `textContent`.
  */
 import { PROVIDERS, providerById } from "../../compat-core/src/providers/registry.js";
-import { BASIS_WORDS, PRESENTATION_WORDS, deviceLine, readApp } from "../../../design/direction/reading.js";
+import { BASIS_WORDS, PRESENTATION_WORDS, deviceLine, readApp } from "../../plain-answer/src/reading.js";
 import { answerBlocks, appName, storeUrl } from "./answer.js";
 import { glyph, h, icon } from "./draw.js";
 
-/** @typedef {import("../../../design/direction/library.js").App} App */
+/** @typedef {import("../../plain-answer/src/library.js").App} App */
 /**
  * What the person did with the section. Kept by the caller, so it survives a redraw.
  * @typedef {object} SectionState
