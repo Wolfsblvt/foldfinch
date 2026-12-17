@@ -12,7 +12,7 @@ What lives where in this repository and why it is arranged that way, so a newcom
 | `AGENTS.md` | Repository rules and commands for coworkers and agents | |
 | `CONTRIBUTING.md` | How to contribute, and the one extra rights grant this project asks for | Root, where GitHub looks for it |
 | `LICENSE` | AGPL-3.0 text | |
-| `package.json` | Root test command, the two design builds, the identity export, the showcase pictures and the website's two builds | One command verifies the repository |
+| `package.json` | Root test command, the two design builds, the identity export, the showcase pictures, the App Store images and the website's two builds | One command verifies the repository |
 | `docs/` | Durable project documentation | |
 | `docs/providers.md` | What each community source publishes and how we map it | Provider knowledge sits in one maintained place |
 | `docs/report-format.md` | The report a person can hand a community, field by field, as text and as JSON | What a maintainer reads to judge it; a test holds it to the code |
@@ -46,6 +46,7 @@ What lives where in this repository and why it is arranged that way, so a newcom
 - **The iOS app:** [`products/ios/README.md`](../products/ios/README.md)
 - **The page at foldfinch.app:** [`products/site/README.md`](../products/site/README.md), looked at with `npm run site:preview`
 - **The showcase pictures:** [`products/ios/showcase/README.md`](../products/ios/showcase/README.md): the written list of shots and the code that makes captioned pictures from a build's photographs, with `npm run showcase`
+- **The App Store page:** [`products/ios/store/README.md`](../products/ios/store/README.md): the words for the page, field by field, and the code that makes the store screenshots from a build's photographs, with `npm run store`
 - **The Safari extension:** `products/ios/SafariExtension/`: its manifest and two scripts in `web/`, and the Swift that answers them
 - **The actions for Siri and Shortcuts:** `products/ios/Foldfinch/Actions/`, and the script they run, built from `products/ios/Foldfinch/core/core.js`
 - **The native screens, being rebuilt:** `products/ios/Foldfinch/Native/`, and what they draw, from [`packages/plain-answer/src/screen.js`](../packages/plain-answer/src/screen.js) through the same script

@@ -4,7 +4,7 @@
 
 The pictures that show someone outside the project what Foldfinch does: a short captioned set for everyone, and one picture for each source that shows its page in the app and the report an owner could bring it. This directory holds the written list of those pictures and the code that makes them from the photographs a build takes. It owns which screens are shown, the words beside them, and the rule that every picture says what on it is real. It makes nothing by itself: the pictures come out of a build, are never committed, and are rebuilt whenever the app or the list changes.
 
-They are not App Store screenshots. Those have Apple's sizes and rules and are not made here.
+They are not App Store screenshots. Those have Apple's sizes and rules and are made in [`../store/`](../store/README.md), from the same photographs.
 
 ## What is in a picture
 
@@ -64,6 +64,7 @@ The command fails when the list has a problem, when a photograph the list asks f
 | `shots.json` | The list |
 | `lib.mjs` | Reads and checks the list, lays a picture out, writes its page and the captions. No file access |
 | `build.mjs` | The command: finds the photographs, writes the pages, runs the browser |
+| `browser.mjs` | Finds a Chromium-family browser and has it draw a page as a PNG; the App Store images use it too |
 | `showcase.css` | The frame |
 | `png.mjs` | Reads a photograph far enough to tell a drawn screen from one whose page had not drawn |
 | `showcase.test.js`, `png.test.js` | Hold the list, the layout and the reading of a photograph to the rules above |

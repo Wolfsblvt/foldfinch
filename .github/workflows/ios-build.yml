@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       all_devices:
-        description: Photograph an iPhone and an iPad as well as the Duo
+        description: Photograph an iPhone and an iPad as well as the Duo (needed for their App Store images)
         required: false
         type: boolean
         default: false
@@ -52,7 +52,8 @@ jobs:
     runs-on: xcode-27
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-    timeout-minutes: 70
+    # A run that photographs the iPhone and iPad as well takes about twenty minutes longer.
+    timeout-minutes: ${{ inputs.all_devices && 120 || 70 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -172,7 +173,8 @@ jobs:
       - name: Photograph it in the simulator
         working-directory: products/ios
         continue-on-error: true
-        timeout-minutes: 50
+        # The Duo in every pose takes about forty minutes; each other device adds about ten, and its first boot more.
+        timeout-minutes: ${{ inputs.all_devices && 90 || 50 }}
         env:
           KINDS: ${{ inputs.all_devices && 'duo phone tablet' || 'duo' }}
           ONLY: ${{ inputs.only }}
@@ -198,6 +200,22 @@ jobs:
         with:
           name: foldfinch-showcase
           path: products/ios/build/showcase
+          retention-days: 14
+          if-no-files-found: warn
+      # The App Store images, from the same photographs and products/ios/store/images.json. The Duo's are made on
+      # every run; the iPhone's and iPad's only when all_devices photographed those devices too.
+      - name: Make the App Store images
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node products/ios/store/build.mjs products/ios/build/screenshots products/ios/build/app-store "--stamp=$COMMIT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: foldfinch-app-store
+          path: products/ios/build/app-store
           retention-days: 14
           if-no-files-found: warn
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
