@@ -105,7 +105,8 @@ struct ReportSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        // Open whole, as the direction draws it: every community in view.
+        .presentationDetents([.large])
         .task(id: model.defaultSite) { routes = await model.routes(for: ask) }
     }
 

@@ -181,18 +181,35 @@ private struct LibraryList: View {
     }
 
     /// The two ways to add apps. With nothing kept and nothing beside the list, adding from screenshots is the one main action.
+    /// Both ways to add, side by side, each on one line; one above the other where that does not fit,
+    /// as at larger text sizes.
     private func adding(_ add: Core.Library.Add, main: Bool) -> some View {
-        HStack(spacing: 10) {
-            if main {
-                Button { model.picked = .shots } label: { Label(add.shots, systemImage: "photo.on.rectangle") }
-                    .buttonStyle(MainAction())
-            } else {
-                Button { model.picked = .shots } label: { Label(add.shots, systemImage: "photo.on.rectangle") }
-                    .buttonStyle(SoftAction())
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                fromScreenshots(add, main: main).fixedSize()
+                byName(add).fixedSize()
             }
-            Button(add.byName) { model.sheet = .pick(forLibrary: true) }
-                .buttonStyle(PlainAction())
+            VStack(spacing: 8) {
+                fromScreenshots(add, main: main)
+                byName(add)
+            }
         }
+    }
+
+    @ViewBuilder
+    private func fromScreenshots(_ add: Core.Library.Add, main: Bool) -> some View {
+        if main {
+            Button { model.picked = .shots } label: { Label(add.shots, systemImage: "photo.on.rectangle") }
+                .buttonStyle(MainAction())
+        } else {
+            Button { model.picked = .shots } label: { Label(add.shots, systemImage: "photo.on.rectangle") }
+                .buttonStyle(SoftAction())
+        }
+    }
+
+    private func byName(_ add: Core.Library.Add) -> some View {
+        Button(add.byName) { model.sheet = .pick(forLibrary: true) }
+            .buttonStyle(PlainAction())
     }
 
     // MARK: What I've seen

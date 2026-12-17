@@ -295,7 +295,8 @@ private struct SeenSheet: View {
             .background(Look.ground)
             .sheetBar(seen?.sheet.title ?? "")
         }
-        .presentationDetents([.medium, .large])
+        // Open whole, as the direction draws it: every choice and the note in view.
+        .presentationDetents([.large])
         .task { seen = await model.seen(of: id) }
     }
 }
