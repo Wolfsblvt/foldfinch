@@ -5,7 +5,8 @@ import { searchApps } from "../src/library.js";
 import { PRESENTATION_WORDS } from "../src/reading.js";
 import { PROVIDERS } from "../../compat-core/src/index.js";
 import { openLibrary, plainAnswer } from "../src/index.js";
-import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenGuide, screenLegend, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../src/screen.js";
+import { SIGHTINGS } from "../src/sightings.js";
+import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenFirstUse, screenGuide, screenLegend, screenLibrary, screenMyReport, screenPick, screenSeen, screenShots, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../src/screen.js";
 
 const texts = Object.fromEntries(Object.entries(sampleFiles()).map(([id, file]) => [id, JSON.stringify(file)]));
 const { library } = openLibrary(texts);
@@ -252,4 +253,134 @@ test("appearance names the three icons in order and shows one drawing of each co
   assert.deepEqual(look.colours.choices.map((choice) => choice.id), ["light", "none"]);
   for (const shown of look.colours.shown) assert.equal(shown.word, PRESENTATION_WORDS[shown.kind].word);
   assert.ok(screenDiagnostics().copy);
+});
+
+test("the library lists what the person keeps, A to Z, with counts, filters and Apple's own apart", () => {
+  const none = screenLibrary(library, { saved: [] });
+  assert.equal(none.apps.empty.title, "No apps here yet");
+  assert.deepEqual(none.apps.sections, []);
+  assert.equal(none.seen, null);
+
+  const known = { [UNLISTED]: { name: "Zebra Notes", developer: "Apple Inc." }, 1441312371: { name: "A Stranger", developer: "Someone" } };
+  const kept = screenLibrary(library, { saved: [NOTION, MCDONALDS, NETFLIX, UNLISTED, 1441312371, NOTION, -4], known });
+  assert.equal(kept.apps.truth.count, "5 apps");
+  const listed = kept.apps.sections[0].rows.map((row) => row.name);
+  assert.deepEqual(listed, [...listed].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" })));
+  assert.equal(kept.apps.sections[0].title, "Your apps, A to Z");
+  assert.deepEqual(kept.apps.sections[1], { title: "Apple's own", rows: [kept.apps.sections[1].rows[0]] });
+  assert.equal(kept.apps.sections[1].rows[0].name, "Zebra Notes");
+  assert.equal(kept.apps.open.title, "No directory has 2 of your apps yet");
+  assert.deepEqual(kept.apps.filters.map((chip) => chip.id).slice(0, 1), [null]);
+  assert.equal(kept.apps.filters.at(-1).id, "nothing");
+  assert.equal(kept.apps.filters.at(-1).count, "2");
+
+  const narrowed = screenLibrary(library, { saved: [NOTION, MCDONALDS, UNLISTED], known, filter: "nothing" });
+  assert.equal(narrowed.apps.filter, "nothing");
+  assert.equal(narrowed.apps.open, null);
+  assert.ok(narrowed.apps.nothing);
+  assert.deepEqual(narrowed.apps.sections.flatMap((section) => section.rows.map((row) => row.id)), [UNLISTED]);
+  assert.equal(screenLibrary(library, { saved: [NOTION], filter: "letterboxed" }).apps.filter, null);
+});
+
+test("while a directory loads, nothing known is not yet a finding, and a row says it is checking", () => {
+  const loading = Object.fromEntries(FEEDS.map((provider) => [provider.id, "pending"]));
+  const kept = screenLibrary(library, { saved: [UNLISTED], status: loading });
+  assert.equal(kept.apps.open, null);
+  assert.equal(kept.apps.sections[0].rows[0].state, "Checking");
+  const failed = Object.fromEntries(FEEDS.map((provider) => [provider.id, "failed"]));
+  assert.equal(screenLibrary(library, { saved: [UNLISTED], status: failed }).apps.sections[0].rows[0].state, "Couldn't check");
+  assert.equal(screenLibrary(library, { saved: [MCDONALDS] }).apps.sections[0].rows[0].state, null);
+});
+
+test("what the person saw is listed newest first, read like any input, and marks the app's row", () => {
+  const seen = [
+    { id: "a", appId: NETFLIX, name: "Netflix", developer: null, saw: "bars", note: null, at: "2026-12-01T10:00:00Z", system: "iOS 27.1", device: null },
+    { id: "b", appId: UNLISTED, name: "Zebra Notes", developer: null, saw: "made", note: "Two columns", at: "2026-12-10T10:00:00Z", system: null, device: null },
+    { id: "c", appId: "not a number", saw: "bars", at: "2026-12-11T10:00:00Z" },
+  ];
+  const part = screenLibrary(library, { seen, part: "seen" });
+  assert.equal(part.apps, null);
+  assert.deepEqual(part.seen.rows.map((row) => row.id), ["b", "a"]);
+  assert.equal(part.seen.rows[0].name, "Zebra Notes");
+  assert.equal(part.seen.rows[0].note, "Two columns");
+  assert.match(part.seen.rows[1].line, /^Black bars · /);
+  assert.equal(screenLibrary(library, { part: "seen" }).seen.empty.startsWith("Nothing yet."), true);
+  assert.equal(screenLibrary(library, { saved: [NETFLIX], seen }).apps.sections[0].rows[0].saw, "You saw: Black bars");
+});
+
+test("which app: the directories first, a link names one app, and Apple is asked only when the person asks", () => {
+  assert.equal(screenPick(library, "").line, "Type the app's name, or paste its App Store link.");
+  const named = screenPick(library, "netflix", { canAsk: true });
+  assert.equal(named.section, "In the directories");
+  assert.ok(named.rows.some((row) => row.id === NETFLIX));
+  assert.ok(named.store?.ask?.startsWith("Look for “netflix”"));
+  assert.equal(named.store?.asking, null);
+  const link = screenPick(library, `https://apps.apple.com/us/app/zebra-notes/id${UNLISTED}`, { canAsk: true });
+  assert.deepEqual([link.section, link.rows[0].id, link.store], ["From your link", UNLISTED, null]);
+  assert.equal(screenPick(library, "zzzz", { canAsk: false }).store?.hint, "Not listed? Paste its App Store link.");
+  assert.equal(screenPick(library, "zzzz", { canAsk: true, store: { query: "zzzz", apps: null } }).store?.asking, "Asking the App Store");
+  const answered = screenPick(library, "zzzz", { canAsk: true, store: { query: "zzzz", apps: [{ id: NETFLIX, name: "Netflix" }, { id: 77, name: "Zzzz Pro", developer: "Z" }] } });
+  assert.deepEqual(answered.store?.rows.map((row) => [row.id, row.named]), [[77, "Zzzz Pro"]]);
+  assert.match(screenPick(library, "zzzz", { canAsk: true, store: { query: "zzzz", apps: [], failed: true } }).store?.empty ?? "", /^Couldn't ask/);
+});
+
+test("what the person saw of one app is theirs, with the words of the sheets that keep it", () => {
+  const seen = [{ id: "a", appId: NETFLIX, name: "Netflix", developer: null, saw: "bars", note: "Sideways only", at: "2026-12-01T10:00:00Z", system: "iOS 27.1", device: "iPhone18,4" }];
+  const mine = screenSeen(library, NETFLIX, { seen });
+  assert.deepEqual(mine.items.map((item) => [item.word, item.edit]), [["Black bars", "Edit note"]]);
+  assert.match(mine.items[0].line, / · iOS 27\.1$/);
+  assert.equal(mine.add, "Add another");
+  assert.deepEqual(mine.sheet.choices.map((choice) => choice.id), SIGHTINGS.map((sighting) => sighting.id));
+  const none = screenSeen(library, UNLISTED, { name: "Zebra Notes" });
+  assert.equal(none.empty?.title, "Seen it on your Duo?");
+  assert.equal(none.sheet.lead, "Zebra Notes, on your Duo, unfolded.");
+});
+
+test("your report is written for one community at a time, as text or JSON, and only names web links", () => {
+  const seen = [{ id: "a", appId: NETFLIX, name: "Netflix", developer: null, saw: "bars", note: null, at: "2026-12-01T10:00:00Z", system: null, device: null }];
+  assert.equal(screenMyReport(library, "nope", { seen }), null);
+  const text = screenMyReport(library, "a", { seen });
+  assert.ok(text);
+  assert.equal(text.source, text.sources[0].id);
+  assert.match(text.text, /^Netflix on iPhone Duo: /);
+  const other = text.sources.at(-1)?.id ?? "";
+  const json = screenMyReport(library, "a", { seen, source: other, form: "json", defaultSite: other });
+  assert.equal(json?.source, other);
+  assert.equal(JSON.parse(json?.text ?? "{}").app.appStoreId, NETFLIX);
+  assert.equal(json?.take.isDefault, "Your default");
+  assert.equal(json?.take.makeDefault, null);
+  for (const made of [text, json]) assert.ok(made?.take.url === null || /^https:\/\//.test(made?.take.url ?? ""));
+});
+
+test("adding from screenshots says every stage, from the steps to what was added", async () => {
+  const { EXAMPLE_PICTURES, exampleStoreApps, stepShots, stillToAsk } = await import("../src/shots.js");
+  const steps = screenShots(library, null);
+  assert.equal(steps.stage, "steps");
+  assert.deepEqual(steps.steps?.items.map((item) => item.action), ["settings", null, "choose"]);
+  assert.equal(screenShots(library, null, { reading: true }).reading?.title, "Reading your screenshots");
+  const asking = screenShots(library, null, { asking: { count: 42, done: 7 } }).asking;
+  assert.equal(asking?.progress, "Asking the App Store · 7 of 42");
+  assert.equal(asking?.pace, "Apple lets an app ask about twenty names a minute, so this takes a while. About a minute to go.");
+  assert.equal(screenShots(library, null, { asking: { count: 1, done: 0 } }).asking?.stop, null);
+  assert.equal(screenShots(library, { stage: "blank" }).blank?.title, "No app names found");
+
+  let shots = stepShots(library, null, { pictures: EXAMPLE_PICTURES });
+  const first = screenShots(library, shots).review;
+  assert.equal(first?.waiting?.again, "Try again");
+  for (const name of stillToAsk(shots)) shots = stepShots(library, shots, { stored: name, apps: exampleStoreApps(name) });
+  const review = screenShots(library, shots).review;
+  assert.equal(review?.title, "Found in your screenshots");
+  assert.equal(review?.waiting, null);
+  assert.ok(review?.unread, "the picture that reads as nothing is said");
+  assert.ok(review?.check?.items.some((item) => item.name === "Tally" && item.options.at(-1)?.title === "Leave it out"));
+  assert.match(review?.add.label ?? "", /^Add \d+ apps$/);
+  const done = screenShots(library, stepShots(library, shots, { add: true }), { saved: [1, 2, 3] }).done;
+  assert.match(done?.title ?? "", /^\d+ apps added$/);
+  assert.equal(done?.lead, "Your library has 3 apps now.");
+});
+
+test("first use offers the ways in, each opening its place, and says pasting a link", () => {
+  const { ways } = screenFirstUse({ label: "Foldfinch" });
+  assert.deepEqual(ways.map((way) => way.action), [null, "shots", "guide:share", "guide:siri", "guide:safari"]);
+  assert.equal(ways[3].line, "“Report an app in Foldfinch”, or the Action button.");
 });

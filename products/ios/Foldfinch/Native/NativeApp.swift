@@ -17,7 +17,7 @@ struct NativeApp: View {
                 LookUp()
             }
             Tab("Library", systemImage: "books.vertical", value: Directories.Place.library) {
-                NotYet(title: "Library")
+                Library()
             }
             Tab("Communities", systemImage: "person.2", value: Directories.Place.communities) {
                 Communities()
@@ -27,13 +27,15 @@ struct NativeApp: View {
             }
         }
         .tint(Look.tint)
+        // The sheets the Library and an answer open: "Which app?", "What do you see?", a note, and "Your report".
+        .sheet(item: $model.sheet) { SheetFor(sheet: $0) }
         .environment(model)
         .environment(\.drawingsInColour, model.inColour)
         .overlay(alignment: .bottom) { JustDone(text: model.said) }
         .task {
             await model.open()
             // A photograph names the screen it wants.
-            if !Launch.scene.isEmpty { model.show(scene: Launch.scene) }
+            if !Launch.scene.isEmpty { await model.show(scene: Launch.scene) }
         }
     }
 }
@@ -41,6 +43,7 @@ struct NativeApp: View {
 /// What was just done, said for a moment at the foot of the screen.
 private struct JustDone: View {
     let text: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -55,7 +58,7 @@ private struct JustDone: View {
             }
         }
         .padding(.bottom, 72)
-        .animation(.easeOut(duration: 0.26), value: text)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.26), value: text)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -74,7 +77,7 @@ struct LookUp: View {
         switch model.picked {
         case .app(let id):
             AnswerScreen(id: id).id(id)
-        case .legend, nil:
+        case .legend, .shots, nil:
             LegendScreen()
         }
     }
@@ -99,7 +102,7 @@ private struct LookUpList: View {
                     HStack(spacing: 12) {
                         AppTile(letter: link.letter, id: link.id)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(verbatim: link.name).font(.callout.weight(.semibold)).foregroundStyle(Look.ink).lineLimit(1)
+                            Text(verbatim: link.name).font(.callout.weight(.semibold)).foregroundStyle(Look.ink)
                             Text(verbatim: link.sub).font(.footnote).foregroundStyle(Look.inkSoft)
                         }
                         Spacer(minLength: 0)
@@ -136,6 +139,10 @@ private struct LookUpList: View {
         // The place is named at the head of the list, where the direction names it, so the bar above it stays away.
         .toolbar(.hidden, for: .navigationBar)
         .task(id: Asked(query: model.query, filter: model.filter)) { await model.search() }
+        // First use ends with the first thing the person picks.
+        .onChange(of: model.picked) { _, picked in
+            if picked != nil { model.endIntro() }
+        }
     }
 
     /// A row is marked as chosen only where what it opened is on show beside it.
@@ -159,6 +166,9 @@ private struct LookUpList: View {
                 .padding(.bottom, 16)
             VStack(alignment: .leading, spacing: 13) {
                 field
+                if model.intro, let ways = model.ways {
+                    WaysIn(ways: ways.ways)
+                }
                 if let summary = model.summary {
                     above(summary)
                 }
@@ -245,26 +255,7 @@ private struct LookUpList: View {
     }
 
     private func chip(_ filter: Core.Summary.Filter) -> some View {
-        let on = model.filter == filter.id
-        return Button { model.filter = filter.id } label: {
-            HStack(spacing: 6) {
-                if filter.id == "tested" {
-                    Circle().fill(on ? Look.ground : Look.ink).frame(width: 12, height: 12).padding(.horizontal, 3)
-                } else if let kind = filter.id {
-                    AnswerGlyph(kind: kind, tested: false, tone: on ? Look.ground : nil)
-                }
-                Text(verbatim: filter.label)
-                Text(verbatim: filter.count).fontWeight(.regular).foregroundStyle(on ? Look.ground : Look.inkFaint).monospacedDigit()
-            }
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(on ? Look.ground : Look.ink)
-            .padding(.leading, filter.id == nil ? 14 : 9)
-            .padding(.trailing, 13)
-            .frame(minHeight: 40)
-            .background(on ? Look.ink : Look.surface, in: .capsule)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? .isSelected : [])
+        FilterChip(id: filter.id, label: filter.label, count: filter.count, on: model.filter == filter.id) { model.filter = filter.id }
     }
 }
 
@@ -282,7 +273,7 @@ struct AppRow: View {
         HStack(spacing: 12) {
             AppTile(letter: row.letter, id: row.id)
             VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: row.name).font(.callout.weight(.semibold)).foregroundStyle(Look.ink).lineLimit(1)
+                Text(verbatim: row.name).font(.callout.weight(.semibold)).foregroundStyle(Look.ink)
                 AnswerChip(kind: row.kind, tested: row.tested, word: word, sub: row.sub)
             }
             Spacer(minLength: 0)
@@ -291,5 +282,52 @@ struct AppRow: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(row.name), \(spoken)\(row.sub.isEmpty ? "" : ", \(row.sub)")"))
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// First use: the ways in, one card. Pasting a link is said, not offered: the search field above does it.
+private struct WaysIn: View {
+    @Environment(Directories.self) private var model
+    let ways: [Core.FirstUse.Way]
+
+    private static let symbols = ["paste": "doc.on.clipboard", "shots": "photo.on.rectangle", "share": "square.and.arrow.up",
+        "siri": "mic", "safari": "safari"]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(ways.enumerated()), id: \.element.id) { index, way in
+                if index > 0 { Divider().overlay(Look.hairline).padding(.leading, 50) }
+                if let action = way.action {
+                    Button { model.take(way: action) } label: { row(way, opens: true) }
+                        .buttonStyle(.plain)
+                } else {
+                    row(way, opens: false)
+                }
+            }
+        }
+        .card(radius: 18)
+    }
+
+    private func row(_ way: Core.FirstUse.Way, opens: Bool) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: Self.symbols[way.id] ?? "circle")
+                .font(.body)
+                .foregroundStyle(Look.tint)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: way.title).font(.callout.weight(.semibold)).foregroundStyle(Look.ink)
+                Text(verbatim: way.line).font(.footnote).foregroundStyle(Look.inkSoft)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if opens {
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Look.inkFaint)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
     }
 }

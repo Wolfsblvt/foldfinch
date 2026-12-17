@@ -7,7 +7,7 @@ import { glyph } from "../../packages/web-section/src/draw.js";
 import { EXAMPLES, mount, useDirectories } from "./app.js";
 import { followDirectories, hostPort } from "./live.js";
 import { PRESENTATION_WORDS } from "../../packages/plain-answer/src/reading.js";
-import { EXAMPLE_SCREENS, listLines } from "./shots.js";
+import { EXAMPLE_SCREENS, listLines } from "../../packages/plain-answer/src/shots.js";
 import { readStatus } from "./lookups.js";
 import { PROVIDERS } from "../../packages/compat-core/src/providers/registry.js";
 import { readSeenList } from "../../packages/plain-answer/src/sightings.js";

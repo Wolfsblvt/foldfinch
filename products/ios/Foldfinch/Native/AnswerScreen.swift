@@ -10,6 +10,7 @@ struct AnswerScreen: View {
 
     @Environment(Directories.self) private var model
     @Environment(\.openURL) private var openURL
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var answer: Core.Screen?
     /// Which sources have their evidence open, by provider id.
     @State private var open: Set<String> = []
@@ -43,6 +44,8 @@ struct AnswerScreen: View {
                         .padding(.vertical, 11)
                         .card(radius: 16)
                     }
+                    // The person's own comes after every source and under its own title, so it is never read as one of them.
+                    SeenBlock(id: id)
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(answer.credits, id: \.self) { credit in
                             Text(verbatim: credit).font(.caption).foregroundStyle(Look.inkFaint)
@@ -84,17 +87,39 @@ struct AnswerScreen: View {
     }
 
     private func head(_ answer: Core.Screen) -> some View {
-        HStack(spacing: 14) {
+        let badge = storeBadge(for: answer)
+        return HStack(alignment: badge == nil ? .center : .top, spacing: 14) {
             AppTile(letter: answer.letter, id: answer.id, side: 60)
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: answer.name).font(.title2.weight(.bold)).foregroundStyle(Look.ink)
-                Text(verbatim: answer.sub).font(.footnote).foregroundStyle(Look.inkSoft)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: answer.name).font(.title2.weight(.bold)).foregroundStyle(Look.ink)
+                    Text(verbatim: answer.sub).font(.footnote).foregroundStyle(Look.inkSoft)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+                if let badge {
+                    // Apple's badge, at least 40 points high with a quarter of that clear around it, opening the
+                    // app's store page. It is shown wherever the app's icon is, and only then.
+                    Link(destination: badge.store) {
+                        BadgeView(drawing: badge.drawing).frame(height: 40)
+                    }
+                    .padding(.top, 10)
+                    .accessibilityLabel("Download on the App Store")
+                    .transition(.opacity)
+                }
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
         }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: badge != nil)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.bottom, 4)
+    }
+
+    /// Apple's badge and where it leads, while the app's icon is on show.
+    private func storeBadge(for answer: Core.Screen) -> (drawing: BadgeDrawing, store: URL)? {
+        guard let drawing = model.icons.badge, model.icons.image(of: answer.id, size: .detail) != nil,
+            let store = URL(string: answer.storeUrl)
+        else { return nil }
+        return (drawing, store)
     }
 
     private func owners(_ owners: Core.Screen.Owners) -> some View {
@@ -129,7 +154,8 @@ struct AnswerScreen: View {
     }
 
     private func toggle(_ provider: String) {
-        withAnimation(.snappy(duration: 0.26)) {
+        // With Reduce Motion the evidence opens at once.
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.26)) {
             if open.contains(provider) { open.remove(provider) } else { open.insert(provider) }
         }
     }

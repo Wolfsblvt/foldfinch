@@ -7,6 +7,7 @@
  * this file.
  */
 import { PRESENTATION_WORDS } from "../../plain-answer/src/reading.js";
+import { seenKind } from "../../plain-answer/src/sightings.js";
 
 /**
  * @param {string} tag
@@ -105,15 +106,7 @@ export function glyph(kind, tested, cls = "") {
 /** @param {string} kind @param {boolean} tested */
 const spoken = (kind, tested) => `${PRESENTATION_WORDS[kind].word}, ${tested ? "tested on a Duo" : "not tested on a device"}`;
 
-/**
- * The drawing for what a person saw themselves. Three of the things they can say are also answers
- * and take the answer's drawing; anything that went wrong takes the trouble mark. The word is always
- * written beside it, so the drawing itself says nothing to a screen reader.
- */
-const SEEN_DRAWN = /** @type {Record<string, string>} */ ({ bars: "letterboxed", fills: "fills-display", made: "duo-specific" });
-
-/** @param {string} saw  A sighting's id. */
-export const seenKind = (saw) => SEEN_DRAWN[saw] ?? "trouble";
+// Which drawing a sighting takes is the library's rule (`seenKind`), so the native screens draw the same one.
 
 /** @param {string} saw  A sighting's id. @param {string} [cls] */
 export const seenGlyph = (saw, cls = "") => glyphOf(seenKind(saw), cls);

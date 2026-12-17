@@ -8,7 +8,7 @@ import { bundleScript } from "../../../../design/direction/bundle.mjs";
 import { findAppStoreListing, parseAppStoreUrl } from "../../../../packages/compat-core/src/index.js";
 import { sampleFiles } from "../../../../design/direction/specimens.mjs";
 import { findApps, openLibrary, plainAnswer } from "../../../../packages/plain-answer/src/index.js";
-import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenGuide, screenLegend, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
+import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenGuide, screenLegend, screenLibrary, screenMyReport, screenPick, screenSeen, screenShots, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
 import { SIGHTINGS } from "../../../../packages/plain-answer/src/sightings.js";
 import { PlainURL } from "./url.js";
 
@@ -188,6 +188,39 @@ test("communities, a source's page, directory data and diagnostics answer as the
   assert.equal(checked.copy, screenDiagnostics().copy);
 });
 
+test("the library answers as the module does", () => {
+  const core = bare();
+  for (const [id, text] of Object.entries(files)) core("load", id, text);
+  const { library } = openLibrary(files);
+  const context = { saved: [core("rows")[0].id, 1441312371], known: { 1441312371: { name: "A Stranger" } }, filter: null, part: "apps" };
+  assert.deepEqual(core("library", JSON.stringify(context)), screenLibrary(library, context));
+  assert.deepEqual(core("library", JSON.stringify({ part: "seen" })), screenLibrary(library, { part: "seen" }));
+  // A photograph's library is the page's: the same apps kept, and the same things seen.
+  assert.deepEqual(core("pick", "netflix", JSON.stringify({ canAsk: true })), screenPick(library, "netflix", { canAsk: true }));
+  assert.equal(core("seen", 363590051, JSON.stringify({ sample: true })).items.length, 1);
+  assert.match(core("myReport", "example-1", JSON.stringify({ sample: true })).text, /^Petit Planet on iPhone Duo: /);
+  const pictured = core("library", JSON.stringify({ saved: core("examples").saved, part: "seen", sample: true }));
+  assert.deepEqual(pictured.seen.rows.map((row) => row.id), ["example-1", "example-2"]);
+});
+
+test("adding from screenshots steps through the core, the state crossing as text", () => {
+  const core = bare();
+  for (const [id, text] of Object.entries(files)) core("load", id, text);
+  const { library } = openLibrary(files);
+  let step = core("shots", "null", JSON.stringify({ example: true }), JSON.stringify({ saved: [] }));
+  assert.equal(step.stage, "review");
+  assert.ok(step.ask.includes("Kettle Timer"));
+  // Asking Apple goes name by name; a photograph's stand-in answers here.
+  for (const name of step.ask) step = core("shots", step.state, JSON.stringify({ stored: name, apps: core("exampleStore", name) }), "{}");
+  assert.deepEqual(step.ask, []);
+  assert.deepEqual(core("shotsScreen", step.state, "{}"), screenShots(library, JSON.parse(step.state), { label: "Foldfinch" }));
+  const done = core("shots", step.state, JSON.stringify({ add: true }), "{}");
+  assert.equal(done.stage, "done");
+  assert.ok(done.added.length > 0 && done.added.every((/** @type {any} */ app) => Number.isInteger(app.id)));
+  assert.ok(core("exampleScreens").length > 4);
+  assert.deepEqual(core("shotsScreen", "null", JSON.stringify({ asking: { count: 3, done: 1 } })).asking.progress, "Asking the App Store · 1 of 3");
+});
+
 test("settings, privacy, appearance and the guides answer as the modules do", () => {
   const core = bare();
   for (const [id, text] of Object.entries(files)) core("load", id, text);
@@ -195,6 +228,7 @@ test("settings, privacy, appearance and the guides answer as the modules do", ()
   assert.deepEqual(core("settings", JSON.stringify(context)), screenSettings(context));
   assert.equal(core("privacy").link.url, "https://github.com/Wolfsblvt/foldfinch/blob/main/docs/PRIVACY-AND-DATA.md");
   assert.deepEqual(core("appearance"), screenAppearance({ label: "Foldfinch" }));
+  assert.equal(core("firstUse").ways.length, 5);
   const id = core("rows")[0].id;
   const share = core("guide", "share", JSON.stringify({ built: context.built, app: id }));
   assert.equal(share.sections[0].items[0].action.kind, "store");

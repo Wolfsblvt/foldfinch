@@ -117,13 +117,32 @@ SCENES = [
     ("native-appearance", "native=1&tab=settings&guide=look", "light"),
     ("native-settings-dark", "native=1&tab=settings&end=1", "dark"),
     ("native-communities-dark", "native=1&tab=communities", "dark"),
+    ("native-library", "native=1&tab=library", "light"),
+    ("native-library-seen", "native=1&tab=library&part=seen", "light"),
+    ("native-library-empty", "native=1&tab=library&have=none", "light"),
+    ("native-library-dark", "native=1&tab=library", "dark"),
+    ("native-seen-add", f"native=1&detail=1&app={PETIT}&seen=add", "light"),
+    ("native-your-report", f"native=1&detail=1&app={PETIT}&myreport=worksonduo", "light"),
+    ("native-your-report-json", f"native=1&detail=1&app={PETIT}&myreport=isitduoready&as=json", "light"),
+    ("native-seen-pick", "native=1&tab=library&pick=petit", "light"),
+    # Adding apps from screenshots, natively, at each stage the page's photographs show. The last one draws the
+    # made-up screens and reads them with the system's text recognition, as a person's pictures are read.
+    ("native-screenshots-steps", "native=1&shots=steps", "light"),
+    ("native-screenshots-asking", "native=1&shots=asking", "light"),
+    ("native-screenshots-found", "native=1&shots=review", "light"),
+    ("native-screenshots-added", "native=1&shots=done", "light"),
+    ("native-screenshots-read", "native=1&shots=read", "light"),
+    ("native-first-use", "native=1&scenario=first", "light"),
+    # Larger text, one of the system's accessibility sizes: names and words wrap rather than being cut off.
+    ("native-lookup-larger", "native=1&tab=lookup", "light-larger"),
+    ("native-answer-larger", f"native=1&detail=1&app={PETIT}", "light-larger"),
 ]
 # Enough to judge the layout in a pose, or on another device, without repeating every screen.
-BRIEF = ("lookup", "answer", "settings", "disagree-dark", "native-lookup", "native-answer", "native-disagree-dark", "native-communities", "native-settings")
+BRIEF = ("lookup", "answer", "settings", "disagree-dark", "native-lookup", "native-answer", "native-disagree-dark", "native-communities", "native-settings", "native-library")
 # Photographed unfolded as well: the Library beside an answer, and what the reading found beside the Library.
-UNFOLDED_TOO = ("library", "screenshots-read")
+UNFOLDED_TOO = ("library", "screenshots-read", "native-library", "native-screenshots-read")
 # Scenes that are not drawn at once, and how many seconds longer each is given: reading pictures takes a while.
-SLOW = {"screenshots-read": 20}
+SLOW = {"screenshots-read": 20, "native-screenshots-read": 20}
 
 # The Duo's poses: the hinge angle and how the device is held. Unfolded and held as it opens, the inner
 # display is wider than tall; "upright" is that display turned to be taller than wide.
@@ -280,7 +299,10 @@ def photograph_scenes(udid: str, destination: Path, prefix: str, scenes: list[tu
         if names is not None and name not in names:
             continue
         if wanted != appearance:
-            simctl("ui", udid, "appearance", wanted)
+            look, _, text = wanted.partition("-")
+            simctl("ui", udid, "appearance", look)
+            # Every other scene is at the system's default text size.
+            simctl("ui", udid, "content_size", "accessibility-large" if text == "larger" else "large", check=False)
             # The simulator redraws everything when its appearance changes, and an app launched meanwhile
             # can take longer to draw than the wait below allows.
             time.sleep(12)
@@ -325,9 +347,10 @@ def main(app: str, output: str, kinds: list[str]) -> None:
     destination = Path(output)
     destination.mkdir(parents=True, exist_ok=True)
     added, wanted_in = showcase_wants(json.loads(SHOTS.read_text(encoding="utf-8"))["shots"], SCENES)
-    # All light scenes, then all dark ones, each in the order written: the simulator redraws everything when its
-    # appearance changes and photographs taken soon after have come out black, so it changes once in a pose.
-    scenes = sorted(SCENES + added, key=lambda scene: scene[2] != "light")
+    # All light scenes, then those with larger text, then all dark ones, each in the order written: the simulator
+    # redraws everything when its appearance changes and photographs taken soon after have come out black, so it
+    # changes as few times as it can in a pose.
+    scenes = sorted(SCENES + added, key=lambda scene: {"light": 0, "light-larger": 1}.get(scene[2], 2))
     if only:
         scenes = [scene for scene in scenes if scene[0].startswith(only)]
         print(f"only: {len(scenes)} scenes whose name starts with {only!r}, in every pose", flush=True)

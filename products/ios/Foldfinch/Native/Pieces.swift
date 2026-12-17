@@ -1,19 +1,43 @@
 import SwiftUI
+import UIKit
 
 /// The small pieces the screens share: an app's tile, a card, the line above a card, and the buttons.
 
-/// An app's tile where its icon is not shown: its letter on a colour of its own.
+/// An app's tile: its letter on a colour of its own, and its icon over the letter once Apple's badge is held.
 struct AppTile: View {
     let letter: String
     let id: Int
     var side: CGFloat = 44
+    /// A source's tile is drawn the same way, and has no icon to ask for.
+    var isApp = true
+
+    @Environment(Directories.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// An answer's tile asks for the large icon, a row's for the small one.
+    private var size: IconStore.Size { side > 50 ? .detail : .row }
 
     var body: some View {
+        // The letter at once, and the icon over it when it arrives. It never moves the row.
+        let icon = isApp ? model.icons.image(of: id, size: size) : nil
         Text(verbatim: letter)
             .font(.system(size: side * 0.41, weight: .bold))
             .foregroundStyle(.white)
             .frame(width: side, height: side)
             .background(Look.tile(for: id), in: .rect(cornerRadius: side * 0.25))
+            .overlay {
+                if let icon {
+                    Image(uiImage: icon)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: side, height: side)
+                        .clipShape(.rect(cornerRadius: side * 0.25))
+                        .transition(.opacity)
+                }
+            }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: icon != nil)
+            .onAppear { if isApp { model.icons.want(id, size: size) } }
+            .onDisappear { if isApp { model.icons.drop(id, size: size) } }
             .accessibilityHidden(true)
     }
 }
@@ -31,7 +55,6 @@ struct AnswerChip: View {
             Text("\(Text(verbatim: word).fontWeight(.semibold))\(Text(verbatim: sub.isEmpty ? "" : "  \(sub)").foregroundStyle(Look.inkSoft))")
                 .font(.footnote)
                 .foregroundStyle(Look.ink)
-                .lineLimit(1)
         }
     }
 }
@@ -84,6 +107,8 @@ extension View {
 
 /// The one main action on a screen, in gold.
 struct MainAction: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.body.weight(.semibold))
@@ -92,12 +117,14 @@ struct MainAction: ButtonStyle {
             .padding(.horizontal, 18)
             .background(Look.gold, in: .capsule)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }
 
 /// An action beside the main one: tinted, on a soft ground.
 struct SoftAction: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.subheadline.weight(.semibold))
@@ -106,7 +133,7 @@ struct SoftAction: ButtonStyle {
             .padding(.horizontal, 16)
             .background(Look.tintSoft, in: .capsule)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }
 
@@ -153,5 +180,39 @@ struct NotYet: View {
             .background(Look.ground)
             .navigationTitle(title)
         }
+    }
+}
+
+extension View {
+    /// A page that names itself in large type at its head: the bar above names it only once that title has
+    /// scrolled away, as the system's large titles do, so the name is never shown twice.
+    func titleOnceScrolled(_ title: String) -> some View {
+        modifier(TitleOnceScrolled(title: title))
+    }
+}
+
+private struct TitleOnceScrolled: ViewModifier {
+    let title: String
+    @State private var past = false
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentOffset.y + geometry.contentInsets.top > 44
+            } action: { _, isPast in
+                past = isPast
+            }
+            // The name still goes to the back button and to VoiceOver.
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text(verbatim: title)
+                        .font(.headline)
+                        .foregroundStyle(Look.ink)
+                        .opacity(past ? 1 : 0)
+                        .accessibilityHidden(!past)
+                }
+            }
     }
 }

@@ -214,7 +214,7 @@ In the Library itself, Apple's own apps are listed after the others, under their
 - The list has a letter for each section, a column of letters at its edge, a title and a clock. None of them is a name, and none starts where the names start. One row of the list in Settings is not an app, and it is the one row with a second, smaller line under it.
 - The list in the App Library shows longer names, and apps that are not downloaded, with a cloud beside them.
 
-**A name only finds the app.** Every app that is added is kept by its App Store ID. A line that is a run of digits or a link is never taken for one. The rule that places a name is the one Siri's actions use, `findApps` in [`packages/plain-answer`](../../packages/plain-answer/README.md); the rules from lines to apps are in [`shots.js`](shots.js), with tests.
+**A name only finds the app.** Every app that is added is kept by its App Store ID. A line that is a run of digits or a link is never taken for one. The rule that places a name is the one Siri's actions use, `findApps` in [`packages/plain-answer`](../../packages/plain-answer/README.md); the rules from lines to apps, and which apps a review adds, are in [`shots.js`](../../packages/plain-answer/src/shots.js) in the same package, with tests. The app's native screen takes them from there too.
 
 ### Asking from anywhere
 

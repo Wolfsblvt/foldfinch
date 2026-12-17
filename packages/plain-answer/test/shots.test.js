@@ -1,8 +1,8 @@
 // @ts-check
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blankApp } from "../../packages/plain-answer/src/library.js";
-import { EXAMPLE_PICTURES, EXAMPLE_SCREENS, OFFERED, byApple, exampleStore, listLines, placeNames, placeStoreAnswer, readDrawn, readNames } from "./shots.js";
+import { blankApp, byApple } from "../src/library.js";
+import { EXAMPLE_PICTURES, EXAMPLE_SCREENS, OFFERED, chosenOf, exampleStore, exampleStoreApps, listLines, placeNames, placeStoreAnswer, readDrawn, readNames, reviewOf, stepShots, stillToAsk } from "../src/shots.js";
 
 /** @param {[number, string][]} entries */
 function directories(entries) {
@@ -190,4 +190,49 @@ test("what the app hands over is input: anything that is not text in a box insid
   assert.deepEqual(listLines([null, { lines: "no" }, { id: 7, lines: [{ text: "Asphalt", x: 2, y: 0, w: 0, h: 0 }, { text: 5, x: 0, y: 0, w: 0, h: 0 }] }]).map((picture) => picture.lines), [null, null, null]);
   const [picture] = listLines([{ id: "a", aspect: "wide", lines: [at("Asphalt", 0.2, 0.2), at("Chiptune", 0.2, 0.3), at("DoorDash", 0.2, 0.4), { text: "Edits", x: 0.2, y: Number.NaN, w: 0.1, h: 0.02 }] }]);
   assert.deepEqual(picture.lines, ["Asphalt", "Chiptune", "DoorDash"]);
+});
+
+test("adding from screenshots steps through plain values, and adds what is ticked and chosen", () => {
+  let shots = stepShots(library, null, { pictures: EXAMPLE_PICTURES });
+  assert.equal(shots.stage, "review");
+  if (shots.stage !== "review") return;
+  // It crosses to the app and back as text, unchanged.
+  assert.deepEqual(JSON.parse(JSON.stringify(shots)), shots);
+  const ask = stillToAsk(shots);
+  assert.ok(ask.includes("Kettle Timer") && ask.includes("Tally") && ask.includes("Clock"), ask.join(", "));
+  for (const name of ask) shots = stepShots(library, shots, { stored: name, apps: exampleStoreApps(name) });
+  assert.deepEqual(stillToAsk(shots), []);
+  if (shots.stage !== "review") return;
+  const before = chosenOf(reviewOf(shots), new Set()).map((app) => app.id);
+  assert.ok(before.includes(9900000002), "an app only Apple knows is added like the others");
+  // Unticking leaves an app out, and ticking it again brings it back.
+  shots = stepShots(library, shots, { tick: 363590051 });
+  if (shots.stage !== "review") return;
+  assert.ok(!chosenOf(reviewOf(shots), new Set()).some((app) => app.id === 363590051));
+  shots = stepShots(library, shots, { pick: "Tally", id: null });
+  if (shots.stage !== "review") return;
+  assert.ok(!chosenOf(reviewOf(shots), new Set()).some((app) => app.name?.startsWith("Tally")));
+  const done = stepShots(library, shots, { add: true });
+  assert.equal(done.stage, "done");
+  if (done.stage === "done") assert.deepEqual(done.added, chosenOf(reviewOf(shots), new Set()));
+});
+
+test("pictures added to a review keep what the person changed, and pictures with no names say so", () => {
+  let shots = stepShots(library, null, { pictures: [{ lines: ["Netflix", "Kettle Timer"] }] });
+  shots = stepShots(library, shots, { tick: 363590051 });
+  shots = stepShots(library, shots, { pictures: [{ lines: ["Petit Planet"] }], into: true });
+  assert.equal(shots.stage, "review");
+  if (shots.stage === "review") {
+    assert.deepEqual(shots.off, [363590051]);
+    assert.deepEqual(shots.per.map((picture) => picture.id), ["1", "2"]);
+  }
+  assert.deepEqual(stepShots(library, null, { pictures: [{ lines: null }] }), { stage: "blank" });
+  assert.deepEqual(stepShots(library, shots, { stage: "steps" }), { stage: "steps" });
+});
+
+test("pictures as the device reads them are placed as their lines are", () => {
+  const read = stepShots(library, null, { read: EXAMPLE_SCREENS.map(readDrawn) });
+  const lines = stepShots(library, null, { pictures: EXAMPLE_PICTURES });
+  assert.ok(read.stage === "review" && lines.stage === "review");
+  if (read.stage === "review" && lines.stage === "review") assert.deepEqual(read.placed, lines.placed);
 });

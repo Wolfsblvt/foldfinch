@@ -13,10 +13,12 @@
  */
 import { findAppStoreListing } from "../../compat-core/src/app-store-url.js";
 import { PROVIDERS, providerById, providerLinks } from "../../compat-core/src/providers/registry.js";
-import { FILTERS, blankApp, nameFromLink, searchApps } from "./library.js";
+import { FILTERS, blankApp, byApple, nameFromLink, searchApps } from "./library.js";
+import { NOTE_MAX, SIGHTINGS, readSeenList, seenKind, seenOn, sightingById } from "./sightings.js";
+import { report, reportJson, reportLines, sourceWords } from "./report.js";
+import { lookedUp, readyOf, reviewOf, unsureOf, chosenOf } from "./shots.js";
 import { BASIS_WORDS, PRESENTATION_WORDS, deviceLine, readApp, reportRoutes, statementKind } from "./reading.js";
 import { day } from "./index.js";
-import { sourceWords } from "./report.js";
 
 /** @typedef {import("./library.js").App} App */
 /** @typedef {import("../../compat-core/src/observation.js").Observation} Observation */
@@ -754,4 +756,483 @@ export function screenGuide(which, context = {}) {
     };
   }
   return null;
+}
+
+// The Library: the apps a person has, and what they saw themselves.
+
+const BY_NAME = new Intl.Collator("en", { sensitivity: "base", numeric: true });
+/** @param {number} value @param {string} [one] */
+const countOf = (value, one = "app") => `${count(value)} ${value === 1 ? one : `${one}s`}`;
+
+/**
+ * The Library: every app the person keeps, with what the sources say about each and what the person
+ * saw, or the list of what they saw. Each part's words come with it; the part not on show is null.
+ *
+ * An app's row is read from the files that are in now: while a directory is still loading, "nothing
+ * known" is not a finding yet, and the row says it is checking.
+ *
+ * @param {Library} library
+ * @param {object} [context]
+ * @param {number[]} [context.saved]  The App Store IDs the person keeps.
+ * @param {Record<string, { name?: string | null, developer?: string | null, storefront?: string | null }>} [context.known]
+ *   Names for apps no directory lists, by App Store ID.
+ * @param {unknown[]} [context.seen]  What the person saw, as stored. Read here like any other input.
+ * @param {Status} [context.status]
+ * @param {string | null} [context.filter]  `tested`, one of FILTERS, or `nothing`.
+ * @param {"apps" | "seen"} [context.part]
+ */
+export function screenLibrary(library, context = {}) {
+  const status = context.status ?? {};
+  const known = context.known ?? {};
+  const seen = readSeenList(context.seen);
+  const part = context.part === "seen" ? "seen" : "apps";
+  const feeds = PROVIDERS.filter((provider) => provider.feed);
+  const appOfId = (/** @type {number} */ id) => appOf(library, id, known[id] ?? seen.find((item) => item.appId === id) ?? {});
+  /** @param {App} app */
+  const readingOf = (app) => {
+    const shown = app.observations.filter((item) => at(status, item.provider) === "ok");
+    return { shown, reading: shown.length === app.observations.length ? app.reading : readApp(shown) };
+  };
+  const head = {
+    title: "Library",
+    lead: "Your apps, and how each runs on iPhone Duo.",
+    parts: [{ id: "apps", label: "Apps" }, { id: "seen", label: "What I've seen" }],
+    part,
+  };
+  if (part === "seen") {
+    return {
+      ...head, apps: null,
+      seen: {
+        title: "What I've seen",
+        add: "Add what you see of an app",
+        empty: seen.length ? null : "Nothing yet. Tap the plus to keep what you see of an app on your Duo. It stays on this device as yours.",
+        rows: seen.map((item) => {
+          const app = appOfId(item.appId);
+          return { id: item.id, appId: item.appId, name: appName(app), letter: letterOf(app.name), saw: item.saw, drawn: seenKind(item.saw),
+            line: `${sightingById(item.saw)?.word ?? item.saw} · ${seenOn(item)}`, note: item.note };
+        }),
+        foot: seen.length ? "Your own, not a directory's. Open one to see your report, or to remove it." : null,
+      },
+    };
+  }
+
+  const ids = [...new Set((context.saved ?? []).filter((id) => Number.isInteger(id) && id > 0))];
+  const mine = ids.map(appOfId).sort((a, b) => BY_NAME.compare(appName(a), appName(b)) || a.id - b.id);
+  const add = { shots: "Add from screenshots", byName: "Add one by name" };
+  if (!mine.length) {
+    return {
+      ...head, seen: null,
+      apps: { add, empty: { title: "No apps here yet", line: "Add the apps you have, and see how each one runs on your Duo.", kept: "Kept on this device." },
+        truth: null, open: null, filters: [], filter: null, sections: [], nothing: null },
+    };
+  }
+
+  const settled = feeds.every((provider) => at(status, provider.id) === "ok");
+  const checking = feeds.some((provider) => at(status, provider.id) === "pending");
+  const failed = feeds.some((provider) => at(status, provider.id) === "failed");
+  const readings = new Map(mine.map((app) => [app.id, readingOf(app)]));
+  /** @type {Record<string, number>} */ const counts = { tested: 0 };
+  for (const { reading } of readings.values()) {
+    counts[reading.kind] = (counts[reading.kind] ?? 0) + 1;
+    if (reading.tested) counts.tested += 1;
+  }
+  const open = settled ? counts.nothing ?? 0 : 0;
+  let filter = typeof context.filter === "string" ? context.filter : null;
+  if (filter && !(filter === "nothing" ? open : counts[filter])) filter = null;
+
+  /** @param {App} app */
+  const rowOf = (app) => {
+    const { shown, reading } = /** @type {{ shown: Observation[], reading: any }} */ (readings.get(app.id));
+    const state = shown.length ? null : checking ? "checking" : failed ? "unreached" : null;
+    const sub = reading.kind === "disagree" ? `${reading.sides.length} sources`
+      : reading.lead && reading.lead.basis !== "none" ? BASIS_WORDS[reading.lead.basis].short : "";
+    const saw = seen.find((item) => item.appId === app.id);
+    return {
+      id: app.id, name: appName(app), developer: app.developer ?? null, letter: letterOf(app.name), kind: reading.kind, tested: reading.tested, sub,
+      // While nothing can be shown of it, the row says why instead of an answer.
+      state: state === "checking" ? "Checking" : state === "unreached" ? "Couldn't check" : null,
+      saw: saw ? `You saw: ${sightingById(saw.saw)?.word ?? saw.saw}` : null,
+    };
+  };
+
+  const filters = [{ id: /** @type {string | null} */ (null), label: "All", count: count(mine.length) }];
+  for (const id of [...FILTERS, "nothing"]) {
+    const many = id === "nothing" ? open : counts[id] ?? 0;
+    if (many) filters.push({ id, label: id === "tested" ? "Tested on a Duo" : PRESENTATION_WORDS[id].word, count: count(many) });
+  }
+  const shown = !filter ? mine
+    : mine.filter((app) => filter === "tested" ? readings.get(app.id)?.reading.tested : readings.get(app.id)?.reading.kind === filter);
+  const word = filter === "tested" ? "Tested on a Duo" : filter ? PRESENTATION_WORDS[filter].word : "Your apps";
+  // Apple's own apps are kept like any other, in a section of their own.
+  const others = shown.filter((app) => !byApple(app)), apple = shown.filter((app) => byApple(app));
+  const sections = [];
+  if (others.length || !apple.length) sections.push({ title: `${word}, A to Z`, rows: others.map(rowOf) });
+  if (apple.length) sections.push({ title: "Apple's own", rows: apple.map(rowOf) });
+
+  return {
+    ...head, seen: null,
+    apps: {
+      add, empty: null,
+      truth: { count: countOf(mine.length), tested: `${count(counts.tested)} tested on a real Duo.`, line: "What the directories say about each. Kept on this device." },
+      // What the library offers for an app no directory has: the person has it, so they can be the first.
+      open: open && filter !== "nothing" ? {
+        title: `No directory has ${open === 1 ? "one of your apps" : `${count(open)} of your apps`} yet`,
+        line: open === 1 ? "You have it, so you can be the first to say how it runs." : "You have them, so you can be the first to say how they run.",
+      } : null,
+      filters, filter, sections,
+      nothing: filter === "nothing" ? "Open one on your Duo, unfold it, and keep what you see. From there you can take it to a community." : null,
+    },
+  };
+}
+
+/**
+ * "Which app?": the sheet that finds the app for something the person saw, or for the Library. It
+ * searches the directories on this device, or reads an App Store link. Apple's App Store search is
+ * offered for a name no directory has, and is asked only when the person asks: it is the one step here
+ * that sends what was typed anywhere.
+ *
+ * @param {Library} library
+ * @param {string} typed
+ * @param {object} [context]
+ * @param {boolean} [context.canAsk]  Whether this device can ask Apple's search.
+ * @param {{ query: string, apps: { id: number, name: string, developer?: string | null }[] | null, failed?: boolean } | null} [context.store]
+ *   What Apple's search answered, and for which words; `apps` is null while it is being asked.
+ * @param {"seen" | "library"} [context.for]
+ */
+export function screenPick(library, typed, context = {}) {
+  const query = typeof typed === "string" ? typed.trim().slice(0, 300) : "";
+  const listing = findAppStoreListing(query);
+  /** @type {{ id: number, name: string, sub: string, named: string | null, developer: string | null }[]} */ const rows = [];
+  if (listing) {
+    const app = library.apps.get(listing.appId);
+    const named = app ? null : nameFromLink(query);
+    rows.push({ id: listing.appId, name: app ? appName(app) : named ?? `App Store ID ${listing.appId}`, sub: `From your link · App Store ID ${listing.appId}`, named, developer: app?.developer ?? null });
+  } else if (query) {
+    for (const app of searchApps(library.listed, query).slice(0, 6)) {
+      rows.push({ id: app.id, name: appName(app), sub: app.developer ?? `App Store ID ${app.id}`, named: null, developer: app.developer });
+    }
+  }
+  /** @type {object | null} */ let store = null;
+  if (!listing && query.length >= 3) {
+    const asked = context.store && context.store.query === query ? context.store : null;
+    if (!context.canAsk) {
+      store = { hint: "Not listed? Paste its App Store link.", ask: null, asking: null, cap: null, title: null, rows: [], empty: null };
+    } else if (asked?.apps) {
+      const others = asked.apps.filter((app) => !library.apps.has(app.id) && Number.isSafeInteger(app.id) && app.id > 0);
+      store = {
+        hint: null, ask: null, asking: null, cap: null, title: "From the App Store",
+        rows: others.map((app) => ({ id: app.id, name: String(app.name).slice(0, 120), sub: app.developer ?? `App Store ID ${app.id}`, named: String(app.name).slice(0, 120), developer: app.developer ?? null })),
+        empty: others.length ? null : asked.failed ? "Couldn't ask the App Store just now. Try again, or paste the app's link." : "The App Store has no other app by that name here. Try its App Store link.",
+      };
+    } else {
+      store = {
+        hint: null, ask: `Look for “${query.slice(0, 40)}” in the App Store`, asking: asked ? "Asking the App Store" : null,
+        cap: "For an app no directory lists. This sends the name to Apple, and nothing else.", title: null, rows: [], empty: null,
+      };
+    }
+  }
+  return {
+    title: "Which app?",
+    label: context.for === "library" ? "Add an app to your library" : "Add what you see of an app",
+    placeholder: "App name or App Store link",
+    section: rows.length ? listing ? "From your link" : "In the directories" : null,
+    rows,
+    line: rows.length ? null : query ? "Not in the directories." : "Type the app's name, or paste its App Store link.",
+    store,
+  };
+}
+
+/**
+ * What the person saw of one app, as theirs, for the foot of its answer; and the words of the sheets
+ * that keep it: "What do you see?" and their note.
+ *
+ * @param {Library} library
+ * @param {number} id
+ * @param {object} [context]
+ * @param {unknown[]} [context.seen]  What the person saw, as stored.
+ * @param {string | null} [context.name]  The app's name where no directory lists it.
+ */
+export function screenSeen(library, id, context = {}) {
+  const seen = readSeenList(context.seen).filter((item) => item.appId === id);
+  const app = appOf(library, id, { name: context.name ?? seen[0]?.name ?? null });
+  const name = appName(app);
+  const wordOf = (/** @type {string} */ saw) => sightingById(saw)?.word ?? saw;
+  return {
+    title: "What you saw",
+    yours: "Yours",
+    items: seen.map((item) => ({
+      id: item.id, saw: item.saw, drawn: seenKind(item.saw), word: wordOf(item.saw), note: item.note,
+      line: [seenOn(item), item.system].filter(Boolean).join(" · "),
+      report: "Your report", edit: item.note ? "Edit note" : "Add a note", remove: "Remove", removed: "Removed",
+      noteSheet: {
+        title: "Your note", lead: `${name}: ${wordOf(item.saw)}.`, placeholder: "What works, and what doesn't", keep: "Keep", most: NOTE_MAX,
+        cap: "Your own words. They go into your report when you copy it.", kept: "Note kept", cleared: "Note removed",
+      },
+    })),
+    empty: seen.length ? null : { title: "Seen it on your Duo?", line: "Keep what you see. It stays on this device as yours, until you report it yourself." },
+    add: seen.length ? "Add another" : "Add what you see",
+    sheet: {
+      title: "What do you see?", label: `What do you see in ${name}?`, lead: `${name}, on your Duo, unfolded.`,
+      choices: SIGHTINGS.map((sighting) => ({ id: sighting.id, drawn: seenKind(sighting.id), word: sighting.word, gloss: sighting.gloss })),
+      placeholder: "Add a note, if you like", most: NOTE_MAX, keep: "Keep", cap: "Kept on this device as yours. Nothing is sent.", kept: "Kept as yours",
+    },
+  };
+}
+
+/**
+ * "Your report": one kept observation written for one community, as text for their form or as JSON.
+ * It shows exactly what would leave the device; nothing here sends it.
+ *
+ * @param {Library} library
+ * @param {string} seenId
+ * @param {object} [context]
+ * @param {unknown[]} [context.seen]  What the person saw, as stored.
+ * @param {string | null} [context.source]  The community it is written for; the first one where owners report, by default.
+ * @param {"text" | "json"} [context.form]
+ * @param {string | null} [context.defaultSite]
+ * @param {{ name: string, version?: string | null, build?: string | null } | null} [context.client]
+ */
+export function screenMyReport(library, seenId, context = {}) {
+  const seen = readSeenList(context.seen).find((item) => item.id === seenId);
+  if (!seen) return null;
+  const order = PROVIDERS.filter((provider) => provider.reportUrl)
+    .sort((x, y) => Number(y.id === context.defaultSite) - Number(x.id === context.defaultSite) || Number(y.ownerReports) - Number(x.ownerReports));
+  const provider = order.find((item) => item.id === context.source) ?? order[0];
+  const app = library.apps.get(seen.appId);
+  const listing = app?.observations.find((item) => item.provider === provider.id)?.recordUrl ?? null;
+  const made = report(seen, { source: provider.id, listing, client: context.client ?? null });
+  const json = context.form === "json";
+  const term = made.source?.term;
+  const linkOf = (/** @type {string | null | undefined} */ url) => typeof url === "string" && /^https?:\/\//i.test(url) ? url : null;
+  return {
+    title: "Your report",
+    label: `Your report on ${appName(app ?? appOf(library, seen.appId, { name: seen.name }))}`,
+    lead: "Nothing is sent. You take it to a community yourself, and this is all they would get.",
+    sources: order.map((item) => ({ id: item.id, name: item.name })),
+    source: provider.id,
+    forms: [{ id: "text", label: "Text" }, { id: "json", label: "JSON" }],
+    form: json ? "json" : "text",
+    what: `What ${provider.name} would get`,
+    text: json ? reportJson(made) : reportLines(made),
+    textLabel: json ? "Your report as JSON" : "Your report as text",
+    file: json ? `report-${made.app.appStoreId}.json` : null,
+    words: term?.value ? `${provider.name} calls this “${term.value}”, so your report says so in their word too.`
+      : term ? `${provider.name} has no word of its own for this, so your report keeps yours.`
+      : `${provider.name} publishes no list of words for this, so your report keeps yours.`,
+    copy: "Copy", copied: json ? "JSON copied" : "Report copied", share: "Share",
+    take: {
+      title: `Take it to ${provider.name}`, name: provider.name, isDefault: context.defaultSite === provider.id ? "Your default" : null,
+      how: provider.reportHow, open: "Copy and open their form", url: linkOf(provider.reportUrl),
+      listing: linkOf(listing), listingLabel: "Their listing",
+      makeDefault: provider.ownerReports && context.defaultSite !== provider.id ? "Make my default" : null,
+    },
+    foot: "Their form opens in your browser. You paste your report and send it there yourself.",
+  };
+}
+
+/** Apple lets an app ask about twenty names a minute. Fewer are asked, to stay under it. */
+const STORE_PER_MINUTE = 18;
+/** "A, B and C". @param {string[]} items */
+const listOf = (items) => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+/** @param {string} title @param {string} line */
+const fact = (title, line) => ({ title, line });
+
+/**
+ * Adding apps from screenshots, at whichever stage it stands: the steps to take the screenshots, reading
+ * them, asking Apple for the names no directory has, what was found, and what was added. Every word
+ * the screen says, with what each control does; the pictures and Apple's answers are the app's.
+ *
+ * @param {Library} library
+ * @param {import("./shots.js").Shots | null} shots
+ * @param {object} [context]
+ * @param {number[]} [context.saved]  The person's library.
+ * @param {Record<string, string>} [context.status]
+ * @param {boolean} [context.reading]  The pictures are being read.
+ * @param {{ count: number, done: number } | null} [context.asking]  Apple is being asked, this far.
+ * @param {string} [context.label]
+ */
+export function screenShots(library, shots, context = {}) {
+  const label = context.label ?? "Foldfinch";
+  const saved = new Set((context.saved ?? []).filter((id) => Number.isInteger(id) && id > 0));
+  const none = { steps: null, reading: null, asking: null, blank: null, review: null, done: null };
+
+  if (context.reading) return { ...none, stage: "reading", reading: { title: "Reading your screenshots", line: "On this device. The pictures go nowhere." } };
+
+  const asking = context.asking;
+  if (asking && Number.isInteger(asking.count) && asking.count > 0) {
+    const done = Math.min(Math.max(0, Math.trunc(asking.done) || 0), asking.count);
+    // A minute's worth is asked at once, and the rest waits for the minutes after it.
+    const minutes = Math.floor((asking.count - done - 1) / STORE_PER_MINUTE);
+    return {
+      ...none, stage: "asking",
+      asking: {
+        title: "Looking up names",
+        lead: `No directory has ${asking.count === 1 ? "one of the names" : `${count(asking.count)} of the names`} in your screenshots.`,
+        progress: asking.count === 1 ? "Asking the App Store." : `Asking the App Store · ${count(done)} of ${count(asking.count)}`,
+        part: asking.count > 1 ? done / asking.count : null,
+        pace: asking.count <= STORE_PER_MINUTE ? null
+          : `Apple lets an app ask about twenty names a minute, so this takes a while. ${minutes > 1 ? `About ${minutes} minutes to go.` : minutes === 1 ? "About a minute to go." : "Under a minute to go."}`,
+        stop: asking.count > 1 ? "Show what's found so far" : null,
+      },
+    };
+  }
+
+  if (shots?.stage === "blank") {
+    return {
+      ...none, stage: "blank",
+      blank: {
+        title: "No app names found",
+        lead: `${label} looks for a list of app names, and these pictures gave it none.`,
+        facts: [fact("The list in Settings reads best", "It shows each app's name, one to a line."), fact("Whole screenshots", "Not cropped, not zoomed, nothing drawn over the names.")],
+        choose: "Choose other screenshots", steps: "Show me the steps",
+      },
+    };
+  }
+
+  if (shots?.stage === "done") {
+    const feeds = PROVIDERS.filter((provider) => provider.feed);
+    const settled = feeds.every((provider) => at(context.status, provider.id) === "ok");
+    // Of the apps just added, the ones no directory has. Counted only once every directory has answered.
+    const open = settled ? shots.added.filter((app) => {
+      const listed = library.apps.get(app.id);
+      return !listed || listed.reading.kind === "nothing";
+    }).length : 0;
+    return {
+      ...none, stage: "done",
+      done: {
+        title: `${countOf(shots.added.length)} added`,
+        lead: `Your library has ${countOf(saved.size)} now.`,
+        open: open ? { title: `No directory has ${open === 1 ? "one of them" : `${count(open)} of them`} yet`,
+          line: open === 1 ? "You have it, so you can be the first to say how it runs." : "You have them, so you can be the first to say how they run." } : null,
+        fact: fact("The screenshots", `You can delete them from Photos now. ${label} kept the apps, not the pictures.`),
+        show: "Show my library", more: "Add more screenshots",
+      },
+    };
+  }
+
+  if (shots?.stage === "review") return { ...none, stage: "review", review: reviewWords(shots, saved) };
+
+  return {
+    ...none, stage: "steps",
+    steps: {
+      title: "From screenshots",
+      lead: `Add the apps you have in one go. ${label} reads their names from screenshots of your list of apps.`,
+      section: "The list in Settings",
+      items: [
+        { title: "Open your list of apps", action: "settings", button: "Open Settings",
+          hints: [`Settings opens on ${label}'s own page. Go back one step, and you are at the list of all your apps.`, "Or open Settings yourself and tap Apps."] },
+        { title: "Screenshot the whole list", action: null, button: null, hints: ["Take one, scroll on, take the next, to the end. Let them overlap a little."] },
+        { title: "Come back and choose them", action: "choose", button: "Choose screenshots",
+          hints: [`${label} sees only the pictures you choose. Names no directory knows are looked up in the App Store.`] },
+      ],
+      cap: "The list in your App Library works too. It also has apps that aren't downloaded right now.",
+      know: "Good to know first",
+      facts: [
+        fact("The pictures are read on this device", `They go nowhere, and ${label} doesn't keep them.`),
+        fact("What goes to Apple", "Only the names no directory has, to find the app. Not the pictures, and not the rest of your list."),
+      ],
+      settingsFallback: "Open Settings, then Apps",
+    },
+  };
+}
+
+/**
+ * What was found, before anything is added: every app, ticked; the names that were not certain, with
+ * the app chosen for each marked as a guess until the person taps one; and what was not found.
+ * @param {Extract<import("./shots.js").Shots, { stage: "review" }>} shots @param {Set<number>} saved
+ */
+function reviewWords(shots, saved) {
+  const review = reviewOf(shots);
+  const blank = shots.per.filter((picture) => picture.names === 0).length;
+  const read = shots.per.length - blank;
+  /** @param {string} name @param {string} kind */
+  const answered = (name, kind) => (review.stored.get(name)?.kind ?? "waiting") === kind;
+  /** @param {{ id: number, name: string | null, developer: string | null }} app @param {string | null} [sub] */
+  const tick = (app, sub = null) => ({ id: app.id, name: app.name ?? `App Store ID ${app.id}`, sub: sub ?? app.developer ?? `App Store ID ${app.id}`, on: !review.off.has(app.id) });
+
+  const waiting = lookedUp(shots.placed).filter((name) => answered(name, "waiting"));
+  /** @type {Record<string, [string, string]>} */
+  const WHY = {
+    failed: ["Couldn't reach the App Store. No directory has these names, so they wait.", "Try again"],
+    refused: ["The App Store asked to wait. No directory has these names, so they wait. Try again in a few minutes.", "Try again"],
+    stopped: ["Not asked yet. No directory has these names.", "Look up the rest"],
+  };
+  const [why, again] = WHY[shots.store] ?? WHY.failed;
+
+  const ready = readyOf(review, saved);
+  const others = ready.filter(({ app }) => !byApple(app)), apple = ready.filter(({ app }) => byApple(app));
+  /** @param {typeof ready} rows */
+  const ticks = (rows) => rows.map(({ app, listed }) => tick(app, listed ? null : [app.developer, "No directory has it yet"].filter(Boolean).join(" · ")));
+  const noPage = shots.placed.builtIn.filter((name) => answered(name, "none"));
+  const missing = shots.placed.unplaced.filter((name) => answered(name, "none"));
+  const chosen = chosenOf(review, saved);
+  const unsure = unsureOf(review, saved);
+
+  return {
+    title: "Found in your screenshots",
+    lead: `${countOf(shots.names, "name")} from ${blank ? `${count(read)} of ${count(shots.per.length)} screenshots` : countOf(shots.per.length, "screenshot")}.`,
+    pictures: shots.per.map((picture) => ({ id: picture.id, names: picture.names, under: picture.names ? count(picture.names) : "None" })),
+    unread: blank ? {
+      line: `${blank === 1 ? "One screenshot" : `${count(blank)} screenshots`} gave no names. ${blank === 1 ? "It" : "They"} may be blurred or cut off. Take ${blank === 1 ? "it" : "them"} again and add ${blank === 1 ? "it" : "them"}.`,
+      add: "Add screenshots",
+    } : null,
+    // Apple could not be asked, or not for every name: those names wait, and say so first. They can be most of the list.
+    waiting: waiting.length ? {
+      title: `Not looked up yet · ${count(waiting.length)}`,
+      line: shots.store === "absent" ? "No directory has these names. Add one by its App Store link, with “Add one by name”." : why,
+      again: shots.store === "absent" ? null : again,
+      stopped: shots.store === "stopped",
+      names: waiting,
+    } : null,
+    // What needs a look comes next: a real list is long, and these would sit far below it.
+    check: unsure.length ? {
+      title: `Check ${unsure.length === 1 ? "this one" : "these"} · ${count(unsure.length)}`,
+      items: unsure.map((item) => ({
+        name: item.name,
+        quoted: `“${item.name}${item.cut ? "…" : ""}”`,
+        says: !item.pick ? "Nothing fits well. Pick one, or leave it out."
+          : item.cut ? "Cut short in the picture. This is the closest."
+            : item.apps.length === 1 ? "Not called exactly that. Probably this one."
+              : "More than one app fits. This is the closest.",
+        label: `Which app is “${item.name}”?`,
+        options: [
+          ...item.apps.map((app) => ({ id: app.id, title: app.name ?? `App Store ID ${app.id}`, sub: app.developer ?? `App Store ID ${app.id}`, on: item.chosen === app.id, guess: item.untouched && item.chosen === app.id })),
+          { id: null, title: "Leave it out", sub: null, on: item.chosen === null, guess: false },
+        ],
+      })),
+      guess: "A guess. Tap to keep it.",
+    } : null,
+    found: others.length ? { title: `Found · ${count(others.length)}`, rows: ticks(others) } : null,
+    // Apple's own apps run better or worse on the Duo like any other. They are added the same way, in a section of their own.
+    apple: apple.length || noPage.length ? {
+      title: `Apple's own${apple.length ? ` · ${count(apple.length)}` : ""}`,
+      rows: ticks(apple),
+      foot: noPage.length ? `${listOf(noPage)} ${noPage.length === 1 ? "has" : "have"} no page in the App Store, so no directory can list ${noPage.length === 1 ? "it" : "them"}. Left out.` : null,
+    } : null,
+    missing: missing.length ? {
+      title: `Not found · ${count(missing.length)}`,
+      names: missing,
+      line: `No directory has ${missing.length === 1 ? "it" : "them"}, and neither does the App Store under that name. If ${missing.length === 1 ? "it's an app" : "one is an app"}, add it by its App Store link.`,
+    } : null,
+    had: shots.placed.had.length ? { title: "Left out", line: `${countOf(shots.placed.had.length)} you already have.` } : null,
+    add: { label: chosen.length ? `Add ${countOf(chosen.length)}` : "Nothing to add yet", count: chosen.length },
+  };
+}
+
+/**
+ * First use: the ways in, above Look Up's list until the person picks something. Pasting a link is said,
+ * not offered: it is what the search field does. Each other way opens its place.
+ * @param {{ label?: string }} [context]
+ */
+export function screenFirstUse(context = {}) {
+  const label = context.label ?? "Foldfinch";
+  return {
+    ways: [
+      { id: "paste", title: "Paste an App Store link", line: "Works for any app, listed here or not.", action: null },
+      { id: "shots", title: "Start with the apps you have", line: "Screenshot your list of apps and add them all at once.", action: "shots" },
+      { id: "share", title: "Check from the App Store", line: "Share, then Check Duo compatibility.", action: "guide:share" },
+      { id: "siri", title: "Ask from anywhere", line: `“Report an app in ${label}”, or the Action button.`, action: "guide:siri" },
+      { id: "safari", title: "See it on App Store pages", line: "In Safari, on an iPad. Does nothing on the Duo by default.", action: "guide:safari" },
+    ],
+  };
 }

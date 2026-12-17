@@ -1,4 +1,5 @@
 import PhotosUI
+import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 import Vision
@@ -10,8 +11,8 @@ import Vision
 /// the device by the system's text recognition, one after the other, and let go. A picture is never
 /// written anywhere by the app and never leaves the device.
 ///
-/// What the page gets is each picture's lines of text with where they sit. Which of those lines are
-/// the list of apps is decided there, in design/direction/shots.js, where it is tested.
+/// What the core gets is each picture's lines of text with where they sit. Which of those lines are
+/// the list of apps is decided there, in packages/plain-answer/src/shots.js, where it is tested.
 enum Screenshots {
     /// One line of text, with its box as parts of the picture's width and height, from the top left.
     struct Line: Sendable {
@@ -55,6 +56,31 @@ enum Screenshots {
             pictures.append(await Task.detached(priority: .userInitiated) { Screenshots.text(in: data) }.value)
         }
         return pictures
+    }
+
+    /// Reads the pictures a person chose in the system's photo picker as SwiftUI shows it, in the order
+    /// they chose them. As with the picker above, the app is handed only what was chosen.
+    @MainActor
+    static func read(_ chosen: [PhotosPickerItem]) async -> [Picture] {
+        var pictures: [Picture] = []
+        for item in chosen.prefix(most) {
+            guard let data = try? await item.loadTransferable(type: Data.self), data.count <= largest else {
+                pictures.append(.unread)
+                continue
+            }
+            pictures.append(await Task.detached(priority: .userInitiated) { Screenshots.text(in: data) }.value)
+        }
+        return pictures
+    }
+
+    /// What was read in each picture, as the core takes it: lines of text, each with its box.
+    static func found(_ pictures: [Picture]) -> [[String: Any]] {
+        pictures.map { picture in
+            let lines: [[String: Any]] = picture.lines.map { ["text": $0.text, "x": $0.x, "y": $0.y, "w": $0.width, "h": $0.height] }
+            var entry: [String: Any] = ["lines": lines, "aspect": NSNull()]
+            if let aspect = picture.aspect { entry["aspect"] = aspect }
+            return entry
+        }
     }
 
     /// The lines of text in one picture, as the system's text recognition finds them.
