@@ -37,8 +37,8 @@ const BEZEL = { folded: 0.026, open: 0.016, null: 0.03 };
 const ROUND = { folded: 0.1, open: 0.05, null: 0.13 };
 
 /**
- * A callout's label is either a point on the image, joined to the box by a line, or "top" or "bottom": a tag on
- * that edge of the box itself, with no line.
+ * A callout's label is either a point on the image, joined to the box by a line, or "top" or "bottom": a tag just
+ * outside that edge of the box, with no line, so it never covers what the box marks.
  * @typedef {{ box: [number, number, number, number], say: string, label: [number, number] | "top" | "bottom", align: "left" | "right" | "center" }} Callout
  * @typedef {{ scene: string, pose: "folded" | "open" | null, appearance: "light" | "dark", at: [number, number], width: number, front: boolean, callouts: Callout[] }} Photograph
  * @typedef {{ id: string, title: string, line: string, lockup: boolean, points: string[], sets: Partial<Record<keyof typeof SETS, Photograph[]>> }} Image
@@ -209,7 +209,7 @@ export function imageHtml(image, kind, sources, about) {
   const callouts = photographs.flatMap((item) => item.callouts.map((callout) => ({ callout, place: calloutOf(kind, item, callout) })));
   const lines = callouts.filter(({ place }) => !place.tag).map(({ place }) => `<line x1="${place.label.x}" y1="${place.label.y}" x2="${place.meet.x}" y2="${place.meet.y}"/><circle cx="${place.meet.x}" cy="${place.meet.y}" r="3.5"/>`).join("");
   const boxes = callouts.map(({ place }) => `<div class="box" style="left:${px(place.box.left)};top:${px(place.box.top)};width:${px(place.box.width)};height:${px(place.box.height)}"></div>`).join("");
-  const labels = callouts.map(({ callout, place }) => `<p class="say ${callout.align}${place.tag ? " tag" : ""}" style="left:${px(place.label.x)};top:${px(place.label.y)}">${esc(callout.say)}</p>`).join("");
+  const labels = callouts.map(({ callout, place }) => `<p class="say ${callout.align}${place.tag ? ` tag ${callout.label}` : ""}" style="left:${px(place.label.x)};top:${px(place.label.y)}">${esc(callout.say)}</p>`).join("");
   const points = image.points.length ? `<ul class="points">${image.points.map((point) => `<li>${esc(point)}</li>`).join("")}</ul>` : "";
   const lockup = image.lockup && about.lockup ? `<img class="lockup" src="${esc(about.lockup)}" alt="Foldfinch">` : "";
   const words = `<header class="words">${lockup}<h1>${esc(image.title)}</h1><p class="line">${esc(image.line)}</p>${points}</header>`;

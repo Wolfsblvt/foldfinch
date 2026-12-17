@@ -26,9 +26,10 @@
                 "label": "top"
               },
               {
-                "box": [0.065, 0.62, 0.73, 0.092],
-                "say": "Who says so, and when",
-                "label": "top"
+                "box": [0.065, 0.618, 0.73, 0.1],
+                "say": "Who says so",
+                "label": "bottom",
+                "align": "right"
               }
             ]
           }
@@ -64,7 +65,8 @@
               {
                 "box": [0.522, 0.176, 0.385, 0.124],
                 "say": "Read on the device",
-                "label": "bottom"
+                "label": [0.62, 0.27],
+                "align": "center"
               },
               {
                 "box": [0.522, 0.505, 0.392, 0.265],

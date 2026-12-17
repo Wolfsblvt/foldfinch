@@ -52,7 +52,8 @@ jobs:
     runs-on: xcode-27
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-    timeout-minutes: 70
+    # A run that photographs the iPhone and iPad as well takes about twenty minutes longer.
+    timeout-minutes: ${{ inputs.all_devices && 120 || 70 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -172,7 +173,8 @@ jobs:
       - name: Photograph it in the simulator
         working-directory: products/ios
         continue-on-error: true
-        timeout-minutes: 50
+        # The Duo in every pose takes about forty minutes; each other device adds about ten, and its first boot more.
+        timeout-minutes: ${{ inputs.all_devices && 90 || 50 }}
         env:
           KINDS: ${{ inputs.all_devices && 'duo phone tablet' || 'duo' }}
           ONLY: ${{ inputs.only }}

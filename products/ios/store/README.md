@@ -8,7 +8,7 @@ The [showcase pictures](../showcase/README.md) are a different thing: captioned 
 
 ## What is in an image
 
-A headline, a line under it, and one or two photographs of the app, each in a plain drawn frame, with callouts that point at what matters: a gold ring around part of the screen and a short label on its edge. The first image carries the Foldfinch lockup from [`brand/`](../../../brand/README.md); the last carries three short points. Apple's review rules allow text and image overlays on screenshots that show the app in use; everything inside a frame is a photograph of the app as built, and the callouts only point at it.
+A headline, a line under it, and one or two photographs of the app, each in a plain drawn frame, with callouts that point at what matters: a gold ring around part of the screen and a short label just outside it, or joined to it by a line, so the label never hides what the ring marks. The first image carries the Foldfinch lockup from [`brand/`](../../../brand/README.md); the last carries three short points. Apple's review rules allow text and image overlays on screenshots that show the app in use; everything inside a frame is a photograph of the app as built, and the callouts only point at it.
 
 The five images, in order: what a person gets first, then the Library, an answer, the communities and privacy.
 
@@ -56,7 +56,7 @@ A photograph has:
 - `at`: where the frame's top left corner sits, as shares of the image's width and height.
 - `width`: as a share of the image's width.
 - `front: true` draws it over the others.
-- `callouts`: each with a `box` (x, y, width, height, as shares of the photograph), `say` up to 44 characters, a `label` of `"top"` or `"bottom"` to sit on that edge of the box, or a point on the image to join to the box with a line, and `align`: `left`, `right` or `center`.
+- `callouts`: each with a `box` (x, y, width, height, as shares of the photograph), `say` up to 44 characters, a `label` of `"top"` or `"bottom"` to sit just outside that edge of the box, or a point on the image to join to the box with a line, and `align`: `left`, `right` or `center`.
 
 **A callout is placed on the photograph, not on the screen it shows.** When a screen changes, its callouts may point at the wrong thing. Look at the images after every change to a screen they show.
 
@@ -64,7 +64,7 @@ A photograph has:
 
 ## Make the images
 
-Every run of the [`iOS app` workflow](../../../.github/workflows/ios-build.yml) makes them and uploads them as `foldfinch-app-store`. The Duo's are made on every run; the iPhone's and iPad's only on a run started by hand with **all_devices**, because only such a run photographs those devices.
+Every run of the [`iOS app` workflow](../../../.github/workflows/ios-build.yml) makes them and uploads them as `foldfinch-app-store`. The Duo's are made on every run; the iPhone's and iPad's only on a run started by hand with **all_devices**, because only such a run photographs those devices. Such a run is given longer: the Duo in every pose takes about forty minutes of photographs, and each other device about ten more.
 
 - `index.html`: every image, per look and set, to look through
 - `<look>/<set>/NN-<id>.png`: the images to upload, in order

@@ -84,7 +84,13 @@ h1 { font-size: 39px; line-height: 1.06; font-weight: 800; letter-spacing: -0.02
 .tablet .lockup { height: 40px; }
 .tablet .points li { font-size: 24px; }
 
-/* A tag sits on the edge of its ring, so it needs no line. */
+/* A tag sits just outside the edge of its ring, so it needs no line and never covers what the ring marks. */
 .say.tag { margin-left: 10px; padding: 5px 11px; font-size: 14px; }
 .say.tag.right { margin-left: -10px; }
 .say.tag.center { margin-left: 0; }
+.say.tag.top { transform: translateY(calc(-100% - 5px)); }
+.say.tag.top.right { transform: translate(-100%, calc(-100% - 5px)); }
+.say.tag.top.center { transform: translate(-50%, calc(-100% - 5px)); }
+.say.tag.bottom { transform: translateY(5px); }
+.say.tag.bottom.right { transform: translate(-100%, 5px); }
+.say.tag.bottom.center { transform: translate(-50%, 5px); }
