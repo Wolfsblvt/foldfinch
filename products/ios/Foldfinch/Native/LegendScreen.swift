@@ -51,11 +51,11 @@ struct LegendScreen: View {
                         .frame(maxWidth: .infinity)
                         .padding(.top, 12)
                 }
-                .padding(.horizontal, 18)
                 .padding(.top, 4)
                 .padding(.bottom, 40)
             }
         }
+        .sideRoom()
         .background(Look.ground)
         .navigationBarTitleDisplayMode(.inline)
         .task(id: model.read) { legend = await model.legend() }
@@ -92,10 +92,10 @@ struct ReportSheet: View {
                         }
                         Text(verbatim: routes.note).font(.caption).foregroundStyle(Look.inkFaint).padding(.top, 12).padding(.horizontal, 4)
                     }
-                    .padding(.horizontal, 18)
                     .padding(.bottom, 28)
                 }
             }
+            .sideRoom()
             .background(Look.ground)
             .navigationTitle(routes?.title ?? "")
             .navigationBarTitleDisplayMode(.inline)

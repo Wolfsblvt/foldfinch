@@ -68,32 +68,41 @@ private struct JustDone: View {
 struct LookUp: View {
     @Environment(Directories.self) private var model
     @Environment(\.horizontalSizeClass) private var systemClass
+    /// How wide the display is, with the room the system keeps for its bars. Nothing is laid out before it is known.
     @State private var width: CGFloat = 0
 
     /// From this width on there is room for the list and the answer side by side.
     private static let twoPanes: CGFloat = 700
 
     var body: some View {
-        // Until the width is known, the system's own reading of it stands.
-        let wide = width == 0 || width >= Self.twoPanes
-        NavigationSplitView(columnVisibility: .constant(.all)) {
-            LookUpList()
-                // The fold runs down the middle, and nothing crosses it.
-                .navigationSplitViewColumnWidth(max(width / 2, 300))
-                .toolbar(removing: .sidebarToggle)
-        } detail: {
-            switch model.picked {
-            case .app(let id):
-                AnswerScreen(id: id).id(id)
-            case .legend, nil:
-                LegendScreen()
+        let wide = width >= Self.twoPanes
+        ZStack {
+            Look.ground
+                .ignoresSafeArea()
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            if width > 0 {
+                NavigationSplitView(columnVisibility: .constant(.all)) {
+                    LookUpList()
+                        // The fold runs down the middle, and nothing crosses it.
+                        .navigationSplitViewColumnWidth(width / 2)
+                        .toolbar(removing: .sidebarToggle)
+                } detail: {
+                    switch model.picked {
+                    case .app(let id):
+                        AnswerScreen(id: id).id(id)
+                    case .legend, nil:
+                        LegendScreen()
+                    }
+                }
+                .navigationSplitViewStyle(.balanced)
+                // Unfolded and held upright the display is wide for a phone and still too narrow for two panes.
+                .environment(\.horizontalSizeClass, wide ? systemClass : .compact)
+                .environment(\.sideBySide, wide && systemClass == .regular)
+                // The panes are laid out afresh when the display folds or unfolds, so the list's half is
+                // measured from the display as it now is. What is chosen is kept by the model, not by the panes.
+                .id(wide)
             }
         }
-        .navigationSplitViewStyle(.balanced)
-        // Unfolded and held upright the display is wide for a phone and still too narrow for two panes.
-        .environment(\.horizontalSizeClass, wide ? systemClass : .compact)
-        .environment(\.sideBySide, wide && systemClass == .regular)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 }
 
@@ -112,35 +121,26 @@ private struct LookUpList: View {
         @Bindable var model = model
         List(selection: $model.picked) {
             Section {
-                Text("How apps run on iPhone Duo.")
-                    .font(.footnote)
-                    .foregroundStyle(Look.inkSoft)
-                field
-                if let summary = model.summary {
-                    above(summary)
-                }
-            }
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 10, trailing: 0))
-
-            Section {
                 if let link = model.found?.link {
                     HStack(spacing: 12) {
                         AppTile(letter: link.letter, id: link.id)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(verbatim: link.name).font(.body.weight(.semibold)).foregroundStyle(Look.ink).lineLimit(1)
+                            Text(verbatim: link.name).font(.callout.weight(.semibold)).foregroundStyle(Look.ink).lineLimit(1)
                             Text(verbatim: link.sub).font(.footnote).foregroundStyle(Look.inkSoft)
                         }
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Look.inkFaint).accessibilityHidden(true)
                     }
                     .tag(Directories.Pick.app(link.id))
+                    .listRowInsets(AppRow.insets)
                     .listRowBackground(ground(of: .app(link.id)))
                 }
                 ForEach(model.shown) { row in
                     AppRow(row: row, word: model.word(for: row.kind), spoken: model.words?.spoken(row.kind, tested: row.tested) ?? "")
                         .tag(Directories.Pick.app(row.id))
+                        .listRowInsets(AppRow.insets)
+                        // The line between two rows starts where the tiles do.
+                        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                         .listRowBackground(ground(of: .app(row.id)))
                 }
                 if let empty = model.found?.empty {
@@ -154,17 +154,16 @@ private struct LookUpList: View {
                     .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
                 }
             } header: {
-                if let title = model.found?.title {
-                    SectionTitle(title)
-                }
+                top
             }
-            .textCase(nil)
         }
         .listStyle(.insetGrouped)
         .environment(\.defaultMinListRowHeight, 1)
         .scrollContentBackground(.hidden)
         .background(Look.ground)
         .navigationTitle("Look Up")
+        // The place is named at the head of the list, where the direction names it, so the bar above it stays away.
+        .toolbar(.hidden, for: .navigationBar)
         .task(id: Asked(query: model.query, filter: model.filter)) { await model.search() }
     }
 
@@ -173,11 +172,40 @@ private struct LookUpList: View {
         Look.surface.overlay(sideBySide && model.picked == pick ? Look.tintSoft : Color.clear)
     }
 
+    /// What stands above the rows and scrolls away with them: the name of the place, the search, how much
+    /// there is, and the answers to narrow to. It is the head of the list, so the card of rows does not clip it.
+    private var top: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Look Up")
+                .font(.largeTitle.weight(.bold))
+                .foregroundStyle(Look.ink)
+                .accessibilityAddTraits(.isHeader)
+            Text("How apps run on iPhone Duo.")
+                .font(.footnote)
+                .foregroundStyle(Look.inkSoft)
+                .padding(.top, 2)
+                .padding(.bottom, 16)
+            VStack(alignment: .leading, spacing: 13) {
+                field
+                if let summary = model.summary {
+                    above(summary)
+                }
+            }
+            if let title = model.found?.title {
+                SectionTitle(title).padding(.top, 28).padding(.leading, 4)
+            }
+        }
+        .textCase(nil)
+        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 10, trailing: 0))
+    }
+
     private var field: some View {
         @Bindable var model = model
         return HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").foregroundStyle(Look.inkFaint).accessibilityHidden(true)
+            Image(systemName: "magnifyingglass").font(.body).foregroundStyle(Look.inkFaint).accessibilityHidden(true)
             TextField("App name or App Store link", text: $model.query)
+                .font(.body)
+                .foregroundStyle(Look.ink)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
@@ -275,17 +303,19 @@ struct AppRow: View {
     /// What the row says to someone who cannot see the drawing.
     let spoken: String
 
+    /// The room a row keeps inside its card.
+    static let insets = EdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 14)
+
     var body: some View {
         HStack(spacing: 12) {
             AppTile(letter: row.letter, id: row.id)
             VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: row.name).font(.body.weight(.semibold)).foregroundStyle(Look.ink).lineLimit(1)
+                Text(verbatim: row.name).font(.callout.weight(.semibold)).foregroundStyle(Look.ink).lineLimit(1)
                 AnswerChip(kind: row.kind, tested: row.tested, word: word, sub: row.sub)
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Look.inkFaint).accessibilityHidden(true)
         }
-        .padding(.vertical, 2)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(row.name), \(spoken)\(row.sub.isEmpty ? "" : ", \(row.sub)")"))
         .accessibilityAddTraits(.isButton)

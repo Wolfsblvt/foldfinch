@@ -55,7 +55,26 @@ struct SectionTitle: View {
     }
 }
 
+/// Room at the sides of a scrolling screen: eighteen points from the edge of the display, and none added
+/// where the system already keeps the screen clear of a bar it stands there.
+private struct SideRoom: ViewModifier {
+    /// What the system keeps clear at the leading and the trailing side.
+    @State private var kept: [CGFloat] = [0, 0]
+
+    func body(content: Content) -> some View {
+        content
+            .contentMargins(.leading, max(Look.side - kept[0], 0), for: .scrollContent)
+            .contentMargins(.trailing, max(Look.side - kept[1], 0), for: .scrollContent)
+            .onGeometryChange(for: [CGFloat].self) { [$0.safeAreaInsets.leading, $0.safeAreaInsets.trailing] } action: { kept = $0 }
+    }
+}
+
 extension View {
+    /// Room at the sides of a scrolling screen, measured from the edge of the display.
+    func sideRoom() -> some View {
+        modifier(SideRoom())
+    }
+
     /// A card: a surface on the ground, with rounded corners.
     func card(radius: CGFloat = 20) -> some View {
         frame(maxWidth: .infinity, alignment: .leading)

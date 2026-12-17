@@ -6,6 +6,9 @@ import UIKit
 ///
 /// The values are the sheet's. Glass, symbols and text sizes are not here: those are the system's.
 enum Look {
+    /// How far a screen's content stands from the edge of the display.
+    static let side: CGFloat = 18
+
     static let ground = pair(0xF2F5F4, 0x0C1B20)
     static let surface = pair(0xFFFFFF, 0x152C34)
     /// A surface on a surface: a link's own tile inside a card.
