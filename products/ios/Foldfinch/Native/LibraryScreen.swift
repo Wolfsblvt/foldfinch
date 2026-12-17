@@ -35,6 +35,9 @@ private struct LibraryList: View {
         let saved: [Int]
         let filter: String?
         let part: String
+        /// How a lookup from screenshots stands, and whether its own screen shows.
+        let lookup: String?
+        let shotsShown: Bool
     }
 
     var body: some View {
@@ -56,7 +59,8 @@ private struct LibraryList: View {
         .placeList(sideBySide: sideBySide)
         .navigationTitle("Library")
         .toolbar(.hidden, for: .navigationBar)
-        .task(id: Asked(read: model.read, seen: model.seenChanged, saved: model.saved, filter: model.libraryFilter, part: model.libraryPart)) {
+        .task(id: Asked(read: model.read, seen: model.seenChanged, saved: model.saved, filter: model.libraryFilter, part: model.libraryPart,
+                        lookup: model.lookupMark, shotsShown: model.picked == .shots)) {
             page = await model.library()
             // A filter with nothing under it any more is dropped, as the core dropped it.
             if let apps = page?.apps, model.libraryFilter != nil, apps.filter == nil { model.libraryFilter = nil }
@@ -98,6 +102,7 @@ private struct LibraryList: View {
         } header: {
             VStack(alignment: .leading, spacing: 12) {
                 if let empty = apps.empty {
+                    if let going = apps.going { goingRow(going) }
                     VStack(spacing: 6) {
                         Image(systemName: "books.vertical").font(.title).foregroundStyle(Look.inkFaint).accessibilityHidden(true)
                         Text(verbatim: empty.title).font(.headline).foregroundStyle(Look.ink)
@@ -121,6 +126,7 @@ private struct LibraryList: View {
                         .padding(.vertical, 13)
                         .card(radius: 18)
                     }
+                    if let going = apps.going { goingRow(going) }
                     adding(apps.add, main: false)
                     if let open = apps.open {
                         Button { model.libraryFilter = "nothing" } label: {
@@ -199,12 +205,31 @@ private struct LibraryList: View {
     @ViewBuilder
     private func fromScreenshots(_ add: Core.Library.Add, main: Bool) -> some View {
         if main {
-            Button { model.picked = .shots } label: { Label(add.shots, systemImage: "photo.on.rectangle") }
+            Button { model.openShots() } label: { Label(add.shots, systemImage: "photo.on.rectangle") }
                 .buttonStyle(MainAction())
         } else {
-            Button { model.picked = .shots } label: { Label(add.shots, systemImage: "photo.on.rectangle") }
+            Button { model.openShots() } label: { Label(add.shots, systemImage: "photo.on.rectangle") }
                 .buttonStyle(SoftAction())
         }
+    }
+
+    /// A lookup from screenshots still going, or waiting to be added: one tap back to it.
+    private func goingRow(_ going: Core.Library.Going) -> some View {
+        Button { model.openShots() } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "photo.on.rectangle").font(.title3).foregroundStyle(Look.tint).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: going.title).font(.subheadline.weight(.semibold)).foregroundStyle(Look.ink)
+                    Text(verbatim: going.line).font(.footnote).monospacedDigit().foregroundStyle(Look.inkSoft)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Look.inkFaint).accessibilityHidden(true)
+            }
+            .padding(14)
+            .card(radius: 18)
+        }
+        .buttonStyle(.plain)
     }
 
     private func byName(_ add: Core.Library.Add) -> some View {

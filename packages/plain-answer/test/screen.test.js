@@ -358,10 +358,15 @@ test("adding from screenshots says every stage, from the steps to what was added
   assert.equal(steps.stage, "steps");
   assert.deepEqual(steps.steps?.items.map((item) => item.action), ["settings", null, "choose"]);
   assert.equal(screenShots(library, null, { reading: true }).reading?.title, "Reading your screenshots");
-  const asking = screenShots(library, null, { asking: { count: 42, done: 7 } }).asking;
-  assert.equal(asking?.progress, "Asking the App Store · 7 of 42");
-  assert.equal(asking?.pace, "Apple lets an app ask about twenty names a minute, so this takes a while. About a minute to go.");
-  assert.equal(screenShots(library, null, { asking: { count: 1, done: 0 } }).asking?.stop, null);
+  const made = screenShots(library, null, { show: "made", now: 0 }).asking;
+  assert.equal(made?.lead, "254 names from 6 screenshots.");
+  assert.deepEqual(made?.rows.map((row) => row.count), ["36", "8", "210"]);
+  assert.equal(made?.section, "The App Store · 72 of 210");
+  assert.deepEqual(made?.progress.key.map((part) => part.words), ["51 found", "12 to check", "9 not found", "138 waiting"]);
+  // The time of day is the app's to write; the words say where it goes.
+  assert.deepEqual(made?.progress.time, { words: "About 7 minutes to go, done around {clock}.", at: 7 * 60_000 });
+  assert.deepEqual(made?.facts.map((item) => item.title), ["You can leave", "If Foldfinch is closed"]);
+  assert.equal(screenShots(library, null, { show: "asking" }).stage, "steps", "nothing is asked without a lookup");
   assert.equal(screenShots(library, { stage: "blank" }).blank?.title, "No app names found");
 
   let shots = stepShots(library, null, { pictures: EXAMPLE_PICTURES });
@@ -377,6 +382,50 @@ test("adding from screenshots says every stage, from the steps to what was added
   const done = screenShots(library, stepShots(library, shots, { add: true }), { saved: [1, 2, 3] }).done;
   assert.match(done?.title ?? "", /^\d+ apps added$/);
   assert.equal(done?.lead, "Your library has 3 apps now.");
+  assert.equal(done?.going, null);
+});
+
+test("a lookup on its way says how far it is on every screen of it, and the Library offers the way back", async () => {
+  const { EXAMPLE_PICTURES, exampleStoreApps, stepShots, stillToAsk } = await import("../src/shots.js");
+  let shots = stepShots(library, null, { pictures: EXAMPLE_PICTURES });
+  const [first, ...rest] = stillToAsk(shots);
+  shots = stepShots(library, shots, { stored: first, apps: exampleStoreApps(first) });
+  const review = JSON.stringify(shots);
+  const going = { review, running: true, problem: null, retryAt: null };
+  const context = (/** @type {object} */ adding) => ({ adding: { ...adding, review: JSON.parse(review) }, now: 0 });
+
+  const asking = screenShots(library, shots, { ...context(going), show: "asking" }).asking;
+  assert.equal(asking?.section, `The App Store · 1 of ${rest.length + 1}`);
+  assert.equal(asking?.status, "Asking, one name after the other");
+  assert.equal(asking?.progress.time?.words, "Under a minute to go.");
+  const waiting = screenShots(library, shots, { ...context({ ...going, problem: "wait", retryAt: 90_000 }), show: "asking" }).asking;
+  assert.equal(waiting?.status, "Waiting for the App Store");
+  assert.deepEqual(waiting?.progress.time, { words: "The App Store asked to wait. Asking again at {clock}.", at: 90_000 });
+  assert.equal(screenShots(library, shots, { ...context(going), show: "asking", away: { closed: true } }).asking?.away,
+    "Foldfinch was closed while it was asking. It went on from where it stopped, and nothing found was lost.");
+  assert.equal(screenShots(library, null, { show: "made", away: { more: 38 } }).asking?.away, "While you were away, 38 more names were looked up.");
+  assert.equal(screenShots(library, shots, { ...context(going), away: { more: 0 } }).review?.away, "It kept asking while you were away.");
+  assert.equal(screenShots(library, shots, { ...context({ ...going, running: false }), away: { more: 0 } }).review?.away, "It finished while you were away.");
+
+  // What's found so far, while it keeps asking: how far it is comes first, and the names on their way are not "waiting".
+  const soFar = screenShots(library, shots, context(going)).review;
+  assert.equal(soFar?.going?.title, `Still asking the App Store · 1 of ${rest.length + 1}`);
+  assert.equal(soFar?.waiting, null);
+  const stopped = screenShots(library, shots, context({ ...going, running: false, problem: "stopped" })).review;
+  assert.equal(stopped?.going, null);
+  assert.equal(stopped?.waiting?.title, `Not looked up yet · ${rest.length}`);
+
+  // Added while it keeps asking: the rest goes on, and the screen after adding says so.
+  const added = screenShots(library, stepShots(library, shots, { add: true }), context(going)).done;
+  assert.deepEqual([added?.going?.running, added?.going?.line], [true, "What it finds waits for you, to add too."]);
+  const finished = screenShots(library, { stage: "done", added: [] }, context({ ...going, running: false })).done;
+  assert.equal(finished?.going?.title, "Done asking the App Store");
+  assert.match(finished?.going?.line ?? "", /^(\d+ apps? ready to add|Nothing found to add yet)\.$/);
+
+  const line = screenLibrary(library, { saved: [NETFLIX], ...context(going) }).apps?.going;
+  assert.deepEqual(line, { title: "Adding apps from screenshots", line: `Asking the App Store · 1 of ${rest.length + 1}` });
+  assert.equal(screenLibrary(library, { saved: [] , ...context(going) }).apps?.going?.title, "Adding apps from screenshots");
+  assert.equal(screenLibrary(library, { saved: [NETFLIX] }).apps?.going, null);
 });
 
 test("first use offers the ways in, each opening its place, and says pasting a link", () => {

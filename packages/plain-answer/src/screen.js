@@ -16,7 +16,7 @@ import { PROVIDERS, providerById, providerLinks } from "../../compat-core/src/pr
 import { FILTERS, blankApp, byApple, nameFromLink, searchApps } from "./library.js";
 import { NOTE_MAX, SIGHTINGS, readSeenList, seenKind, seenOn, sightingById } from "./sightings.js";
 import { report, reportJson, reportLines, sourceWords } from "./report.js";
-import { lookedUp, readyOf, reviewOf, unsureOf, chosenOf } from "./shots.js";
+import { MADE_UP_TALLY, lookedUp, lookupTally, readyOf, reviewOf, unsureOf, chosenOf } from "./shots.js";
 import { BASIS_WORDS, PRESENTATION_WORDS, deviceLine, readApp, reportRoutes, statementKind } from "./reading.js";
 import { day } from "./index.js";
 
@@ -780,6 +780,7 @@ const countOf = (value, one = "app") => `${count(value)} ${value === 1 ? one : `
  * @param {Status} [context.status]
  * @param {string | null} [context.filter]  `tested`, one of FILTERS, or `nothing`.
  * @param {"apps" | "seen"} [context.part]
+ * @param {Adding | null} [context.adding]  A lookup from screenshots the person began, still going or waiting to be added.
  */
 export function screenLibrary(library, context = {}) {
   const status = context.status ?? {};
@@ -819,10 +820,13 @@ export function screenLibrary(library, context = {}) {
   const ids = [...new Set((context.saved ?? []).filter((id) => Number.isInteger(id) && id > 0))];
   const mine = ids.map(appOfId).sort((a, b) => BY_NAME.compare(appName(a), appName(b)) || a.id - b.id);
   const add = { shots: "Add from screenshots", byName: "Add one by name" };
+  // A lookup from screenshots that is still going, or waits to be added, is one tap away.
+  const adding = context.adding?.review?.stage === "review" ? context.adding : null;
+  const going = adding ? { title: "Adding apps from screenshots", line: lookupLine(adding, new Set(ids)) } : null;
   if (!mine.length) {
     return {
       ...head, seen: null,
-      apps: { add, empty: { title: "No apps here yet", line: "Add the apps you have, and see how each one runs on your Duo.", kept: "Kept on this device." },
+      apps: { add, going, empty: { title: "No apps here yet", line: "Add the apps you have, and see how each one runs on your Duo.", kept: "Kept on this device." },
         truth: null, open: null, filters: [], filter: null, sections: [], nothing: null },
     };
   }
@@ -872,7 +876,7 @@ export function screenLibrary(library, context = {}) {
   return {
     ...head, seen: null,
     apps: {
-      add, empty: null,
+      add, going, empty: null,
       truth: { count: countOf(mine.length), tested: `${count(counts.tested)} tested on a real Duo.`, line: "What the directories say about each. Kept on this device." },
       // What the library offers for an app no directory has: the person has it, so they can be the first.
       open: open && filter !== "nothing" ? {
@@ -1032,6 +1036,58 @@ export function screenMyReport(library, seenId, context = {}) {
 
 /** Apple lets an app ask about twenty names a minute. Fewer are asked, to stay under it. */
 const STORE_PER_MINUTE = 18;
+
+/**
+ * A lookup from screenshots as the app keeps it: the review it belongs to, and how it last said it was going.
+ * @typedef {{ review: Extract<import("./shots.js").Shots, { stage: "review" }>, running?: boolean, problem?: string | null, retryAt?: number | null }} Adding
+ */
+
+/** The count of a review's names, from the review as the app keeps it. @param {Adding} adding */
+const tallyOfAdding = (adding) => lookupTally({ ...adding.review, stored: new Map(adding.review.stored) }, adding);
+
+/** The lookup in one line, for the Library and the screen after adding. @param {Adding} adding @param {Set<number>} saved */
+function lookupLine(adding, saved) {
+  const tally = tallyOfAdding(adding);
+  if (tally.running) return `Asking the App Store · ${count(tally.asked)} of ${count(tally.total)}`;
+  const chosen = chosenOf(reviewOf(adding.review), saved).length;
+  return chosen ? `${countOf(chosen)} ready to add` : "Nothing found to add yet";
+}
+
+/**
+ * How far the App Store is: what it found, what needs a look, what it does not have and what still waits,
+ * as one bar and in words, and how long the rest takes. A time of day is the app's to write, in the
+ * person's own format: `{clock}` stands for the time at `at`, milliseconds since 1970.
+ * @param {ReturnType<typeof lookupTally>} tally @param {number} now  Milliseconds since 1970.
+ */
+function lookupProgress(tally, now) {
+  const waiting = tally.total - tally.asked;
+  // A minute's worth is asked at once, and the rest waits for the minutes after it.
+  const minutes = waiting > 0 ? Math.floor((waiting - 1) / STORE_PER_MINUTE) : 0;
+  const time = !tally.running || !waiting ? null
+    : tally.problem === "wait" && tally.retryAt ? { words: "The App Store asked to wait. Asking again at {clock}.", at: tally.retryAt }
+      : tally.problem === "unreachable" && tally.retryAt ? { words: "Couldn't reach the App Store. Trying again at {clock}.", at: tally.retryAt }
+        : minutes > 1 ? { words: `About ${minutes} minutes to go, done around {clock}.`, at: now + minutes * 60_000 }
+          : minutes === 1 ? { words: "About a minute to go, done around {clock}.", at: now + 60_000 } : { words: "Under a minute to go.", at: null };
+  const key = [
+    { kind: "found", count: tally.found, words: "found" }, { kind: "check", count: tally.check, words: "to check" },
+    { kind: "none", count: tally.none, words: "not found" }, { kind: "waiting", count: waiting, words: "waiting" },
+  ].filter((part) => part.count > 0).map((part) => ({ kind: part.kind, count: part.count, words: `${count(part.count)} ${part.words}` }));
+  return { label: "Names looked up in the App Store", total: tally.total, asked: tally.asked, key, time };
+}
+
+/**
+ * What happened while the person was away, said once when they are back.
+ * @param {{ closed?: boolean, more?: number } | null | undefined} away  `closed`: the app was ended while it
+ *   was asking, and went on; `more`: how many names were looked up meanwhile.
+ * @param {boolean} running @param {string} label
+ */
+function awayNote(away, running, label) {
+  if (!away) return null;
+  const more = Number.isInteger(away.more) ? Number(away.more) : 0;
+  return away.closed === true ? `${label} was closed while it was asking. It went on from where it stopped, and nothing found was lost.`
+    : more > 0 ? `While you were away, ${countOf(more, "more name")} ${more === 1 ? "was" : "were"} looked up.`
+      : running ? "It kept asking while you were away." : "It finished while you were away.";
+}
 /** "A, B and C". @param {string[]} items */
 const listOf = (items) => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 /** @param {string} title @param {string} line */
@@ -1048,7 +1104,12 @@ const fact = (title, line) => ({ title, line });
  * @param {number[]} [context.saved]  The person's library.
  * @param {Record<string, string>} [context.status]
  * @param {boolean} [context.reading]  The pictures are being read.
- * @param {{ count: number, done: number } | null} [context.asking]  Apple is being asked, this far.
+ * @param {"asking" | "made" | null} [context.show]  How far asking Apple is, rather than the state; "made"
+ *   for a photograph, with the made-up counts of a long list.
+ * @param {Adding | null} [context.adding]  The lookup the person began, until its apps are added or they start over.
+ * @param {{ closed?: boolean, more?: number } | null} [context.away]  What happened while the person was away,
+ *   to say once.
+ * @param {number} [context.now]  Milliseconds since 1970.
  * @param {string} [context.label]
  */
 export function screenShots(library, shots, context = {}) {
@@ -1058,21 +1119,32 @@ export function screenShots(library, shots, context = {}) {
 
   if (context.reading) return { ...none, stage: "reading", reading: { title: "Reading your screenshots", line: "On this device. The pictures go nowhere." } };
 
-  const asking = context.asking;
-  if (asking && Number.isInteger(asking.count) && asking.count > 0) {
-    const done = Math.min(Math.max(0, Math.trunc(asking.done) || 0), asking.count);
-    // A minute's worth is asked at once, and the rest waits for the minutes after it.
-    const minutes = Math.floor((asking.count - done - 1) / STORE_PER_MINUTE);
+  const now = Number.isFinite(context.now) ? Number(context.now) : Date.now();
+  const adding = context.adding?.review?.stage === "review" ? context.adding : null;
+
+  if (context.show === "made" || (context.show === "asking" && adding)) {
+    const tally = context.show === "made" || !adding ? MADE_UP_TALLY : tallyOfAdding(adding);
     return {
       ...none, stage: "asking",
       asking: {
         title: "Looking up names",
-        lead: `No directory has ${asking.count === 1 ? "one of the names" : `${count(asking.count)} of the names`} in your screenshots.`,
-        progress: asking.count === 1 ? "Asking the App Store." : `Asking the App Store · ${count(done)} of ${count(asking.count)}`,
-        part: asking.count > 1 ? done / asking.count : null,
-        pace: asking.count <= STORE_PER_MINUTE ? null
-          : `Apple lets an app ask about twenty names a minute, so this takes a while. ${minutes > 1 ? `About ${minutes} minutes to go.` : minutes === 1 ? "About a minute to go." : "Under a minute to go."}`,
-        stop: asking.count > 1 ? "Show what's found so far" : null,
+        lead: `${countOf(tally.names, "name")} from ${countOf(tally.screenshots, "screenshot")}.`,
+        away: awayNote(context.away, tally.running, label),
+        rows: [
+          { title: "Found by the directories", line: "On this device. Nothing was asked for these.", count: count(tally.directories) },
+          ...(tally.had ? [{ title: "Already in your library", line: "Left out.", count: count(tally.had) }] : []),
+          { title: "Asked of the App Store", line: "No directory has these names. Only they leave the device.", count: count(tally.total) },
+        ],
+        section: `The App Store · ${count(tally.asked)} of ${count(tally.total)}`,
+        status: tally.problem ? "Waiting for the App Store" : "Asking, one name after the other",
+        progress: lookupProgress(tally, now),
+        pace: tally.total > STORE_PER_MINUTE ? "Apple lets an app ask about twenty names a minute, so a long list takes a while." : null,
+        facts: [
+          fact("You can leave", `${label} keeps asking while you're elsewhere, and the system shows how far it is.`),
+          fact(`If ${label} is closed`, `It goes on from where it stopped the next time you open ${label}. Nothing found so far is lost.`),
+        ],
+        show: "Show what's found so far", stop: "Stop asking",
+        foot: "What's found so far shows while it keeps asking.",
       },
     };
   }
@@ -1090,6 +1162,7 @@ export function screenShots(library, shots, context = {}) {
   }
 
   if (shots?.stage === "done") {
+    const tally = adding ? tallyOfAdding(adding) : null;
     const feeds = PROVIDERS.filter((provider) => provider.feed);
     const settled = feeds.every((provider) => at(context.status, provider.id) === "ok");
     // Of the apps just added, the ones no directory has. Counted only once every directory has answered.
@@ -1102,6 +1175,13 @@ export function screenShots(library, shots, context = {}) {
       done: {
         title: `${countOf(shots.added.length)} added`,
         lead: `Your library has ${countOf(saved.size)} now.`,
+        // Added while the App Store was still being asked: the rest goes on, and waits there when it is found.
+        going: adding && tally ? {
+          running: tally.running,
+          title: tally.running ? `Still asking the App Store · ${count(tally.asked)} of ${count(tally.total)}` : "Done asking the App Store",
+          line: tally.running ? "What it finds waits for you, to add too." : `${lookupLine(adding, saved)}.`,
+          show: "Show what's found so far",
+        } : null,
         open: open ? { title: `No directory has ${open === 1 ? "one of them" : `${count(open)} of them`} yet`,
           line: open === 1 ? "You have it, so you can be the first to say how it runs." : "You have them, so you can be the first to say how they run." } : null,
         fact: fact("The screenshots", `You can delete them from Photos now. ${label} kept the apps, not the pictures.`),
@@ -1110,7 +1190,23 @@ export function screenShots(library, shots, context = {}) {
     };
   }
 
-  if (shots?.stage === "review") return { ...none, stage: "review", review: reviewWords(shots, saved) };
+  if (shots?.stage === "review") {
+    // While the App Store is still being asked, how far it is comes first. What it finds comes in below.
+    const tally = adding?.running ? tallyOfAdding({ ...adding, review: shots }) : null;
+    return {
+      ...none, stage: "review",
+      review: {
+        ...reviewWords(shots, saved, Boolean(tally)),
+        away: awayNote(context.away, Boolean(tally), label),
+        going: tally ? {
+          title: `Still asking the App Store · ${count(tally.asked)} of ${count(tally.total)}`,
+          progress: lookupProgress(tally, now),
+          line: `What it finds comes in below. You can add what's here now, or leave ${label}: it keeps asking.`,
+          stop: "Stop asking",
+        } : null,
+      },
+    };
+  }
 
   return {
     ...none, stage: "steps",
@@ -1140,8 +1236,9 @@ export function screenShots(library, shots, context = {}) {
  * What was found, before anything is added: every app, ticked; the names that were not certain, with
  * the app chosen for each marked as a guess until the person taps one; and what was not found.
  * @param {Extract<import("./shots.js").Shots, { stage: "review" }>} shots @param {Set<number>} saved
+ * @param {boolean} [asking]  The App Store is still being asked: the names it has not answered yet are on their way, not waiting.
  */
-function reviewWords(shots, saved) {
+function reviewWords(shots, saved, asking = false) {
   const review = reviewOf(shots);
   const blank = shots.per.filter((picture) => picture.names === 0).length;
   const read = shots.per.length - blank;
@@ -1150,7 +1247,7 @@ function reviewWords(shots, saved) {
   /** @param {{ id: number, name: string | null, developer: string | null }} app @param {string | null} [sub] */
   const tick = (app, sub = null) => ({ id: app.id, name: app.name ?? `App Store ID ${app.id}`, sub: sub ?? app.developer ?? `App Store ID ${app.id}`, on: !review.off.has(app.id) });
 
-  const waiting = lookedUp(shots.placed).filter((name) => answered(name, "waiting"));
+  const waiting = asking ? [] : lookedUp(shots.placed).filter((name) => answered(name, "waiting"));
   /** @type {Record<string, [string, string]>} */
   const WHY = {
     failed: ["Couldn't reach the App Store. No directory has these names, so they wait.", "Try again"],

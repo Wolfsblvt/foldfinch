@@ -310,8 +310,15 @@ extension Core {
             let line: String
         }
 
+        /// A lookup from screenshots still going, or waiting to be added: the way back to it.
+        struct Going: Decodable, Sendable {
+            let title: String
+            let line: String
+        }
+
         struct Apps: Decodable, Sendable {
             let add: Add
+            let going: Going?
             let empty: Empty?
             let truth: Truth?
             let open: Open?
@@ -535,7 +542,7 @@ extension Core {
     ///   - filter: `tested`, a kind of answer, or `nothing`.
     ///   - part: `apps` or `seen`.
     ///   - sample: A photograph, which shows the page's example library.
-    func library(saved: [Int], known: [Int: Known], status: [String: String], filter: String?, part: String, sample: Bool) async -> Library? {
+    func library(saved: [Int], known: [Int: Known], status: [String: String], filter: String?, part: String, sample: Bool, adding: Adding?) async -> Library? {
         let seenText = sample ? "[]" : await SeenStore.shared.text()
         let seen = (try? JSONSerialization.jsonObject(with: Data(seenText.utf8))) ?? []
         var names: [String: Any] = [:]
@@ -544,6 +551,7 @@ extension Core {
         }
         var context: [String: Any] = ["saved": saved, "known": names, "seen": seen, "status": status, "part": part, "sample": sample]
         if let filter { context["filter"] = filter }
+        if let adding { context["adding"] = adding.json }
         return decoded(Library.self, call("library", [Self.json(context)]))
     }
 
@@ -929,14 +937,72 @@ extension Core {
             let line: String
         }
 
+        struct Count: Decodable, Sendable {
+            let title: String
+            let line: String
+            let count: String
+        }
+
+        /// One part of the bar, and the same in words: "found", "check", "none" or "waiting".
+        struct Part: Decodable, Sendable {
+            let kind: String
+            let count: Int
+            let words: String
+        }
+
+        /// How long the rest takes. `{clock}` in the words stands for the time of day at `at`, which the
+        /// app writes in the person's own format.
+        struct Time: Decodable, Sendable {
+            let words: String
+            /// Milliseconds since 1970.
+            let at: Double?
+
+            var said: String {
+                guard let at else { return words }
+                let clock = Date(timeIntervalSince1970: at / 1000).formatted(date: .omitted, time: .shortened)
+                return words.replacingOccurrences(of: "{clock}", with: clock)
+            }
+        }
+
+        /// How far the App Store is.
+        struct HowFar: Decodable, Sendable {
+            let label: String
+            let total: Int
+            let asked: Int
+            let key: [Part]
+            let time: Time?
+        }
+
         struct Asking: Decodable, Sendable {
             let title: String
             let lead: String
-            let progress: String
-            /// How far, from 0 to 1, when there is more than one name.
-            let part: Double?
+            /// What happened while the person was away, said once.
+            let away: String?
+            let rows: [Count]
+            let section: String
+            let status: String
+            let progress: HowFar
             let pace: String?
-            let stop: String?
+            let facts: [Fact]
+            let show: String
+            let stop: String
+            let foot: String
+        }
+
+        /// While the App Store is still being asked, above what was found so far.
+        struct StillAsking: Decodable, Sendable {
+            let title: String
+            let progress: HowFar
+            let line: String
+            let stop: String
+        }
+
+        /// Added while the App Store was still being asked: the rest, going on or done.
+        struct DoneGoing: Decodable, Sendable {
+            let running: Bool
+            let title: String
+            let line: String
+            let show: String
         }
 
         struct Blank: Decodable, Sendable {
@@ -955,6 +1021,7 @@ extension Core {
         struct Done: Decodable, Sendable {
             let title: String
             let lead: String
+            let going: DoneGoing?
             let open: Open?
             let fact: Fact
             let show: String
@@ -1044,6 +1111,9 @@ extension Core {
             let missing: Missing?
             let had: Had?
             let add: Add
+            /// What happened while the person was away, said once.
+            let away: String?
+            let going: StillAsking?
         }
 
         let stage: String
@@ -1060,10 +1130,36 @@ extension Core {
         decoded(ShotsStep.self, call("shots", [state ?? "null", action, Self.json(["saved": saved])]))
     }
 
+    /// A lookup from screenshots, as the core takes it: the review it belongs to, in the core's text, and
+    /// how it last said it was going.
+    struct Adding: Sendable {
+        let review: String
+        let running: Bool
+        let problem: String?
+        let retryAt: Date?
+
+        var json: [String: Any] {
+            ["review": review, "running": running, "problem": Core.orNull(problem),
+             "retryAt": retryAt.map { $0.timeIntervalSince1970 * 1000 as Any } ?? NSNull()]
+        }
+    }
+
+    /// What happened to a lookup while the person was away from it.
+    struct Away: Sendable {
+        let closed: Bool
+        let more: Int
+    }
+
     /// What the screen says, for the state and how far reading and asking have come.
-    func shotsScreen(_ state: String?, saved: [Int], status: [String: String], reading: Bool, asking: [Int]?) -> Shots? {
-        var context: [String: Any] = ["saved": saved, "status": status, "reading": reading]
-        if let asking, asking.count == 2 { context["asking"] = ["count": asking[0], "done": asking[1]] }
+    /// - Parameters:
+    ///   - show: "asking" for how far asking Apple is rather than the state, "made" for a photograph's.
+    ///   - away: What happened while the person was away, to say once: the app was ended while it was
+    ///     asking and went on, or how many names were looked up meanwhile.
+    func shotsScreen(_ state: String?, saved: [Int], status: [String: String], reading: Bool, show: String?, adding: Adding?, away: Away?) -> Shots? {
+        var context: [String: Any] = ["saved": saved, "status": status, "reading": reading, "now": Date().timeIntervalSince1970 * 1000]
+        if let show { context["show"] = show }
+        if let away { context["away"] = ["closed": away.closed, "more": away.more] }
+        if let adding { context["adding"] = adding.json }
         return decoded(Shots.self, call("shotsScreen", [state ?? "null", Self.json(context)]))
     }
 
