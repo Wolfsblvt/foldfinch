@@ -8,6 +8,18 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 
 ## Decided
 
+### The app's screens are rebuilt in SwiftUI, beside the page until they are whole
+
+- **Date:** 2026-12-17 · **By:** Wolf (the rebuild, and now), on the Lead's Assignment. Mira chose how it is built.
+- **Decision:** Every screen of the app becomes native SwiftUI, and stays the experience of the [design direction](../design/direction/README.md) and its [sheet](../design/sheet/README.md): the same places, words and answers, folded and unfolded, by day and by night, with the system's own glass, symbols and text sizes where the direction drew stand-ins. When the native screens are whole, the page in a web view leaves the app.
+- **Why:** Wolf: "Place the native SwiftUI rebuild too. I think we are very close to fixing the design and whole architecture, so it makes sense." The Lead's reason beside his: Apple's review can turn down an app whose screens are a web page.
+- **What holds:** provider reading and merging stay in the JavaScript core, run through JavaScriptCore, as decided below. The Safari extension stays a web extension. `main` can produce a build to test throughout.
+- **How it is built:**
+  - **Beside the page, one place at a time.** The native screens are switched off in a build (`Switches.nativeInterface`) until they are whole, and every run photographs them beside the page's screens. Rejected: one change that replaces every screen at once, which nobody could judge until the end and which would leave `main` without a whole interface meanwhile.
+  - **The bars are the system's.** The places are a `TabView` with the system's navigation and toolbars. Apple's guidance for iPhone Duo, read on 17 December 2026 ("Preparing your app for iPhone Duo", "Adjusting bar behavior on iPhone Duo"), is that an app using the system's containers has its bars stood in a column beside the display when it is folded, or open and held wide, and laid along the top and bottom when it is open and held upright. Rejected: placing the bars by hand as the page has to. That would rebuild what the system does, and would be wrong on the day the system changes it.
+  - **A screen asks the core what it says.** The core gives a list its rows and an answer its parts, as data with every word in it, and Swift draws them. Rejected: writing the words or the reading rules again in Swift.
+- **Where it stands:** Look Up, one app's answer, the key to the drawings and the report sheet are built, in [`products/ios/Foldfinch/Native/`](../products/ios/README.md#the-native-screens-being-rebuilt). Nothing native has been seen on a device.
+
 ### Your library takes the Shortlist's place, and is filled from screenshots
 
 - **Date:** 2026-12-16 · **By:** Wolf, on the Lead's Assignment. Mira designed it and asked the four.
@@ -272,7 +284,7 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 ## Open
 
 - **Whether the Duo's Safari can be shown an App Store page at all.** Seen on an iPhone Duo on 10 December 2026: App Store links open the App Store app. Measured the same day from a desktop: asked as an iPhone or as an iPad's mobile Safari, `apps.apple.com` answers an app's address with a redirect into the App Store app, and no page. Asked as a Mac, which is what an iPad's Safari says by default and what "Request Desktop Website" says, it answers with the page. Whether "Request Desktop Website" works on the Duo has not been tried. The extension stays in the build either way.
-- **Where the reading rules and the words live.** `packages/web-section` imports them from `design/direction/`, which is still a proposal. Once the direction is accepted they belong in a package; until then a shared package leans on a proposal folder.
+- **Where the reading rules and the words live.** `packages/web-section` imports them from `design/direction/`, which is still a proposal. Once the direction is accepted they belong in a package; until then a shared package leans on a proposal folder. `packages/plain-answer` imports them the same way, and the native screens get their words through it, so an answer's sentences are meanwhile written in both packages.
 - **Domain.** `foldfinch.app` is registered (Wolf, 16 December 2026). `foldfinch.com` belongs to someone else. What the address shows for now, and that people write to `contact@foldfinch.app`, are decided, above. The page went public at `https://foldfinch.app/` on 16 December 2026, on Wolf's yes.
 - **Merge policy and the compact vocabulary shown to users.** Belongs to the Lead and the experience worker together, after the first rendered design direction. A proposal now exists in [`design/direction/`](../design/direction/README.md); it is not accepted until the owner has reacted to the rendered direction.
 - **What the App Store app hands to the Share Sheet, and whether it offers the action at all.** The action asks to be offered for a link or text, and reads the App Store ID from whichever it gets. Nothing found says what the App Store app shares. Only a Duo can show it.

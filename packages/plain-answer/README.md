@@ -2,7 +2,7 @@
 
 ## Meaning
 
-The answer about an app without a page to draw it on: as one sentence that can be said aloud, and as plain data. It also finds an app from a name, a link or an ID, and defines what a person can say they saw and how that is kept. It exists because the actions for Siri and Shortcuts have no web page, and the app's page and those actions must use the same words and the same list.
+The answer about an app without a page to draw it on: as one sentence that can be said aloud, as plain data, and as the rows and parts a native screen draws. It also finds an app from a name, a link or an ID, and defines what a person can say they saw and how that is kept. It exists because the actions for Siri and Shortcuts have no web page, and the app's page and those actions must use the same words and the same list.
 
 Plain JavaScript, no dependencies, and no networking or storage. Like `compat-core`, whoever calls it fetches and keeps.
 
@@ -11,6 +11,7 @@ Plain JavaScript, no dependencies, and no networking or storage. Like `compat-co
 | File | What it does |
 | --- | --- |
 | `src/index.js` | `openLibrary` reads the providers' files into one library. `findApps` finds apps from a name, an App Store link or an ID, and says whether exactly one is called that. `plainAnswer` gives one app's answer: a word, a sentence, and one line per source |
+| `src/screen.js` | What a native screen shows, as data with every word in it: `screenRows` and `screenSearch` for a list, `screenSummary` for the line above it and its filters, `screenAnswer` for one app's answer part by part, `screenLegend` for the key to the drawings, `screenReport` for where a report goes. A screen made of system views decides how a part looks and never what it says |
 | `src/sightings.js` | `SIGHTINGS`, the fixed list of what a person can say they see. `readSeen` and `readSeenList` validate a kept observation |
 | `src/report.js` | `report` turns a kept observation into the report a community can be handed, for one source or for none: one shape, with `null` for what is not known. `reportJson` and `reportLines` write it as JSON and as text for a form; `reportText` is the text in one call. `sourceWords` says which of the six a source has a word of its own for. The shape is documented in [`docs/report-format.md`](../../docs/report-format.md), and a test holds that document to this code |
 
@@ -27,3 +28,5 @@ Plain JavaScript, no dependencies, and no networking or storage. Like `compat-co
 ## Where the words come from
 
 The reading rules and the words for each kind of answer are imported from [`design/direction/`](../../design/direction/README.md), which is still a proposal, the same way `packages/web-section` does. The wording of the five choices and of the spoken sentence is proposed with it.
+
+**An answer's sentences are written twice for now.** `packages/web-section` builds them into a page and `src/screen.js` gives them as data, from the same rules and the same words for each kind of answer. A test holds `src/screen.js` to the reading `plainAnswer` gives; nothing holds its sentences to the page's until both draw from one.
