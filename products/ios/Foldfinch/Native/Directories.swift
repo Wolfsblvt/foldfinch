@@ -140,6 +140,7 @@ final class Directories {
             if await Core.shared.take(copy, for: id) { status[id] = "ok" }
         }
         await redraw()
+        takeUpShots()
         guard !sample else {
             for id in ids where status[id] != "ok" { status[id] = "failed" }
             await redraw()
@@ -369,6 +370,8 @@ final class Directories {
     private var shotsToAsk: [String] = []
     private var shotsStopped = false
     private var shotsAsker: Task<Void, Never>?
+    /// How many of `NameLookups`' answers are already handed to the core.
+    private var shotsSeen = 0
 
     func shotsScreen() async -> Core.Shots? {
         await Core.shared.shotsScreen(shotsState, saved: saved, status: status, reading: shotsReading, asking: shotsAsking)
@@ -417,20 +420,84 @@ final class Directories {
         return step
     }
 
-    /// Asks Apple's search for the names it has not answered for yet. A name still on its way to Apple
-    /// from before is waited for, so no name is sent twice.
+    /// Asks Apple's search for the names it has not answered for yet. Following a lookup from before
+    /// stops first: the new one takes up every name still to ask, and keeps what was answered. In a
+    /// photograph the names before are waited for, so none is shown twice.
     func lookUpShots() {
         let before = shotsAsker
+        if !Launch.sample { before?.cancel() }
         shotsAsker = Task {
             await before?.value
             await askApple()
         }
     }
 
-    /// One name after the other, at the pace Apple states, saying how far it is. It stops at the first
-    /// name Apple does not answer for, and when the person stops it; an answer that came after that is
-    /// still kept. A photograph asks the stand-in.
+    /// Hands the names no directory has to `NameLookups`, as the page does: it asks Apple at the pace
+    /// Apple states, keeps the names, the answers and this review on the device, and goes on when the
+    /// person leaves the app. This screen follows how far it is. A photograph asks the stand-in instead.
     private func askApple() async {
+        guard !Launch.sample else { return await askStandIn() }
+        let names = shotsToAsk
+        guard !names.isEmpty else { return }
+        await stepShots(["store": "asked"])
+        guard let state = shotsState else { return }
+        shotsSeen = 0
+        NameLookups.shared.start(names: names, review: state)
+        await followLookup()
+    }
+
+    /// Hands what `NameLookups` answered since the last look to the core, and says how far it is, until
+    /// it stops: finished, stopped by the person, or given up for now after Apple refused or did not
+    /// answer a few times. Meanwhile it tries again by itself, and this screen goes on counting.
+    private func followLookup() async {
+        while !Task.isCancelled {
+            guard let job = LookupStatus(NameLookups.shared.status(from: shotsSeen)) else {
+                // Ended in another place. What was found stays on this screen.
+                shotsAsking = nil
+                await stepShots(["store": "stopped"])
+                return
+            }
+            for (name, apps) in job.answers {
+                await stepShots(["stored": name, "apps": apps])
+            }
+            shotsSeen += job.answers.count
+            if !job.answers.isEmpty, let state = shotsState { NameLookups.shared.save(review: state) }
+            guard job.running else {
+                shotsAsking = nil
+                let store = switch job.problem ?? "" {
+                case "wait": "refused"
+                case "unreachable": "failed"
+                case "stopped": "stopped"
+                default: "asked"
+                }
+                await stepShots(["store": store])
+                return
+            }
+            shotsAsking = [job.total, job.asked]
+            shotsChanged += 1
+            try? await Task.sleep(for: .milliseconds(900))
+        }
+    }
+
+    /// A review that was being looked up when the app was ended, taken up where it stopped. One the page
+    /// started is the page's to take up: its review is not the core's.
+    private func takeUpShots() {
+        guard !Launch.sample, shotsState == nil,
+            let job = NameLookups.shared.status(from: 0, withReview: true) as? [String: Any],
+            let review = job["review"] as? String,
+            let state = try? JSONSerialization.jsonObject(with: Data(review.utf8)) as? [String: Any],
+            state["stage"] as? String == "review"
+        else { return }
+        shotsState = review
+        shotsSeen = 0
+        shotsChanged += 1
+        if job["resumed"] as? Bool == true { NameLookups.shared.go() }
+        shotsAsker = Task { await followLookup() }
+    }
+
+    /// One name after the other, as a photograph shows it: the stand-in's made-up answers, saying how far
+    /// it is, until the person stops it.
+    private func askStandIn() async {
         let names = shotsToAsk
         guard !names.isEmpty else { return }
         shotsStopped = false
@@ -439,23 +506,8 @@ final class Directories {
         shotsChanged += 1
         for name in names {
             if shotsStopped { break }
-            var apps: [[String: Any]] = []
-            var problem: String?
-            if Launch.sample {
-                let answered = await Core.shared.exampleStore(name)
-                apps = answered.map { app -> [String: Any] in ["id": app.id, "name": Core.orNull(app.name), "developer": Core.orNull(app.developer)] }
-            } else {
-                switch await AppSearch.shared.apps(listed: name) {
-                case .apps(let listed):
-                    apps = listed.map { app -> [String: Any] in ["id": app.id, "name": app.name, "developer": Core.orNull(app.developer)] }
-                case .wait: problem = "refused"
-                case .unreachable: problem = "failed"
-                }
-            }
-            if let problem {
-                if !shotsStopped { await stepShots(["store": problem]) }
-                break
-            }
+            let answered = await Core.shared.exampleStore(name)
+            let apps = answered.map { app -> [String: Any] in ["id": app.id, "name": Core.orNull(app.name), "developer": Core.orNull(app.developer)] }
             await stepShots(["stored": name, "apps": apps])
             if shotsStopped { break }
             if let asking = shotsAsking { shotsAsking = [asking[0], asking[1] + 1] }
@@ -468,22 +520,41 @@ final class Directories {
     func stopAsking() {
         shotsStopped = true
         shotsAsking = nil
+        if !Launch.sample { NameLookups.shared.stop() }
         Task { await stepShots(["store": "stopped"]) }
     }
 
     func tickShot(_ id: Int) async {
         await stepShots(["tick": id])
+        keepReview()
     }
 
     /// The app chosen for a name that was not certain, or nothing to leave the name out.
     func pickShot(_ name: String, _ id: Int?) async {
         await stepShots(["pick": name, "id": id.map { $0 as Any } ?? NSNull()])
+        keepReview()
+    }
+
+    /// Keeps what the person changed in the review with the names being looked up, so it is there again
+    /// after the app was ended.
+    private func keepReview() {
+        guard !Launch.sample, let state = shotsState else { return }
+        NameLookups.shared.save(review: state)
+    }
+
+    /// The apps were added, or the person started over: what was looked up for them is not kept.
+    private func endLookup() async {
+        shotsAsker?.cancel()
+        await shotsAsker?.value
+        shotsSeen = 0
+        if !Launch.sample { NameLookups.shared.end() }
     }
 
     /// Adds what is ticked and chosen. The name and maker each was found under are kept with it when no
     /// directory lists it.
     func addShots() async {
         guard let step = await stepShots(["add": true]) else { return }
+        await endLookup()
         for app in step.added where !saved.contains(app.id) {
             saved.append(app.id)
             if rows[app.id] == nil, let name = app.name {
@@ -496,7 +567,7 @@ final class Directories {
 
     /// Back to the steps, to add more.
     func shotsSteps() async {
-        shotsAsker?.cancel()
+        await endLookup()
         shotsStopped = true
         shotsAsking = nil
         await stepShots(["stage": "steps"])
@@ -666,6 +737,28 @@ final class Directories {
             reportSource = String(source.prefix(40))
             reportForm = asked("as") == "json" ? "json" : "text"
             if let first = await seen(of: app)?.items.first { sheet = .report(seen: first.id, app: app) }
+        }
+    }
+}
+
+/// How far `NameLookups` is, as it says it: the answers since the count asked from, each a name and the
+/// apps Apple found for it, as the core takes them.
+private struct LookupStatus {
+    let total: Int
+    let asked: Int
+    let running: Bool
+    let problem: String?
+    let answers: [(String, [[String: Any]])]
+
+    init?(_ reply: Any) {
+        guard let job = reply as? [String: Any], job["id"] is String else { return nil }
+        total = job["total"] as? Int ?? 0
+        asked = job["asked"] as? Int ?? 0
+        running = job["running"] as? Bool ?? false
+        problem = job["problem"] as? String
+        answers = (job["answers"] as? [[Any]] ?? []).compactMap { entry in
+            guard entry.count == 2, let name = entry[0] as? String, let apps = entry[1] as? [[String: Any]] else { return nil }
+            return (name, apps)
         }
     }
 }
