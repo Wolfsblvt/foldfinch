@@ -178,7 +178,8 @@ final class Directories {
 
     /// What a tester copies, with what the system says about the Safari section asked first.
     func diagnostics() async -> Core.Diagnostics? {
-        let safariOn = sample ? "unknown" : await Extensions.safariState()
+        var safariOn = "unknown"
+        if !sample { safariOn = await Extensions.safariState() }
         return await Core.shared.diagnostics(status: status, sample: sample, built: Extensions.built, safariOn: safariOn)
     }
 
@@ -252,8 +253,8 @@ final class Directories {
         if let id = asked("source") { source = id }
         if asked("diag") == "1" { setting = .diagnostics }
         switch asked("guide") {
-        case "privacy": setting = .privacy
-        case "look": setting = .appearance
+        case "privacy"?: setting = .privacy
+        case "look"?: setting = .appearance
         case let which?: setting = .guide(which)
         case nil: break
         }
