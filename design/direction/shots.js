@@ -48,9 +48,6 @@ const FURNITURE = ["apps", "default apps", "manage default apps on iphone", "sea
  */
 export const BUILT_IN = ["Settings", "Phone", "Messages", "Camera", "Photos", "Safari", "App Store", "Wallet", "Clock", "Find My", "Health", "Passwords"];
 
-// Whether Apple made an app lives with the library's rules, where the native Library reads it too.
-export { byApple } from "../../packages/plain-answer/src/library.js";
-
 /**
  * One line of text as the device read it, with where it sits: the left and top edge of its box and the
  * box's size, each as a part of the picture's width or height.
