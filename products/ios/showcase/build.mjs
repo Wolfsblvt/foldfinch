@@ -12,14 +12,14 @@
  * under `pictures/`. `SHOWCASE_BROWSER` names the browser to use. Without one the pages are still
  * written and this says so. The browser runs headless on a profile of its own inside the output.
  */
-import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, openSync, readFileSync, readSync, closeSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { PROVIDERS } from "../../../packages/compat-core/src/index.js";
 import { loadSpecimens } from "../../../design/direction/specimens.mjs";
 import { canvasOf, captions, card, esc, fileName, footnote, heading, page, photographOf, problems, readShot } from "./lib.mjs";
 import { UNDRAWN, reachAcross } from "./png.mjs";
+import { drawPage, findBrowser } from "./browser.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../..");
@@ -71,28 +71,7 @@ for (const [index, shot] of shots.entries()) {
   for (const [at, file] of files.entries()) if (!file) console.warn(`${name}: no usable photograph of "${shot.photographs[at].scene}" (${shot.photographs[at].pose}, ${shot.photographs[at].appearance})`);
 }
 
-const BROWSERS = [
-  process.env.SHOWCASE_BROWSER,
-  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-  "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-  "/Applications/Chromium.app/Contents/MacOS/Chromium",
-  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-  "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
-  "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  "/usr/bin/google-chrome",
-  "/usr/bin/chromium",
-];
-const browser = args.includes("--no-pictures") ? null : BROWSERS.find((path) => path && existsSync(path)) ?? null;
-
-/** The width and height a PNG file says it has, or null where there is no PNG. @param {string} path */
-function sizeOf(path) {
-  if (!existsSync(path)) return null;
-  const head = Buffer.alloc(24);
-  const file = openSync(path, "r");
-  readSync(file, head, 0, 24, 0);
-  closeSync(file);
-  return { width: head.readUInt32BE(16), height: head.readUInt32BE(20) };
-}
+const browser = args.includes("--no-pictures") ? null : findBrowser();
 
 /** @type {Set<string>} */ const pictured = new Set();
 if (browser) {
@@ -102,15 +81,10 @@ if (browser) {
     if (!whole) continue;
     const { width, height } = canvasOf(shot, stamp);
     const target = resolve(output, "pictures", `${name}.png`);
-    const ran = spawnSync(browser, [
-      "--headless", "--disable-gpu", "--hide-scrollbars", "--no-first-run", "--no-default-browser-check", "--disable-extensions",
-      `--user-data-dir=${profile}`, "--force-device-scale-factor=2", `--window-size=${width},${height}`, `--screenshot=${target}`,
-      pathToFileURL(resolve(output, "pages", `${name}.html`)).href,
-    ], { windowsHide: true, timeout: 90_000, stdio: "ignore" });
-    const size = sizeOf(target);
-    if (ran.status === 0 && size?.width === 2 * width && size.height === 2 * height) pictured.add(name);
+    const { made: drawn, said } = drawPage(browser, { page: resolve(output, "pages", `${name}.html`), target, width, height, scale: 2, profile });
+    if (drawn) pictured.add(name);
     else {
-      console.warn(`${name}: the browser did not make the picture (${size ? `${size.width} by ${size.height}` : "no file"}, exit ${ran.status ?? ran.error?.message})`);
+      console.warn(`${name}: the browser did not make the picture (${said})`);
       rmSync(target, { force: true });
     }
   }

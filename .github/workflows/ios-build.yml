@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       all_devices:
-        description: Photograph an iPhone and an iPad as well as the Duo
+        description: Photograph an iPhone and an iPad as well as the Duo (needed for their App Store images)
         required: false
         type: boolean
         default: false
@@ -198,6 +198,22 @@ jobs:
         with:
           name: foldfinch-showcase
           path: products/ios/build/showcase
+          retention-days: 14
+          if-no-files-found: warn
+      # The App Store images, from the same photographs and products/ios/store/images.json. The Duo's are made on
+      # every run; the iPhone's and iPad's only when all_devices photographed those devices too.
+      - name: Make the App Store images
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node products/ios/store/build.mjs products/ios/build/screenshots products/ios/build/app-store "--stamp=$COMMIT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: foldfinch-app-store
+          path: products/ios/build/app-store
           retention-days: 14
           if-no-files-found: warn
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

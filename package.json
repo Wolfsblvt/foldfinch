@@ -13,6 +13,7 @@
     "design:sheet": "node design/sheet/build.mjs",
     "brand:export": "node brand/source/foldfinch/export.mjs",
     "showcase": "node products/ios/showcase/build.mjs",
+    "store": "node products/ios/store/build.mjs",
     "site:preview": "node products/site/build.mjs --preview",
     "site:build": "node products/site/build.mjs"
   }

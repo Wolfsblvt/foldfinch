@@ -1,0 +1,208 @@
+{
+  "looks": ["night", "paper"],
+  "images": [
+    {
+      "id": "before-you-install",
+      "title": "Before you install it",
+      "line": "See how an app runs on iPhone Duo, folded and unfolded.",
+      "lockup": true,
+      "sets": {
+        "duo": [
+          {
+            "scene": "detail=1",
+            "pose": "open",
+            "at": [0.3, 0.33],
+            "width": 1.2
+          },
+          {
+            "scene": "detail=1",
+            "at": [0.05, 0.43],
+            "width": 0.56,
+            "front": true,
+            "callouts": [
+              {
+                "box": [0.165, 0.2, 0.53, 0.255],
+                "say": "What you see when you unfold",
+                "label": "top"
+              },
+              {
+                "box": [0.065, 0.62, 0.73, 0.092],
+                "say": "Who says so, and when",
+                "label": "top"
+              }
+            ]
+          }
+        ],
+        "phone": [
+          {
+            "scene": "detail=1",
+            "at": [0.17, 0.33],
+            "width": 0.66
+          }
+        ],
+        "tablet": [
+          {
+            "scene": "detail=1",
+            "at": [0.12, 0.3],
+            "width": 0.76
+          }
+        ]
+      }
+    },
+    {
+      "id": "your-library",
+      "title": "All your apps at once",
+      "line": "Add them from screenshots of your app list. They are read on your iPhone.",
+      "sets": {
+        "duo": [
+          {
+            "scene": "shots=read",
+            "pose": "open",
+            "at": [-0.86, 0.3],
+            "width": 1.84,
+            "callouts": [
+              {
+                "box": [0.522, 0.176, 0.385, 0.124],
+                "say": "Read on the device",
+                "label": "bottom"
+              },
+              {
+                "box": [0.522, 0.505, 0.392, 0.265],
+                "say": "Every guess is marked",
+                "label": "top"
+              }
+            ]
+          }
+        ],
+        "phone": [
+          {
+            "scene": "shots=read",
+            "at": [0.17, 0.3],
+            "width": 0.66
+          }
+        ],
+        "tablet": [
+          {
+            "scene": "shots=read",
+            "at": [0.12, 0.28],
+            "width": 0.76
+          }
+        ]
+      }
+    },
+    {
+      "id": "every-source",
+      "title": "Every answer names its source",
+      "line": "No score. When the sources disagree, you see both.",
+      "sets": {
+        "duo": [
+          {
+            "scene": "detail=1&app=1232780281",
+            "appearance": "dark",
+            "at": [0.11, 0.29],
+            "width": 0.78,
+            "callouts": [
+              {
+                "box": [0.068, 0.2, 0.725, 0.245],
+                "say": "Two sources, two answers",
+                "label": "top"
+              },
+              {
+                "box": [0.068, 0.6, 0.725, 0.09],
+                "say": "Says what it rests on",
+                "label": "top"
+              }
+            ]
+          }
+        ],
+        "phone": [
+          {
+            "scene": "detail=1&app=1232780281",
+            "appearance": "dark",
+            "at": [0.17, 0.3],
+            "width": 0.66
+          }
+        ],
+        "tablet": [
+          {
+            "scene": "detail=1&app=1232780281",
+            "appearance": "dark",
+            "at": [0.12, 0.28],
+            "width": 0.76
+          }
+        ]
+      }
+    },
+    {
+      "id": "communities",
+      "title": "Made with the Duo communities",
+      "line": "Each one credited by name. Your reports are made ready for them.",
+      "sets": {
+        "duo": [
+          {
+            "scene": "tab=communities",
+            "at": [0.04, 0.28],
+            "width": 0.6
+          },
+          {
+            "scene": "detail=1&myreport=worksonduo",
+            "at": [0.46, 0.5],
+            "width": 0.52,
+            "front": true,
+            "callouts": [
+              {
+                "box": [0.05, 0.405, 0.73, 0.29],
+                "say": "A ready report, nothing sent",
+                "label": "top",
+                "align": "right"
+              }
+            ]
+          }
+        ],
+        "phone": [
+          {
+            "scene": "tab=communities",
+            "at": [0.17, 0.3],
+            "width": 0.66
+          }
+        ],
+        "tablet": [
+          {
+            "scene": "tab=communities",
+            "at": [0.12, 0.28],
+            "width": 0.76
+          }
+        ]
+      }
+    },
+    {
+      "id": "privacy",
+      "title": "Yours stays yours",
+      "line": "What you look up is never sent to us.",
+      "points": ["No account", "No ads, no tracking", "No server of ours"],
+      "sets": {
+        "duo": [
+          {
+            "scene": "tab=settings&guide=privacy",
+            "at": [0.11, 0.47],
+            "width": 0.78
+          }
+        ],
+        "phone": [
+          {
+            "scene": "tab=settings&guide=privacy",
+            "at": [0.17, 0.47],
+            "width": 0.66
+          }
+        ],
+        "tablet": [
+          {
+            "scene": "tab=settings&guide=privacy",
+            "at": [0.12, 0.44],
+            "width": 0.76
+          }
+        ]
+      }
+    }
+  ]
+}

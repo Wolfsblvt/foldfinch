@@ -10,9 +10,10 @@ The pictures are how a build is checked without a device in hand: they show how 
 display. The app opens a named screen when it is launched with `-scene`, and shows what an action says
 and shows when it is launched with `-action`; see products/ios/README.md.
 
-The showcase pictures are made from these photographs. Whatever products/ios/showcase/shots.json asks for
-that is not photographed anyway is photographed too, and `photographs.json` in the output directory says
-which file shows which scene, in which pose and appearance.
+The showcase pictures and the App Store images are made from these photographs. Whatever
+products/ios/showcase/shots.json and products/ios/store/images.json ask for that is not photographed anyway is
+photographed too: on the Duo in the pose asked for, and on a phone or tablet when that kind is photographed.
+`photographs.json` in the output directory says which file shows which scene, in which pose and appearance.
 Nothing here reaches a network.
 """
 
@@ -27,6 +28,7 @@ import zlib
 
 BUNDLE = "com.wolfsblvt.foldfinch"
 SHOTS = Path(__file__).resolve().parent.parent / "showcase" / "shots.json"
+STORE = Path(__file__).resolve().parent.parent / "store" / "images.json"
 NOTION, NETFLIX, PETIT, MCDONALDS, UNLISTED = 1232780281, 363590051, 6776621908, 922103212, 1441312370
 
 # Each scene: its name, what the app is asked to open, and the system appearance it is photographed in.
@@ -168,24 +170,43 @@ found: dict[bool, tuple[str, int]] = {}
 taken_photographs: list[dict] = []
 
 
-def showcase_wants(shots: list[dict], scenes: list[tuple]) -> tuple[list[tuple], dict[str, set[str]]]:
-    """What the showcase needs beyond the scenes above: the scenes to add, and per pose the scenes it wants.
+def showcase_requests(shots: list[dict]) -> list[tuple]:
+    """What products/ios/showcase/shots.json asks for: a name, the scene, its appearance and the Duo pose."""
+    return [(f"showcase-{shot['id']}" + (f"-{index + 1}" if len(shot["photographs"]) > 1 else ""),
+             photograph["scene"], photograph.get("appearance", "light"), photograph.get("pose", "folded"))
+            for shot in shots for index, photograph in enumerate(shot["photographs"])]
 
-    A photograph the showcase asks for is the same as one taken anyway when the scene and the appearance
-    are the same. A showcase scene shows what a build shows, the native screens, so `native=1` is the same
-    as leaving it out. Each added scene costs the run about twenty seconds.
+
+def store_requests(images: list[dict]) -> list[tuple]:
+    """What products/ios/store/images.json asks for. A Duo photograph is wanted in its pose, a phone or tablet
+    photograph on that kind of device."""
+    requests = []
+    for image in images:
+        for kind, photographs in image["sets"].items():
+            for index, photograph in enumerate(photographs):
+                where = photograph.get("pose", "folded") if kind == "duo" else kind
+                requests.append((f"store-{image['id']}-{kind}-{index + 1}", photograph["scene"],
+                                 photograph.get("appearance", "light"), where))
+    return requests
+
+
+def wants(requests: list[tuple], scenes: list[tuple]) -> tuple[list[tuple], dict[str, set[str]]]:
+    """What the pictures need beyond the scenes above: the scenes to add, and per pose or device the scenes wanted.
+
+    A photograph asked for is the same as one taken anyway when the scene and the appearance are the same. A
+    picture shows what a build shows, the native screens, so `native=1` is the same as leaving it out.
+    Each added scene costs the run about twenty seconds in every pose or on every device that wants it.
     """
     names = {(scene.removeprefix("native=1&"), appearance): name for name, scene, appearance in scenes}
     added: list[tuple] = []
-    poses: dict[str, set[str]] = {}
-    for shot in shots:
-        for index, photograph in enumerate(shot["photographs"]):
-            key = (photograph["scene"].removeprefix("native=1&"), photograph.get("appearance", "light"))
-            if key not in names:
-                names[key] = f"showcase-{shot['id']}" + (f"-{index + 1}" if len(shot["photographs"]) > 1 else "")
-                added.append((names[key], *key))
-            poses.setdefault(photograph.get("pose", "folded"), set()).add(names[key])
-    return added, poses
+    wanted_in: dict[str, set[str]] = {}
+    for name, scene, appearance, where in requests:
+        key = (scene.removeprefix("native=1&"), appearance)
+        if key not in names:
+            names[key] = name
+            added.append((name, *key))
+        wanted_in.setdefault(where, set()).add(names[key])
+    return added, wanted_in
 
 
 def run(*command: str) -> subprocess.CompletedProcess:
@@ -353,7 +374,9 @@ def main(app: str, output: str, kinds: list[str]) -> None:
               "tablet": pick(devices, "iPad Pro 13", "iPad Pro", "iPad")}
     destination = Path(output)
     destination.mkdir(parents=True, exist_ok=True)
-    added, wanted_in = showcase_wants(json.loads(SHOTS.read_text(encoding="utf-8"))["shots"], SCENES)
+    requests = showcase_requests(json.loads(SHOTS.read_text(encoding="utf-8"))["shots"])
+    requests += store_requests(json.loads(STORE.read_text(encoding="utf-8"))["images"])
+    added, wanted_in = wants(requests, SCENES)
     # All light scenes, then those with larger text, then all dark ones, each in the order written: the simulator
     # redraws everything when its appearance changes and photographs taken soon after have come out black, so it
     # changes as few times as it can in a pose.
@@ -361,7 +384,7 @@ def main(app: str, output: str, kinds: list[str]) -> None:
     if only:
         scenes = [scene for scene in scenes if scene[0].startswith(only)]
         print(f"only: {len(scenes)} scenes whose name starts with {only!r}, in every pose", flush=True)
-    print(f"showcase: {len(added)} more to photograph:", ", ".join(name for name, _, _ in added) or "none", flush=True)
+    print(f"showcase and App Store: {len(added)} more to photograph:", ", ".join(name for name, _, _ in added) or "none", flush=True)
     for kind in kinds or ["duo"]:
         device = chosen[kind]
         if device is None:
@@ -377,7 +400,8 @@ def main(app: str, output: str, kinds: list[str]) -> None:
         simctl("launch", udid, BUNDLE, "-scene", "tab=lookup")
         time.sleep(12)
         if kind != "duo":
-            photograph_scenes(udid, destination, kind, scenes, None if only else set(BRIEF), None)
+            names = None if only else set(BRIEF) | wanted_in.get(kind, set())
+            photograph_scenes(udid, destination, kind, scenes, names, None)
             simctl("shutdown", udid, check=False)
             continue
         hinge = build_hinge(destination.parent)
