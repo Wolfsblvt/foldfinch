@@ -1,8 +1,8 @@
 // @ts-check
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blankApp, buildLibrary, nameFromLink, searchApps } from "./library.js";
-import { loadSpecimens } from "./specimens.mjs";
+import { blankApp, buildLibrary, nameFromLink, searchApps } from "../src/library.js";
+import { loadSpecimens } from "../../../design/direction/specimens.mjs";
 
 const { feeds, observations } = loadSpecimens();
 const NETFLIX = 363590051, NOTION = 1232780281, MCDONALDS = 922103212;

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { PRESENTATION_WORDS } from "../../../design/direction/reading.js";
+import { PRESENTATION_WORDS } from "../../plain-answer/src/reading.js";
 import { SIGHTINGS } from "../../plain-answer/src/sightings.js";
 import { plateMarkup, seenKind } from "../src/draw.js";
 

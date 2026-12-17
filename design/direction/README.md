@@ -81,7 +81,7 @@ The interface speaks like a person who knows the subject, in short sentences, to
 - **Loading and failure say what to do,** not what they do not prove: "Couldn't reach WorksOnDuo. Try again in a moment."
 - **Legal and provenance lines live in one place.** Independence from Apple and the communities is in Settings → About. Each directory's credit stays under an answer, as its licence asks.
 
-The words and rules are in [`reading.js`](reading.js), with tests in [`reading.test.js`](reading.test.js).
+The words and rules are in [`packages/plain-answer/src/reading.js`](../../packages/plain-answer/src/reading.js), with its tests, so this page, the Safari section, the actions and the native screens read an answer by the same rules.
 
 ### Several sources, one screen
 
@@ -102,7 +102,7 @@ In the app the prototype reads the directories' real files, about 2,700 apps on 
 - **Settings → Directory data** shows when each provider last updated its data and when this copy was downloaded, with **Check for newer data**. An answer no longer repeats it.
 - The first-use cards stay until the first app is opened.
 
-The joining, counting and search are in [`library.js`](library.js) and the conversation with the app in [`live.js`](live.js), both with tests.
+The joining, counting and search are in [`packages/plain-answer/src/library.js`](../../packages/plain-answer/src/library.js) and the conversation with the app in [`live.js`](live.js), both with tests.
 
 ### App icons are decoration
 
@@ -271,9 +271,8 @@ For the owner's taste:
 
 For the project lead and the core:
 
-- Whether the reading rules move into `compat-core` as written.
+- Where the reading rules and the join by App Store ID live: in `packages/plain-answer`, beside the words; the reason is in [Decisions](../../docs/DECISIONS.md).
 - Whether observations should carry an icon reference. They carry the developer name now.
-- Whether `library.js`, the join by App Store ID, moves into `compat-core` with the reading rules.
 - What happens when one directory lists the same App Store ID twice. Today the first record stands; neither real feed does this.
 - Whether a status of "listed with no evidence" and a "mention" stay two words or become one.
 - Which icon family the answer drawings are admitted to.

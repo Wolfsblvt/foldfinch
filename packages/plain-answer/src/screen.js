@@ -13,13 +13,13 @@
  */
 import { findAppStoreListing } from "../../compat-core/src/app-store-url.js";
 import { PROVIDERS, providerById, providerLinks } from "../../compat-core/src/providers/registry.js";
-import { FILTERS, blankApp, nameFromLink, searchApps } from "../../../design/direction/library.js";
-import { BASIS_WORDS, PRESENTATION_WORDS, deviceLine, readApp, reportRoutes, statementKind } from "../../../design/direction/reading.js";
+import { FILTERS, blankApp, nameFromLink, searchApps } from "./library.js";
+import { BASIS_WORDS, PRESENTATION_WORDS, deviceLine, readApp, reportRoutes, statementKind } from "./reading.js";
 import { day } from "./index.js";
 
-/** @typedef {import("../../../design/direction/library.js").App} App */
+/** @typedef {import("./library.js").App} App */
 /** @typedef {import("../../compat-core/src/observation.js").Observation} Observation */
-/** @typedef {ReturnType<typeof import("../../../design/direction/library.js").buildLibrary>} Library */
+/** @typedef {ReturnType<typeof import("./library.js").buildLibrary>} Library */
 /** @typedef {"tried" | "wrong" | "missing"} Intent */
 /**
  * How far each provider's file has come, by provider id: still being fetched, read, or not to be had.

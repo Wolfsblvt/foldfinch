@@ -45,7 +45,7 @@ watchPage({ ask: (question) => /* one provider's records about one app */ });
 ## Not done
 
 - **The icons are the prototype's stand-ins,** hand-drawn in the line style of the shared icon set. The shared set is not adopted here yet.
-- **The words and reading rules are imported from `design/direction/`.** They move to a package when the direction is accepted.
+- **The words and reading rules come from [`packages/plain-answer`](../plain-answer/README.md).** This package draws them; it does not write its own.
 - **Where the section sits was worked out on Apple's page as a desktop browser is sent it.** It goes after the block that holds the page's first heading, and falls back to the top of the page when there is no heading. No device has shown it.
 - **The lookup cannot save to the library.** Why is in [Decisions](../../docs/DECISIONS.md).
 - **Reporting from the lookup hands the form's link to whatever holds it,** with the app's link to leave on the clipboard once the form has opened. Whether the Share Sheet opens a form has not been seen on a device.

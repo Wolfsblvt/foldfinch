@@ -8,6 +8,14 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 
 ## Decided
 
+### The reading rules and the words live in `packages/plain-answer`
+
+- **Date:** 2026-12-17 · **By:** Mira, on the Lead's Assignment, which left this open item to her. It takes effect when the Lead lands it.
+- **Decision:** `reading.js` (how several sources' statements sit together, and the words for each kind of answer) and `library.js` (the join by App Store ID, the counts and the search) move from `design/direction/` into `packages/plain-answer/src/`. The design direction, `packages/web-section`, the actions and the native screens all import them from there.
+- **Why:** they are used by every place that shows an answer, and the native screens made that four. A shared package that imports from a prototype folder makes the prototype a dependency of the product. `plain-answer` already holds the answer in plain words for the actions and the native screens, so the words join the code that says them.
+- **Rejected:** `compat-core`, which the direction first suggested. It reads providers into observations and holds no words a person sees; keeping it that way lets it stay a neutral core. Also rejected: a fourth package for the words alone, which would split one reading across two packages that always change together.
+- **Still to do:** an answer's sentences are written in `packages/web-section` for the page and in `src/screen.js` for the native screens. The page should draw from the same answer data the native screens get, so the sentences exist once.
+
 ### The app's screens are rebuilt in SwiftUI, beside the page until they are whole
 
 - **Date:** 2026-12-17 · **By:** Wolf (the rebuild, and now), on the Lead's Assignment. Mira chose how it is built.
@@ -284,7 +292,6 @@ Entries are newest first within each section. "Wolf" is the owner and final prod
 ## Open
 
 - **Whether the Duo's Safari can be shown an App Store page at all.** Seen on an iPhone Duo on 10 December 2026: App Store links open the App Store app. Measured the same day from a desktop: asked as an iPhone or as an iPad's mobile Safari, `apps.apple.com` answers an app's address with a redirect into the App Store app, and no page. Asked as a Mac, which is what an iPad's Safari says by default and what "Request Desktop Website" says, it answers with the page. Whether "Request Desktop Website" works on the Duo has not been tried. The extension stays in the build either way.
-- **Where the reading rules and the words live.** `packages/web-section` imports them from `design/direction/`, which is still a proposal. Once the direction is accepted they belong in a package; until then a shared package leans on a proposal folder. `packages/plain-answer` imports them the same way, and the native screens get their words through it, so an answer's sentences are meanwhile written in both packages.
 - **Domain.** `foldfinch.app` is registered (Wolf, 16 December 2026). `foldfinch.com` belongs to someone else. What the address shows for now, and that people write to `contact@foldfinch.app`, are decided, above. The page went public at `https://foldfinch.app/` on 16 December 2026, on Wolf's yes.
 - **Merge policy and the compact vocabulary shown to users.** Belongs to the Lead and the experience worker together, after the first rendered design direction. A proposal now exists in [`design/direction/`](../design/direction/README.md); it is not accepted until the owner has reacted to the rendered direction.
 - **What the App Store app hands to the Share Sheet, and whether it offers the action at all.** The action asks to be offered for a link or text, and reads the App Store ID from whichever it gets. Nothing found says what the App Store app shares. Only a Duo can show it.

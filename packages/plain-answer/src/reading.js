@@ -3,17 +3,17 @@
  * PROPOSED, not ratified: the words people see, and how several providers' statements sit together.
  *
  * This is the design direction's proposal for the compact vocabulary and the reading policy that
- * docs/DECISIONS.md lists as open. It lives beside the rendered direction so both can be judged
- * together. Once accepted it belongs in `compat-core`, next to the observations it reads.
+ * docs/DECISIONS.md lists as open. It lives in `plain-answer` so the page, the Safari section, the
+ * actions and the native screens all read an answer with the same rules and say it in the same words.
  *
  * Everything here is a pure function of observations. Nothing is scored, averaged or guessed.
  */
 
-import { BASIS_STRENGTH } from "../../packages/compat-core/src/observation.js";
+import { BASIS_STRENGTH } from "../../compat-core/src/observation.js";
 
-/** @typedef {import("../../packages/compat-core/src/observation.js").Observation} Observation */
-/** @typedef {import("../../packages/compat-core/src/observation.js").Basis} Basis */
-/** @typedef {import("../../packages/compat-core/src/observation.js").Presentation} Presentation */
+/** @typedef {import("../../compat-core/src/observation.js").Observation} Observation */
+/** @typedef {import("../../compat-core/src/observation.js").Basis} Basis */
+/** @typedef {import("../../compat-core/src/observation.js").Presentation} Presentation */
 
 /**
  * How the app sits on the unfolded display. `word` is the compact label; `gloss` is the one line

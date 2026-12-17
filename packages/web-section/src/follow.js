@@ -6,10 +6,10 @@
  * The app is named by its numeric App Store ID and by nothing else. Each provider is asked for its
  * records about that app; matching them to it is still done here, by ID, through the core's adapters.
  */
-import { blankApp, buildLibrary, nameFromLink } from "../../../design/direction/library.js";
+import { blankApp, buildLibrary, nameFromLink } from "../../plain-answer/src/library.js";
 import { followDirectories } from "../../../design/direction/live.js";
 
-/** @typedef {import("../../../design/direction/library.js").App} App */
+/** @typedef {import("../../plain-answer/src/library.js").App} App */
 /**
  * What is known about the app now, and how far each provider has come.
  * @typedef {object} AppView

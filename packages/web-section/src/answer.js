@@ -9,10 +9,10 @@
  * Provider text only ever reaches the page through `textContent`.
  */
 import { PROVIDERS, providerById, providerLinks } from "../../compat-core/src/providers/registry.js";
-import { BASIS_WORDS, PRESENTATION_WORDS, deviceLine, readApp, reportRoutes, statementKind } from "../../../design/direction/reading.js";
+import { BASIS_WORDS, PRESENTATION_WORDS, deviceLine, readApp, reportRoutes, statementKind } from "../../plain-answer/src/reading.js";
 import { ext, fmtDate, glyph, h, hostOf, icon, plate } from "./draw.js";
 
-/** @typedef {import("../../../design/direction/library.js").App} App */
+/** @typedef {import("../../plain-answer/src/library.js").App} App */
 /** @typedef {"tried" | "wrong" | "missing"} Intent */
 /**
  * What the place showing an answer knows and can do.

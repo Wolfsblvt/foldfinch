@@ -5,10 +5,10 @@
  * Pure functions of provider snapshots. The same code serves the fifteen apps of the sample and the
  * few thousand of the full files, so the interface is judged against the real size of the data.
  */
-import { PROVIDERS } from "../../packages/compat-core/src/providers/registry.js";
+import { PROVIDERS } from "../../compat-core/src/providers/registry.js";
 import { readApp } from "./reading.js";
 
-/** @typedef {import("../../packages/compat-core/src/observation.js").Observation} Observation */
+/** @typedef {import("../../compat-core/src/observation.js").Observation} Observation */
 /**
  * @typedef {object} App
  * @property {number} id                    Numeric App Store ID.

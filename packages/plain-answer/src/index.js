@@ -11,10 +11,10 @@
 import { findAppStoreListing } from "../../compat-core/src/app-store-url.js";
 import { hasAppList } from "../../compat-core/src/observation.js";
 import { PROVIDERS, providerById } from "../../compat-core/src/providers/registry.js";
-import { buildLibrary, searchApps } from "../../../design/direction/library.js";
-import { BASIS_WORDS, PRESENTATION_WORDS, deviceLine, readApp, statementKind } from "../../../design/direction/reading.js";
+import { buildLibrary, searchApps } from "./library.js";
+import { BASIS_WORDS, PRESENTATION_WORDS, deviceLine, readApp, statementKind } from "./reading.js";
 
-/** @typedef {import("../../../design/direction/library.js").App} App */
+/** @typedef {import("./library.js").App} App */
 /** @typedef {import("../../compat-core/src/observation.js").Observation} Observation */
 /** @typedef {ReturnType<typeof buildLibrary>} Library */
 

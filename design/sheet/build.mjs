@@ -11,7 +11,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadSpecimens } from "../direction/specimens.mjs";
-import { readApp, PRESENTATION_WORDS, BASIS_WORDS, deviceLine } from "../direction/reading.js";
+import { readApp, PRESENTATION_WORDS, BASIS_WORDS, deviceLine } from "../../packages/plain-answer/src/reading.js";
 import { PROVIDERS } from "../../packages/compat-core/src/index.js";
 import { reportText } from "../../packages/plain-answer/src/report.js";
 import { SIGHTINGS, readSeenList } from "../../packages/plain-answer/src/sightings.js";
