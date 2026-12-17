@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { PRESENTATION_WORDS } from "../../plain-answer/src/reading.js";
-import { SIGHTINGS } from "../../plain-answer/src/sightings.js";
-import { plateMarkup, seenKind } from "../src/draw.js";
+import { plateMarkup } from "../src/draw.js";
+import { SIGHTINGS, seenKind } from "../../plain-answer/src/sightings.js";
 
 const tokens = readFileSync(new URL("../src/styles/tokens.css", import.meta.url), "utf8");
 const KINDS = Object.keys(PRESENTATION_WORDS);

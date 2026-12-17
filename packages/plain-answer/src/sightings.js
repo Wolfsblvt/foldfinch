@@ -188,6 +188,16 @@ export function readSeenList(list) {
   return kept.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 
+/**
+ * The drawing for what a person saw themselves. Three of the things they can say are also answers
+ * and take the answer's drawing; anything that went wrong takes the trouble mark. The word is always
+ * written beside it, so the drawing itself says nothing to a screen reader.
+ */
+const SEEN_DRAWN = /** @type {Record<string, string>} */ ({ bars: "letterboxed", fills: "fills-display", made: "duo-specific" });
+
+/** @param {string} saw  A sighting's id. */
+export const seenKind = (saw) => SEEN_DRAWN[saw] ?? "trouble";
+
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 /** The day an observation was kept, on this device's clock. @param {{ at: string }} seen */

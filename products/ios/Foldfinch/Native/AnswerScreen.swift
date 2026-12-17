@@ -43,6 +43,8 @@ struct AnswerScreen: View {
                         .padding(.vertical, 11)
                         .card(radius: 16)
                     }
+                    // The person's own comes after every source and under its own title, so it is never read as one of them.
+                    SeenBlock(id: id)
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(answer.credits, id: \.self) { credit in
                             Text(verbatim: credit).font(.caption).foregroundStyle(Look.inkFaint)

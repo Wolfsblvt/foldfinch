@@ -17,7 +17,7 @@ struct NativeApp: View {
                 LookUp()
             }
             Tab("Library", systemImage: "books.vertical", value: Directories.Place.library) {
-                NotYet(title: "Library")
+                Library()
             }
             Tab("Communities", systemImage: "person.2", value: Directories.Place.communities) {
                 Communities()
@@ -27,13 +27,15 @@ struct NativeApp: View {
             }
         }
         .tint(Look.tint)
+        // The sheets the Library and an answer open: "Which app?", "What do you see?", a note, and "Your report".
+        .sheet(item: $model.sheet) { SheetFor(sheet: $0) }
         .environment(model)
         .environment(\.drawingsInColour, model.inColour)
         .overlay(alignment: .bottom) { JustDone(text: model.said) }
         .task {
             await model.open()
             // A photograph names the screen it wants.
-            if !Launch.scene.isEmpty { model.show(scene: Launch.scene) }
+            if !Launch.scene.isEmpty { await model.show(scene: Launch.scene) }
         }
     }
 }
@@ -74,7 +76,7 @@ struct LookUp: View {
         switch model.picked {
         case .app(let id):
             AnswerScreen(id: id).id(id)
-        case .legend, nil:
+        case .legend, .shots, nil:
             LegendScreen()
         }
     }
@@ -245,26 +247,7 @@ private struct LookUpList: View {
     }
 
     private func chip(_ filter: Core.Summary.Filter) -> some View {
-        let on = model.filter == filter.id
-        return Button { model.filter = filter.id } label: {
-            HStack(spacing: 6) {
-                if filter.id == "tested" {
-                    Circle().fill(on ? Look.ground : Look.ink).frame(width: 12, height: 12).padding(.horizontal, 3)
-                } else if let kind = filter.id {
-                    AnswerGlyph(kind: kind, tested: false, tone: on ? Look.ground : nil)
-                }
-                Text(verbatim: filter.label)
-                Text(verbatim: filter.count).fontWeight(.regular).foregroundStyle(on ? Look.ground : Look.inkFaint).monospacedDigit()
-            }
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(on ? Look.ground : Look.ink)
-            .padding(.leading, filter.id == nil ? 14 : 9)
-            .padding(.trailing, 13)
-            .frame(minHeight: 40)
-            .background(on ? Look.ink : Look.surface, in: .capsule)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? .isSelected : [])
+        FilterChip(id: filter.id, label: filter.label, count: filter.count, on: model.filter == filter.id) { model.filter = filter.id }
     }
 }
 
