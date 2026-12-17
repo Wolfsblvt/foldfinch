@@ -12,7 +12,7 @@ import { answerBlocks, appName, storeUrl } from "../../packages/web-section/src/
 import { ext, fmtDate, glyph, h, hostOf, icon, seenGlyph } from "../../packages/web-section/src/draw.js";
 import { lookupState, mountLookup } from "../../packages/web-section/src/lookup.js";
 import { mountSection, sectionState } from "../../packages/web-section/src/section.js";
-import { diagnostics, diagnosticsText } from "./diagnostics.js";
+import { diagnostics, diagnosticsText } from "../../packages/plain-answer/src/diagnostics.js";
 import { shelfFor } from "./icons.js";
 import { FILTERS, blankApp, buildLibrary, nameFromLink, searchApps } from "../../packages/plain-answer/src/library.js";
 import { BASIS_WORDS, PRESENTATION_WORDS, readApp } from "../../packages/plain-answer/src/reading.js";

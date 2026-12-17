@@ -13,7 +13,8 @@
  */
 import { findApps, openLibrary, plainAnswer } from "../../../../packages/plain-answer/src/index.js";
 import { reportText } from "../../../../packages/plain-answer/src/report.js";
-import { screenAnswer, screenLegend, screenReport, screenRows, screenSearch, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
+import { screenAnswer, screenData, screenLegend, screenReport, screenRows, screenSearch, screenSource, screenSources, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
+import { diagnostics, diagnosticsText } from "../../../../packages/plain-answer/src/diagnostics.js";
 import { SIGHTINGS, placeWords, readSeen, sightingSaid } from "../../../../packages/plain-answer/src/sightings.js";
 import { PROVIDERS } from "../../../../packages/compat-core/src/providers/registry.js";
 import { PlainURL } from "./url.js";
@@ -126,4 +127,35 @@ function answer(work) {
    * @param {string} context  JSON: a name and storefront for an app no directory lists, and `defaultSite`.
    */
   routes: (id, focus, context) => answer(() => screenReport(open().library, Number(id), /** @type {any} */ (focus), JSON.parse(context || "{}"))),
+  /** Communities: every source, and the choice of a default report site. */
+  sources: () => answer(() => screenSources({ label: "Foldfinch" })),
+  /**
+   * One source's own page.
+   * @param {string} id @param {string} context  JSON: `status`, `saved` (when each copy was saved, as ISO text), `sample` and `defaultSite`.
+   */
+  source: (id, context) => answer(() => screenSource(open(), String(id), { ...JSON.parse(context || "{}"), label: "Foldfinch" })),
+  /** How current each provider's copy is. @param {string} context  JSON: `status` and `saved`. */
+  data: (context) => answer(() => screenData(open(), JSON.parse(context || "{}"))),
+  /**
+   * What a tester copies when something is off: the rows, and the same as text to paste.
+   * @param {string} context  JSON: `about` (version and build), `device` (system and model), `sample`, `status`,
+   *   `copies` (each provider's `saved`, `checked` and `problem`), `built` (whether the Safari section and the
+   *   Share Sheet action are in this build) and `safariOn` (`on`, `off` or `unknown`).
+   */
+  diagnostics: (context) => answer(() => {
+    const more = JSON.parse(context || "{}");
+    const { library, updated } = open();
+    const status = more.status ?? {}, copies = more.copies ?? {};
+    const directories = PROVIDERS.filter((provider) => provider.feed).map((provider) => {
+      const state = status[provider.id] ?? (provider.id in updated ? "ok" : "failed");
+      let records = 0;
+      for (const app of library.apps.values()) records += app.observations.some((item) => item.provider === provider.id) ? 1 : 0;
+      const copy = copies[provider.id] ?? {};
+      return { name: provider.name, state, records: state === "ok" && provider.id in updated ? records : null,
+        updated: updated[provider.id] ?? null, saved: copy.saved ?? null, checked: copy.checked ?? null, problem: copy.problem ?? null };
+    });
+    const rows = diagnostics({ app: "Foldfinch", about: more.about ?? null, device: more.device ?? null, sample: more.sample === true,
+      directories, built: more.built ?? null, safariOn: more.safariOn ?? "unknown" });
+    return { rows, text: diagnosticsText(rows, new Date().toISOString()) };
+  }),
 };

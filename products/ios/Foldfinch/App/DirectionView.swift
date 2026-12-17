@@ -69,7 +69,7 @@ struct DirectionView: UIViewRepresentable {
         static let ports = ["feeds", "settings", "system", "icons", "mine", "store", "share", "shots"]
         private static let keptKey = "kept"
         /// The Safari Web Extension's identifier, as fixed in docs/DECISIONS.md.
-        private static let safariExtension = "com.wolfsblvt.foldfinch.SafariExtension"
+        private static let safariExtension = Extensions.safari
 
         private let sample: Bool
         private let store: FeedStore
@@ -296,12 +296,7 @@ struct DirectionView: UIViewRepresentable {
 
         /// The extensions this build carries, by bundle identifier, so the page never explains how to
         /// turn on something that is not there.
-        private static var extensions: [String] {
-            guard let folder = Bundle.main.builtInPlugInsURL,
-                let found = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
-            else { return [] }
-            return found.compactMap { Bundle(url: $0)?.bundleIdentifier }
-        }
+        private static var extensions: [String] { Extensions.identifiers }
 
         /// Opens Safari's extension settings where the system offers that, and otherwise this app's own
         /// page in Settings. Answers where it went: "extensions", "settings" or "none".
@@ -318,19 +313,8 @@ struct DirectionView: UIViewRepresentable {
             return await UIApplication.shared.open(settings) ? "settings" : "none"
         }
 
-        /// Whether the Safari section is turned on in Safari's settings: "on", "off", or "unknown" where
-        /// the system does not say, which is every system before iOS 26.2.
-        private static func safariExtensionState() async -> String {
-            guard #available(iOS 26.2, *) else { return "unknown" }
-            let enabled: Bool? = await withCheckedContinuation { continuation in
-                // Sendable, so the answer may come back on any thread without this class's isolation.
-                SFSafariExtensionManager.getStateOfExtension(withIdentifier: safariExtension) { @Sendable state, _ in
-                    continuation.resume(returning: state?.isEnabled)
-                }
-            }
-            guard let enabled else { return "unknown" }
-            return enabled ? "on" : "off"
-        }
+        /// Whether the Safari section is turned on in Safari's settings: "on", "off" or "unknown".
+        private static func safariExtensionState() async -> String { await Extensions.safariState() }
 
         /// The page reads a missing value as `null`.
         private static func orNull(_ value: String?) -> Any {

@@ -20,6 +20,14 @@ final class Directories {
         case legend
     }
 
+    /// What is open from Settings.
+    enum Setting: Hashable {
+        case guide(String)
+        case appearance
+        case privacy
+        case diagnostics
+    }
+
     /// A report someone asked to make: about which app, and which kind first.
     struct Ask: Identifiable, Hashable {
         let id: Int
@@ -28,6 +36,10 @@ final class Directories {
     }
 
     var place: Place = .lookup
+    /// The community whose page is open, by provider id.
+    var source: String?
+    /// What is open from Settings.
+    var setting: Setting?
     var picked: Pick?
     var reporting: Ask?
     var query = ""
@@ -150,6 +162,26 @@ final class Directories {
         await Core.shared.routes(ask.id, focus: ask.focus, known: known[ask.id], defaultSite: defaultSite)
     }
 
+    // MARK: Communities and Settings
+
+    func sources() async -> Core.Sources? {
+        await Core.shared.sources()
+    }
+
+    func source(_ id: String) async -> Core.Source? {
+        await Core.shared.source(id, status: status, sample: sample, defaultSite: defaultSite)
+    }
+
+    func copyAges() async -> Core.CopyAges? {
+        await Core.shared.copyAges(status: status)
+    }
+
+    /// What a tester copies, with what the system says about the Safari section asked first.
+    func diagnostics() async -> Core.Diagnostics? {
+        let safariOn = sample ? "unknown" : await Extensions.safariState()
+        return await Core.shared.diagnostics(status: status, sample: sample, built: Extensions.built, safariOn: safariOn)
+    }
+
     // MARK: What the person kept
 
     func isSaved(_ id: Int) -> Bool {
@@ -167,7 +199,8 @@ final class Directories {
         keep()
     }
 
-    func makeDefault(_ site: String) {
+    /// Sets where reports go by default; nothing is "ask each time".
+    func makeDefault(_ site: String?) {
         defaultSite = site
         keep()
     }
@@ -216,6 +249,14 @@ final class Directories {
         if let typed = asked("q") { query = typed.replacingOccurrences(of: "_", with: " ") }
         if let narrowed = asked("filter") { filter = narrowed }
         if asked("legend") == "1" { picked = .legend }
+        if let id = asked("source") { source = id }
+        if asked("diag") == "1" { setting = .diagnostics }
+        switch asked("guide") {
+        case "privacy": setting = .privacy
+        case "look": setting = .appearance
+        case let which?: setting = .guide(which)
+        case nil: break
+        }
         guard let app = asked("app").flatMap({ Int($0) }) else { return }
         if asked("detail") == "1" { picked = .app(app) }
         if let focus = asked("report") { reporting = Ask(id: app, focus: focus) }

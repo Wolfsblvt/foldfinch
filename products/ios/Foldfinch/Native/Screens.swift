@@ -254,6 +254,143 @@ extension Core {
         var storefront: String?
     }
 
+    /// One source in the Communities list.
+    struct SourceRow: Decodable, Sendable, Identifiable {
+        let id: String
+        let name: String
+        let host: String
+        let collects: String
+        let letter: String
+    }
+
+    /// One choice of where reports go by default. No id is "ask each time".
+    struct SiteChoice: Decodable, Sendable {
+        let id: String?
+        let name: String
+        let sub: String
+    }
+
+    /// Communities: every source in two groups, and the choice of a default report site.
+    struct Sources: Decodable, Sendable {
+        struct Group: Decodable, Sendable {
+            let title: String
+            let sources: [SourceRow]
+        }
+
+        struct Site: Decodable, Sendable {
+            let title: String
+            let choices: [SiteChoice]
+            let foot: String
+        }
+
+        let title: String
+        let lead: String
+        let groups: [Group]
+        let site: Site
+    }
+
+    /// One source's own page.
+    struct Source: Decodable, Sendable {
+        struct Link: Decodable, Sendable {
+            let title: String
+            let url: String
+            let primary: Bool?
+        }
+
+        struct Fact: Decodable, Sendable {
+            let title: String
+            let lines: [String]
+            let link: Link?
+        }
+
+        /// Their word for how an app runs, and the word it is shown as here.
+        struct TheirWords: Decodable, Sendable {
+            struct Row: Decodable, Sendable {
+                let theirs: String
+                let ours: String
+            }
+
+            let title: String
+            let rows: [Row]
+            let foot: String
+        }
+
+        struct Reporting: Decodable, Sendable {
+            let title: String
+            let facts: [Fact]
+            let links: [Link]
+        }
+
+        struct Site: Decodable, Sendable {
+            let title: String
+            let toggle: String
+            let on: Bool
+        }
+
+        let id: String
+        let name: String
+        let letter: String
+        let host: String
+        let kind: String
+        let collects: String
+        let facts: [Fact]
+        let words: TheirWords?
+        let reporting: Reporting
+        let site: Site?
+    }
+
+    /// How current each provider's copy is.
+    struct CopyAges: Decodable, Sendable {
+        struct Row: Decodable, Sendable, Identifiable {
+            let id: String
+            let name: String
+            let line: String
+        }
+
+        let title: String
+        let rows: [Row]
+        let check: String
+    }
+
+    /// What a tester copies when something is off.
+    struct Diagnostics: Decodable, Sendable {
+        struct Row: Decodable, Sendable {
+            let title: String
+            let value: String
+        }
+
+        let rows: [Row]
+        let text: String
+    }
+
+    func sources() -> Sources? {
+        decoded(Sources.self, call("sources", []))
+    }
+
+    func source(_ id: String, status: [String: String], sample: Bool, defaultSite: String?) -> Source? {
+        var context: [String: Any] = ["status": status, "saved": saved(), "sample": sample]
+        if let defaultSite { context["defaultSite"] = defaultSite }
+        return decoded(Source.self, call("source", [id, Self.json(context)]))
+    }
+
+    func copyAges(status: [String: String]) -> CopyAges? {
+        decoded(CopyAges.self, call("data", [Self.json(["status": status, "saved": saved()])]))
+    }
+
+    /// - Parameters:
+    ///   - built: Whether the Safari section and the Share Sheet action are in this build.
+    ///   - safariOn: `on`, `off` or `unknown`, as the system says.
+    func diagnostics(status: [String: String], sample: Bool, built: (safari: Bool, share: Bool), safariOn: String) -> Diagnostics? {
+        let info = Bundle.main.infoDictionary
+        let context: [String: Any] = [
+            "about": ["version": info?["CFBundleShortVersionString"] as? String ?? "Not known", "build": info?["CFBundleVersion"] as Any? ?? NSNull()],
+            "device": ["system": Device.system, "model": Device.model as Any? ?? NSNull()],
+            "sample": sample, "status": status, "copies": copies(),
+            "built": ["safari": built.safari, "share": built.share], "safariOn": safariOn,
+        ]
+        return decoded(Diagnostics.self, call("diagnostics", [Self.json(context)]))
+    }
+
     func words() -> Words? {
         decoded(Words.self, call("words", []))
     }

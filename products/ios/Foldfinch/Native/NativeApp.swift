@@ -20,10 +20,10 @@ struct NativeApp: View {
                 NotYet(title: "Library")
             }
             Tab("Communities", systemImage: "person.2", value: Directories.Place.communities) {
-                NotYet(title: "Communities")
+                Communities()
             }
             Tab("Settings", systemImage: "gearshape", value: Directories.Place.settings) {
-                NotYet(title: "Settings")
+                SettingsPlace()
             }
         }
         .tint(Look.tint)
@@ -62,61 +62,11 @@ private struct JustDone: View {
 }
 
 /// Look Up: every app the directories list, the search over them, and the answer for the one chosen.
-///
-/// Wide enough for two panes, the list leads and the answer trails, each on its own side of the fold.
-/// Narrower, the answer comes over the list and the system's Back returns to it.
 struct LookUp: View {
     @Environment(Directories.self) private var model
-    @Environment(\.horizontalSizeClass) private var systemClass
-    /// The display as Look Up stands on it. Nothing is laid out before it is known.
-    @State private var display = Display()
-
-    /// How wide the whole display is, with the room the system keeps for its bars, and how much of that room
-    /// is on the leading side.
-    private struct Display: Equatable {
-        var width: CGFloat = 0
-        var leading: CGFloat = 0
-    }
-
-    /// From this width on there is room for the list and the answer side by side.
-    private static let twoPanes: CGFloat = 700
 
     var body: some View {
-        let wide = display.width >= Self.twoPanes
-        ZStack {
-            if display.width > 0 {
-                if wide && systemClass == .regular {
-                    // Two panes, half the display each, so the fold runs between them and nothing crosses it.
-                    // The system's split view keeps its first column to about a third, so the halves are laid
-                    // out here; each is still the system's own navigation, with its own bar.
-                    // The fold is at the middle of the whole display, bars included, so the list ends there.
-                    HStack(spacing: 0) {
-                        NavigationStack { LookUpList() }
-                            // Half a display is a phone's width: the list keeps a phone's margins.
-                            .environment(\.horizontalSizeClass, .compact)
-                            .frame(width: max(display.width / 2 - display.leading, 0))
-                        NavigationStack { detail }
-                    }
-                    .environment(\.sideBySide, true)
-                } else {
-                    // One pane: the answer comes over the list, and the system's Back returns to it.
-                    NavigationSplitView(columnVisibility: .constant(.all)) {
-                        LookUpList()
-                            .toolbar(removing: .sidebarToggle)
-                    } detail: {
-                        detail
-                    }
-                    // Unfolded and held upright the display is wide for a phone and still too narrow for two panes.
-                    .environment(\.horizontalSizeClass, .compact)
-                    .environment(\.sideBySide, false)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Look.ground.ignoresSafeArea())
-        .onGeometryChange(for: Display.self) { proxy in
-            Display(width: proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing, leading: proxy.safeAreaInsets.leading)
-        } action: { display = $0 }
+        TwoPanes { LookUpList() } detail: { detail }
     }
 
     @ViewBuilder
@@ -181,10 +131,7 @@ private struct LookUpList: View {
                 top
             }
         }
-        .listStyle(.insetGrouped)
-        .environment(\.defaultMinListRowHeight, 1)
-        .scrollContentBackground(.hidden)
-        .background(Look.ground)
+        .placeList(sideBySide: sideBySide)
         .navigationTitle("Look Up")
         // The place is named at the head of the list, where the direction names it, so the bar above it stays away.
         .toolbar(.hidden, for: .navigationBar)

@@ -16,6 +16,7 @@ import { PROVIDERS, providerById, providerLinks } from "../../compat-core/src/pr
 import { FILTERS, blankApp, nameFromLink, searchApps } from "./library.js";
 import { BASIS_WORDS, PRESENTATION_WORDS, deviceLine, readApp, reportRoutes, statementKind } from "./reading.js";
 import { day } from "./index.js";
+import { sourceWords } from "./report.js";
 
 /** @typedef {import("./library.js").App} App */
 /** @typedef {import("../../compat-core/src/observation.js").Observation} Observation */
@@ -402,5 +403,164 @@ export function screenReport(library, id, focus, context = {}) {
     groups,
     note: "The App Store link is copied, so you can paste it into their form.",
     copies: storeUrl(app),
+  };
+}
+
+/**
+ * @typedef {{ id: string, name: string, host: string, collects: string, letter: string }} SourceRow
+ * @typedef {{ id: string | null, name: string, sub: string }} SiteChoice
+ */
+
+/** @param {(typeof PROVIDERS)[number]} provider @returns {SourceRow} */
+function sourceRow(provider) {
+  return { id: provider.id, name: provider.name, host: host(provider.homepage), collects: provider.collects, letter: letterOf(provider.name) };
+}
+
+/**
+ * Where a person can send a report by default: asking each time, or one of the communities where owners report.
+ * @returns {SiteChoice[]}
+ */
+function siteChoices() {
+  return [{ id: null, name: "Ask each time", sub: "Pick a site whenever you report." },
+    ...PROVIDERS.filter((provider) => provider.ownerReports).map((provider) => ({ id: provider.id, name: provider.name, sub: host(provider.homepage) }))];
+}
+
+/**
+ * Communities: every source, the ones where owners report first, and the choice of a default report site.
+ * @param {object} [context]
+ * @param {string} [context.label]  What the product calls itself in its own sentences.
+ */
+export function screenSources(context = {}) {
+  const label = context.label ?? "Foldfinch";
+  return {
+    title: "Communities",
+    lead: "Everything here comes from these communities, and your reports go to them.",
+    groups: [
+      { title: "Where Duo owners report", sources: PROVIDERS.filter((provider) => provider.ownerReports).map(sourceRow) },
+      { title: `Directories ${label} uses`, sources: PROVIDERS.filter((provider) => !provider.ownerReports).map(sourceRow) },
+    ],
+    site: { title: "My default report site", choices: siteChoices(), foot: "A fix to a listing always goes to the directory that has it." },
+  };
+}
+
+const SAVED_DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const SAVED_TIME = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+/**
+ * When a copy was saved, as the end of a sentence: "today at 14:02", or "on 9 Dec 2026". Unlike a provider's
+ * own dates, this one is a moment on this device, so it is read in local time.
+ * @param {string | null | undefined} iso @param {number} now
+ */
+function savedWhen(iso, now) {
+  const time = iso ? Date.parse(iso) : NaN;
+  if (Number.isNaN(time)) return "earlier";
+  return SAVED_DAY.format(time) === SAVED_DAY.format(now) ? `today at ${SAVED_TIME.format(time)}` : `on ${SAVED_DAY.format(time)}`;
+}
+
+/**
+ * How current one provider's copy is, in a sentence.
+ * @param {string} id @param {Status} status @param {Record<string, string | null>} updated
+ * @param {Record<string, string | null>} saved  When each copy was saved on this device, as ISO text.
+ * @param {number} now
+ */
+function currentLine(id, status, updated, saved, now) {
+  const state = at(status, id);
+  if (state === "pending") return "Loading…";
+  if (state === "failed" || !(id in updated)) return "Couldn't load it. Try again when you're online.";
+  const changed = day(updated[id]);
+  return `${changed ? "Updated " + changed + ", downloaded " : "Downloaded "}${savedWhen(saved[id], now)}.`;
+}
+
+/**
+ * Settings' directory data: how current each provider's copy is.
+ * @param {{ updated: Record<string, string | null> }} opened  What `openLibrary` gave.
+ * @param {object} [context]
+ * @param {Status} [context.status]
+ * @param {Record<string, string | null>} [context.saved]  When each copy was saved, as ISO text.
+ * @param {number} [context.now]  The time to call today; this device's clock unless given.
+ */
+export function screenData(opened, context = {}) {
+  const now = context.now ?? Date.now();
+  return {
+    title: "Directory data",
+    rows: FEEDS.map((provider) => ({ id: provider.id, name: provider.name, line: currentLine(provider.id, context.status ?? {}, opened.updated, context.saved ?? {}, now) })),
+    check: "Check for newer data",
+  };
+}
+
+/**
+ * One source's own page: what it collects, what is read from it, how its words are shown here, and how to
+ * report there. Every link is the registry's own, kept only when it is `http` or `https`.
+ * @param {{ library: Library, updated: Record<string, string | null> }} opened  What `openLibrary` gave.
+ * @param {string} id  The provider's id.
+ * @param {object} [context]
+ * @param {Status} [context.status]
+ * @param {Record<string, string | null>} [context.saved]
+ * @param {boolean} [context.sample]  True when the files are the bundled sample.
+ * @param {string | null} [context.defaultSite]
+ * @param {string} [context.label]
+ * @param {number} [context.now]
+ */
+export function screenSource(opened, id, context = {}) {
+  const provider = providerById(id);
+  if (!provider) return null;
+  const label = context.label ?? "Foldfinch";
+  const status = context.status ?? {};
+  /** @type {{ title: string, lines: string[], link?: { title: string, url: string } | null }[]} */
+  const facts = [];
+  const feed = provider.feed;
+  if (feed) {
+    let records = 0, tested = 0;
+    for (const app of opened.library.apps.values()) {
+      const theirs = app.observations.filter((item) => item.provider === provider.id);
+      if (!theirs.length) continue;
+      records += 1;
+      if (theirs.some((item) => item.deviceTested === true)) tested += 1;
+    }
+    const ok = at(status, provider.id) === "ok" && provider.id in opened.updated;
+    const line = currentLine(provider.id, status, opened.updated, context.saved ?? {}, context.now ?? Date.now());
+    facts.push({ title: `What ${label} reads`, lines: [provider.reads, ok ? `${count(records)} apps${context.sample ? " in this sample" : ""}. ${line}` : line] });
+    facts.push({ title: "Tested on a Duo", lines: [ok ? `${count(tested)} of ${count(records)} apps. The rest comes from listings, developers and build data.` : "Not loaded yet."] });
+    facts.push({ title: "Licence and credit", lines: [provider.reuse, `Beside every answer from them: “${feed.attribution}”, with a link to their page for the app.`],
+      link: web(feed.licenseUrl) ? { title: `Read ${feed.licenseName}`, url: feed.licenseUrl } : null });
+  } else {
+    facts.push({ title: `What ${label} reads`, lines: [provider.reads] });
+    facts.push({ title: "Licence and credit", lines: [provider.reuse, `So ${label} shows none of their reports. It sends you to them.`] });
+  }
+
+  // Their own words, and what each is shown as here, so a community can check how it is read.
+  const words = feed ? {
+    title: `Their “${feed.words.field}”, and how ${label} shows it`,
+    rows: Object.entries(feed.words.presentation).map(([word, presentation]) => ({ theirs: word, ours: PRESENTATION_WORDS[presentation]?.word ?? "No word on the display" })),
+    foot: `A word of theirs that ${label} doesn't know is shown as they wrote it, never as the nearest guess.`,
+  } : null;
+
+  const given = sourceWords(provider.id)?.words.filter((item) => item.value) ?? [];
+  const reportUrl = web(provider.reportUrl);
+  let where = null;
+  try { where = reportUrl ? host(reportUrl) + new URL(reportUrl).pathname : null; } catch { where = null; }
+  const reporting = {
+    title: "Reporting there",
+    facts: [
+      where ? { title: where, lines: [provider.reportHow ?? ""] } : { title: "No way to report is known", lines: ["Their site may say more."] },
+      { title: "Your report there", lines: [given.length
+        ? `Where they have a word for what you saw, your report gives it too: ${given.map((item) => `${item.label} is “${item.value}”`).join(", ")}. Anything else stays in your words.`
+        : `It is in your own words. ${provider.name} publishes no list of words to put it in.`, "You take it there yourself. Nothing is sent for you."] },
+    ],
+    links: [reportUrl ? { title: provider.ownerReports ? "Report there" : "Suggest a change", url: reportUrl, primary: true } : null,
+      web(provider.homepage) ? { title: `Visit ${provider.name}`, url: provider.homepage, primary: false } : null].filter(Boolean),
+  };
+
+  return {
+    id: provider.id,
+    name: provider.name,
+    letter: letterOf(provider.name),
+    host: host(provider.homepage),
+    kind: provider.ownerReports ? "Owner reports" : "Directory",
+    collects: provider.collects,
+    facts,
+    words,
+    reporting,
+    site: provider.ownerReports ? { title: "My default report site", toggle: `Use ${provider.name} for my reports`, on: context.defaultSite === provider.id } : null,
   };
 }

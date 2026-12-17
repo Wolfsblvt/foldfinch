@@ -8,7 +8,7 @@ import { bundleScript } from "../../../../design/direction/bundle.mjs";
 import { findAppStoreListing, parseAppStoreUrl } from "../../../../packages/compat-core/src/index.js";
 import { sampleFiles } from "../../../../design/direction/specimens.mjs";
 import { findApps, openLibrary, plainAnswer } from "../../../../packages/plain-answer/src/index.js";
-import { screenAnswer, screenLegend, screenReport, screenRows, screenSearch, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
+import { screenAnswer, screenData, screenLegend, screenReport, screenRows, screenSearch, screenSource, screenSources, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
 import { SIGHTINGS } from "../../../../packages/plain-answer/src/sightings.js";
 import { PlainURL } from "./url.js";
 
@@ -163,4 +163,26 @@ test("the stand-in keeps a web link's site as URL does, and refuses what is not 
     assert.deepEqual([plain.protocol, plain.host, plain.hostname, plain.pathname], [real.protocol, real.host, real.hostname, real.pathname], link);
   }
   for (const not of ["", "example.com/x", "/app/id1", "https://", "://x"]) assert.throws(() => new PlainURL(not), TypeError, not);
+});
+
+test("communities, a source's page, directory data and diagnostics answer as the modules do", () => {
+  const core = bare();
+  for (const [id, text] of Object.entries(files)) core("load", id, text);
+  const opened = openLibrary(files);
+  const saved = { worksonduo: "2026-12-17T09:30:00Z" };
+  assert.deepEqual(core("sources"), screenSources({ label: "Foldfinch" }));
+  for (const id of Object.keys(files)) {
+    const context = { saved, sample: true, defaultSite: null, now: Date.parse("2026-12-17T10:00:00Z") };
+    assert.deepEqual(core("source", id, JSON.stringify(context)), screenSource(opened, id, { ...context, label: "Foldfinch" }));
+  }
+  assert.equal(core("source", "nobody", "{}"), null);
+  const now = Date.parse("2026-12-17T10:00:00Z");
+  assert.deepEqual(core("data", JSON.stringify({ saved, now })), screenData(opened, { saved, now }));
+  const checked = core("diagnostics", JSON.stringify({ about: { version: "1.0", build: "7" }, device: { system: "iOS 27.1", model: "iPhone18,4" },
+    status: { duokits: "failed" }, copies: { worksonduo: { saved: "2026-12-17T09:30:00Z", checked: null, problem: null } }, built: { safari: true, share: false }, safariOn: "on" }));
+  assert.equal(checked.rows[0].value, "1.0 (7)");
+  assert.match(checked.rows.find((row) => row.title === "WorksOnDuo").value, /^\d+ apps, /);
+  assert.match(checked.rows.find((row) => row.title === "DuoKits").value, /^No copy on the device\./);
+  assert.equal(checked.rows.find((row) => row.title === "Safari section").value, "In this build. Turned on.");
+  assert.ok(checked.text.startsWith("Foldfinch: 1.0 (7)\n"));
 });

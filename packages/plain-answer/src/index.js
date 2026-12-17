@@ -54,7 +54,9 @@ export function openLibrary(texts) {
       unread.push(provider.id);
     }
   }
-  return { library: buildLibrary(snapshots), unread };
+  // Each provider's own last-updated date, kept beside the library for whoever says how old a copy is.
+  const updated = Object.fromEntries(Object.entries(snapshots).map(([id, snapshot]) => [id, snapshot.providerUpdatedAt ?? null]));
+  return { library: buildLibrary(snapshots), unread, updated };
 }
 
 /** @param {string} value */

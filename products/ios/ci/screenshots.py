@@ -100,9 +100,16 @@ SCENES = [
     ("native-lookup-dark", "native=1&tab=lookup", "dark"),
     ("native-answer-dark", f"native=1&detail=1&app={PETIT}", "dark"),
     ("native-disagree-dark", f"native=1&detail=1&app={NOTION}", "dark"),
+    ("native-communities", "native=1&tab=communities", "light"),
+    ("native-source", "native=1&tab=communities&source=worksonduo", "light"),
+    ("native-source-owners", "native=1&tab=communities&source=isitduoready", "light"),
+    ("native-settings", "native=1&tab=settings", "light"),
+    ("native-privacy", "native=1&tab=settings&guide=privacy", "light"),
+    ("native-diagnostics", "native=1&tab=settings&diag=1", "light"),
+    ("native-communities-dark", "native=1&tab=communities", "dark"),
 ]
 # Enough to judge the layout in a pose, or on another device, without repeating every screen.
-BRIEF = ("lookup", "answer", "settings", "disagree-dark", "native-lookup", "native-answer", "native-disagree-dark")
+BRIEF = ("lookup", "answer", "settings", "disagree-dark", "native-lookup", "native-answer", "native-disagree-dark", "native-communities", "native-settings")
 # Photographed unfolded as well: the Library beside an answer, and what the reading found beside the Library.
 UNFOLDED_TOO = ("library", "screenshots-read")
 # Scenes that are not drawn at once, and how many seconds longer each is given: reading pictures takes a while.

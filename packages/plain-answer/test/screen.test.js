@@ -5,7 +5,7 @@ import { searchApps } from "../src/library.js";
 import { PRESENTATION_WORDS } from "../src/reading.js";
 import { PROVIDERS } from "../../compat-core/src/index.js";
 import { openLibrary, plainAnswer } from "../src/index.js";
-import { screenAnswer, screenLegend, screenReport, screenRows, screenSearch, screenSummary, screenWords } from "../src/screen.js";
+import { screenAnswer, screenData, screenLegend, screenReport, screenRows, screenSearch, screenSource, screenSources, screenSummary, screenWords } from "../src/screen.js";
 
 const texts = Object.fromEntries(Object.entries(sampleFiles()).map(([id, file]) => [id, JSON.stringify(file)]));
 const { library } = openLibrary(texts);
@@ -181,4 +181,42 @@ test("a report goes to a community, the kind asked about first, and the default 
   // An app no directory lists can be suggested to each, and reported by an owner.
   assert.deepEqual(screenReport(library, UNLISTED, "missing").groups.map((group) => group.intent), ["missing", "tried"]);
   assert.equal(screenReport(library, NETFLIX, /** @type {any} */ ("else")).groups[0].intent, "tried");
+});
+
+test("communities list every source once, owners' sites first, and offer them as the default report site", () => {
+  const sources = screenSources();
+  const listed = sources.groups.flatMap((group) => group.sources.map((source) => source.id));
+  assert.deepEqual([...listed].sort(), PROVIDERS.map((provider) => provider.id).sort());
+  assert.ok(sources.groups[0].sources.every((source) => PROVIDERS.find((provider) => provider.id === source.id)?.ownerReports));
+  assert.equal(sources.site.choices[0].id, null);
+  assert.deepEqual(sources.site.choices.slice(1).map((choice) => choice.id), sources.groups[0].sources.map((source) => source.id));
+});
+
+test("a source's page counts what was read from it, and says how its words are shown", () => {
+  const opened = openLibrary(texts);
+  for (const provider of FEEDS) {
+    const page = screenSource(opened, provider.id, { sample: true });
+    assert.ok(page, provider.id);
+    const apps = [...library.apps.values()].filter((app) => app.observations.some((item) => item.provider === provider.id)).length;
+    assert.match(page.facts[0].lines[1], new RegExp(`^${apps} apps in this sample\\. `), provider.id);
+    assert.ok(page.words && page.words.rows.length > 0, provider.id);
+    for (const row of page.words.rows) assert.ok(row.ours.length > 0);
+    for (const link of page.reporting.links) assert.match(link.url, /^https?:\/\//);
+  }
+  const unread = screenSource(openLibrary({}), FEEDS[0].id, { status: { [FEEDS[0].id]: "failed" } });
+  assert.deepEqual(unread?.facts[1].lines, ["Not loaded yet."]);
+  assert.equal(screenSource(opened, "nobody"), null);
+  const reporting = PROVIDERS.find((provider) => !provider.feed);
+  if (reporting) assert.equal(screenSource(opened, reporting.id)?.words, null);
+});
+
+test("directory data says when each copy was updated and saved, and what is still loading or failed", () => {
+  const opened = openLibrary(texts);
+  const now = Date.parse("2026-12-17T10:00:00");
+  const [first, second] = FEEDS;
+  const data = screenData(opened, { saved: { [first.id]: "2026-12-17T09:30:00" }, status: { [second.id]: "pending" }, now });
+  assert.deepEqual(data.rows.map((row) => row.id), FEEDS.map((provider) => provider.id));
+  assert.match(data.rows[0].line, /downloaded today at 09:30\.$/);
+  assert.equal(data.rows[1].line, "Loading…");
+  assert.equal(screenData(openLibrary({}), { status: { [first.id]: "failed" } }).rows[0].line, "Couldn't load it. Try again when you're online.");
 });

@@ -69,6 +69,8 @@ actor Core {
     private var context: JSContext?
     /// When each provider's file, as the core holds it, was downloaded.
     private var held: [String: Date] = [:]
+    /// When each provider last answered, and why its last check gave nothing new, for the diagnostics.
+    private var checks: [String: (checked: Date?, problem: String?)] = [:]
     private var loaded: Set<String> = []
 
     /// Hands the core each provider's file as the store holds it now.
@@ -89,6 +91,7 @@ actor Core {
                     Task { _ = await store.copy(of: id, want: .current, have: nil) }
                 }
             }
+            checks[id] = (copy.checkedAt, copy.problem)
             if let text = copy.text, call("load", [id, text]) != nil {
                 held[id] = copy.savedAt
                 loaded.insert(id)
@@ -103,6 +106,7 @@ actor Core {
     ///
     /// - Returns: Whether the core now holds a file of that provider's, this one or an earlier one.
     func take(_ copy: FeedStore.Copy, for id: String) -> Bool {
+        checks[id] = (copy.checkedAt, copy.problem)
         if let text = copy.text, call("load", [id, text]) != nil {
             held[id] = copy.savedAt
             loaded.insert(id)
@@ -185,6 +189,25 @@ actor Core {
     }
 
     /// Calls one of the core's functions. Each answers with JSON, and with `null` for nothing.
+    /// When each copy the core holds was downloaded, as ISO text, for the sentences that say how current it is.
+    func saved() -> [String: String] {
+        held.mapValues { $0.formatted(.iso8601) }
+    }
+
+    /// Each provider's copy as the diagnostics tell it: when it was downloaded, when the provider last
+    /// answered, and why the last check gave nothing new. A missing value is JSON's null.
+    func copies() -> [String: [String: Any]] {
+        var all: [String: [String: Any]] = [:]
+        for id in Set(held.keys).union(checks.keys) {
+            all[id] = [
+                "saved": held[id].map { $0.formatted(.iso8601) as Any } ?? NSNull(),
+                "checked": checks[id]?.checked.map { $0.formatted(.iso8601) as Any } ?? NSNull(),
+                "problem": checks[id]?.problem.map { $0 as Any } ?? NSNull(),
+            ]
+        }
+        return all
+    }
+
     func call(_ name: String, _ arguments: [Any]) -> Data? {
         guard let core = engine()?.objectForKeyedSubscript("core"),
             let reply = core.invokeMethod(name, withArguments: arguments), reply.isString,
