@@ -31,6 +31,12 @@ export function blankApp(id, name = null) {
   return { id, name, developer: null, storefront: null, observations: [], reading: readApp([]), find: fold(name), findMore: "" };
 }
 
+/**
+ * Whether Apple made the app, going by the maker's name as a directory or the App Store gives it.
+ * @param {{ developer?: string | null } | null | undefined} app
+ */
+export const byApple = (app) => /^apple(?:[\s,.]|$)/i.test(app?.developer ?? "");
+
 /** The kinds a list can be narrowed to, in the order they are offered. `tested` cuts across the others. */
 export const FILTERS = /** @type {const} */ (["tested", "duo-specific", "fills-display", "mentioned", "letterboxed", "partial", "disagree", "listed", "unrecognized"]);
 

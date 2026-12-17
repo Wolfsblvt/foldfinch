@@ -18,6 +18,7 @@ import { FILTERS, blankApp, buildLibrary, nameFromLink, searchApps } from "../..
 import { BASIS_WORDS, PRESENTATION_WORDS, readApp } from "../../packages/plain-answer/src/reading.js";
 import { report, reportJson, reportLines, sourceWords } from "../../packages/plain-answer/src/report.js";
 import { NOTE_MAX, SIGHTINGS, readSeenList, seenOn, sightingById } from "../../packages/plain-answer/src/sightings.js";
+import { EXAMPLE_SAVED, EXAMPLE_SEEN } from "../../packages/plain-answer/src/examples.js";
 import { byApple, EXAMPLE_PICTURES, exampleStore, placeNames, placeStoreAnswer, readNames } from "./shots.js";
 
 /** @type {any} Injected by build.mjs: the sample, normalized by compat-core from the fixtures. */
@@ -112,16 +113,6 @@ export function useDirectories(held) {
   for (const watcher of watchers) watcher();
 }
 
-/**
- * What the person in the prototype saw themselves, so the screens that show a person's own observations
- * have something to show in a browser and in a photograph. Inside the app, with the real directories,
- * the person's own take their place.
- */
-const EXAMPLE_SEEN = readSeenList([
-  { id: "example-1", appId: 6776621908, name: "Petit Planet", saw: "bars", note: "Only when turned sideways.", at: "2026-12-09T18:20:00", system: "iOS 27.1", device: "iPhone18,4" },
-  { id: "example-2", appId: 363590051, name: "Netflix", saw: "fills", at: "2026-12-07T09:05:00", system: "iOS 27.1", device: "iPhone18,4" },
-]);
-
 /** @param {number} id @returns {App} */
 function getApp(id) {
   return library.apps.get(id) ?? { ...blankApp(id, named.get(id) ?? null), developer: makers.get(id) ?? null };
@@ -171,7 +162,7 @@ export function mount(container, options = {}) {
   const st = {
     surface: "app", layout: "compact", short: false, insets: NO_INSETS, status: false, theme: "light", text: "default", motion: "full",
     glass: "glass", tab: "lookup", view: "list", selected: /** @type {any} */ (null), picked: false,
-    saved: new Set([6776621908, 363590051]), defaultSite: /** @type {string | null} */ (null), scenario: "fresh",
+    saved: new Set(EXAMPLE_SAVED), defaultSite: /** @type {string | null} */ (null), scenario: "fresh",
     arrived: new Set(PROVIDERS.map((provider) => provider.id)), open: new Set(), section: sectionState(), lookup: lookupState(),
     query: "", filter: /** @type {string | null} */ (null), shown: PAGE, intro: false,
     auto: false, hold: false, sheet: /** @type {any} */ (null), appId: 6776621908,

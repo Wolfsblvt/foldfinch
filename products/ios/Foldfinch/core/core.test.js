@@ -8,7 +8,7 @@ import { bundleScript } from "../../../../design/direction/bundle.mjs";
 import { findAppStoreListing, parseAppStoreUrl } from "../../../../packages/compat-core/src/index.js";
 import { sampleFiles } from "../../../../design/direction/specimens.mjs";
 import { findApps, openLibrary, plainAnswer } from "../../../../packages/plain-answer/src/index.js";
-import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenGuide, screenLegend, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
+import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenGuide, screenLegend, screenLibrary, screenMyReport, screenPick, screenSeen, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
 import { SIGHTINGS } from "../../../../packages/plain-answer/src/sightings.js";
 import { PlainURL } from "./url.js";
 
@@ -186,6 +186,21 @@ test("communities, a source's page, directory data and diagnostics answer as the
   assert.equal(checked.rows.find((row) => row.title === "Safari section").value, "In this build. Turned on.");
   assert.ok(checked.text.startsWith("Foldfinch: 1.0 (7)\n"));
   assert.equal(checked.copy, screenDiagnostics().copy);
+});
+
+test("the library answers as the module does", () => {
+  const core = bare();
+  for (const [id, text] of Object.entries(files)) core("load", id, text);
+  const { library } = openLibrary(files);
+  const context = { saved: [core("rows")[0].id, 1441312371], known: { 1441312371: { name: "A Stranger" } }, filter: null, part: "apps" };
+  assert.deepEqual(core("library", JSON.stringify(context)), screenLibrary(library, context));
+  assert.deepEqual(core("library", JSON.stringify({ part: "seen" })), screenLibrary(library, { part: "seen" }));
+  // A photograph's library is the page's: the same apps kept, and the same things seen.
+  assert.deepEqual(core("pick", "netflix", JSON.stringify({ canAsk: true })), screenPick(library, "netflix", { canAsk: true }));
+  assert.equal(core("seen", 363590051, JSON.stringify({ sample: true })).items.length, 1);
+  assert.match(core("myReport", "example-1", JSON.stringify({ sample: true })).text, /^Petit Planet on iPhone Duo: /);
+  const pictured = core("library", JSON.stringify({ saved: core("examples").saved, part: "seen", sample: true }));
+  assert.deepEqual(pictured.seen.rows.map((row) => row.id), ["example-1", "example-2"]);
 });
 
 test("settings, privacy, appearance and the guides answer as the modules do", () => {

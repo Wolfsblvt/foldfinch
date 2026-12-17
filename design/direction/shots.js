@@ -48,11 +48,8 @@ const FURNITURE = ["apps", "default apps", "manage default apps on iphone", "sea
  */
 export const BUILT_IN = ["Settings", "Phone", "Messages", "Camera", "Photos", "Safari", "App Store", "Wallet", "Clock", "Find My", "Health", "Passwords"];
 
-/**
- * Whether Apple made the app, going by the maker's name as a directory or the App Store gives it.
- * @param {{ developer?: string | null } | null | undefined} app
- */
-export const byApple = (app) => /^apple(?:[\s,.]|$)/i.test(app?.developer ?? "");
+// Whether Apple made an app lives with the library's rules, where the native Library reads it too.
+export { byApple } from "../../packages/plain-answer/src/library.js";
 
 /**
  * One line of text as the device read it, with where it sits: the left and top edge of its box and the

@@ -18,6 +18,29 @@ final class Directories {
     enum Pick: Hashable {
         case app(Int)
         case legend
+        /// Adding apps from screenshots.
+        case shots
+    }
+
+    /// A sheet over the screen: what is on it, and for which app or kept observation.
+    enum Sheet: Identifiable, Hashable {
+        /// "Which app?": for the Library, or leading to "What do you see?".
+        case pick(forLibrary: Bool)
+        /// "What do you see?" for one app.
+        case seen(app: Int)
+        /// The person's note on something they kept.
+        case note(seen: String, app: Int)
+        /// "Your report" on something they kept.
+        case report(seen: String, app: Int)
+
+        var id: String {
+            switch self {
+            case .pick(let forLibrary): "pick-\(forLibrary)"
+            case .seen(let app): "seen-\(app)"
+            case .note(let seen, _): "note-\(seen)"
+            case .report(let seen, _): "report-\(seen)"
+            }
+        }
     }
 
     /// What is open from Settings.
@@ -36,12 +59,24 @@ final class Directories {
     }
 
     var place: Place = .lookup
+    /// Which part of the Library is on show: `apps` or `seen`.
+    var libraryPart = "apps"
+    /// What the Library is narrowed to: `tested`, a kind of answer, `nothing`, or nothing.
+    var libraryFilter: String?
+    /// Counts up whenever what the person saw changes, so what shows it asks again.
+    private(set) var seenChanged = 0
     /// The community whose page is open, by provider id.
     var source: String?
     /// What is open from Settings.
     var setting: Setting?
     var picked: Pick?
     var reporting: Ask?
+    var sheet: Sheet?
+    /// Which community "Your report" is written for, and whether it shows as text or JSON.
+    var reportSource: String?
+    var reportForm = "text"
+    /// What "Which app?" opens with already typed. Taken once.
+    var typedFirst = ""
     var query = ""
     /// The answer the list is narrowed to, or nothing for every app.
     var filter: String?
@@ -82,6 +117,8 @@ final class Directories {
         guard !opened else { return }
         opened = true
         readKept()
+        // A photograph keeps the page's example library, so the two can be set side by side.
+        if Launch.sample { saved = await Core.shared.examples() }
         appIcon = AppIcon.current
         let store = Launch.feeds
         let ids = await store.ids()
@@ -206,6 +243,85 @@ final class Directories {
         return await Core.shared.guide(which, built: Extensions.built, app: tryOn)
     }
 
+    // MARK: The Library
+
+    func library() async -> Core.Library? {
+        let unlisted = known.filter { rows[$0.key] == nil }
+        return await Core.shared.library(saved: saved, known: unlisted, status: status, filter: libraryFilter, part: libraryPart, sample: Launch.sample)
+    }
+
+    /// "Which app?" for what is typed. Apple's search is asked only when the person asks; see `askStore`.
+    func pick(_ typed: String, store: Core.Asked?, forLibrary: Bool) async -> Core.Pick? {
+        await Core.shared.pick(typed, canAsk: true, store: store, forLibrary: forLibrary)
+    }
+
+    /// Asks Apple's search for a name no directory has. A photograph asks nobody.
+    func askStore(_ name: String) async -> Core.Asked {
+        let apps = await AppSearch.shared.apps(named: name)
+        return Core.Asked(query: name, apps: apps)
+    }
+
+    /// The app the person chose in "Which app?": into the Library, or on to "What do you see?".
+    func chosen(_ row: Core.Pick.Row, forLibrary: Bool) {
+        if rows[row.id] == nil, let named = row.named {
+            known[row.id] = Core.Known(name: named, storefront: known[row.id]?.storefront, developer: row.developer)
+        }
+        if forLibrary {
+            sheet = nil
+            addByName(row.id)
+        } else {
+            sheet = .seen(app: row.id)
+        }
+    }
+
+    /// What the person saw of one app, with the words of the sheets that keep it.
+    func seen(of id: Int) async -> Core.SeenPart? {
+        await Core.shared.seen(id, name: known[id]?.name, sample: Launch.sample)
+    }
+
+    /// "Your report" on something the person kept, for the community and in the form chosen.
+    func myReport(_ seenId: String) async -> Core.MyReport? {
+        await Core.shared.myReport(seenId, source: reportSource, form: reportForm, defaultSite: defaultSite, sample: Launch.sample)
+    }
+
+    /// Keeps what the person saw of an app. An app they saw is one they have, so it goes into the Library too.
+    func keepSeen(appId: Int, saw: String, note: String?) async {
+        if !Launch.sample {
+            let name = rows[appId]?.name ?? known[appId]?.name
+            let developer = rows[appId]?.developer ?? known[appId]?.developer
+            _ = await SeenStore.shared.add(appId: appId, name: name, developer: developer, saw: saw, note: note)
+        }
+        if !saved.contains(appId) {
+            saved.append(appId)
+            keep()
+        }
+        seenChanged += 1
+        say("Kept as yours")
+    }
+
+    /// Sets or clears the person's note on something they kept.
+    func noteSeen(_ id: String, _ note: String) async {
+        if !Launch.sample { _ = await SeenStore.shared.note(id, note) }
+        seenChanged += 1
+        say(note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Note removed" : "Note kept")
+    }
+
+    func removeSeen(_ id: String) async {
+        if !Launch.sample { await SeenStore.shared.remove(id) }
+        seenChanged += 1
+        say("Removed")
+    }
+
+    /// Puts an app the person chose by name into the Library, and opens its answer. The name and maker it was
+    /// found under are kept with it when no directory lists it.
+    private func addByName(_ id: Int) {
+        let had = saved.contains(id)
+        if !had { saved.append(id) }
+        keep()
+        say(had ? "Already in your library" : "Added to your library")
+        picked = .app(id)
+    }
+
     // MARK: How the app looks
 
     /// Changes the app's icon. The system confirms the change itself; where it refuses, the icon stays and
@@ -266,6 +382,15 @@ final class Directories {
         saved = (kept["saved"] as? [Any] ?? []).compactMap { ($0 as? NSNumber)?.intValue }.filter { $0 > 0 }
         defaultSite = kept["defaultSite"] as? String
         inColour = (kept["colour"] as? String) != "none"
+        // An app no directory lists has only the name and maker it was found under, kept with it.
+        for entry in (kept["names"] as? [[Any]] ?? []).prefix(2000) {
+            guard entry.count >= 2, let id = (entry[0] as? NSNumber)?.intValue, id > 0,
+                let name = (entry[1] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty
+            else { continue }
+            let developer = entry.count > 2 ? (entry[2] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) : nil
+            known[id] = Core.Known(name: String(name.prefix(120)), storefront: known[id]?.storefront,
+                developer: developer.flatMap { $0.isEmpty ? nil : String($0.prefix(120)) })
+        }
     }
 
     /// Writes back only what this interface changes, and leaves the rest of the record as the page left it.
@@ -275,6 +400,11 @@ final class Directories {
         kept["saved"] = saved
         if let defaultSite { kept["defaultSite"] = defaultSite } else { kept["defaultSite"] = NSNull() }
         kept["colour"] = inColour ? "light" : "none"
+        // The names of kept apps no directory lists go with them, as the page keeps them.
+        kept["names"] = saved.compactMap { id -> [Any]? in
+            guard rows[id] == nil, let name = known[id]?.name else { return nil }
+            return [id, name, known[id]?.developer as Any? ?? NSNull()]
+        }
         guard let data = try? JSONSerialization.data(withJSONObject: kept), let text = String(data: data, encoding: .utf8) else { return }
         UserDefaults.standard.set(text, forKey: Self.keptKey)
     }
@@ -287,13 +417,15 @@ final class Directories {
     // MARK: A photograph
 
     /// Opens what a launch asked for by name, as in `native=1&detail=1&app=363590051`.
-    func show(scene: String) {
+    func show(scene: String) async {
         func asked(_ key: String) -> String? { Launch.asked(key, in: scene) }
         if let place = asked("tab").flatMap(Place.init(rawValue:)) { self.place = place }
         if let typed = asked("q") { query = typed.replacingOccurrences(of: "_", with: " ") }
         if let narrowed = asked("filter") { filter = narrowed }
         if asked("legend") == "1" { picked = .legend }
         if let id = asked("source") { source = id }
+        if asked("part") == "seen" { libraryPart = "seen" }
+        if asked("have") == "none" { saved = [] }
         if asked("diag") == "1" { setting = .diagnostics }
         switch asked("guide") {
         case "privacy"?: setting = .privacy
@@ -301,8 +433,19 @@ final class Directories {
         case let which?: setting = .guide(which)
         case nil: break
         }
+        if let typed = asked("pick") {
+            typedFirst = String(typed.replacingOccurrences(of: "_", with: " ").prefix(60))
+            sheet = .pick(forLibrary: false)
+        }
         guard let app = asked("app").flatMap({ Int($0) }) else { return }
         if asked("detail") == "1" { picked = .app(app) }
         if let focus = asked("report") { reporting = Ask(id: app, focus: focus) }
+        if asked("seen") == "add" { sheet = .seen(app: app) }
+        // "Your report" over the app's first kept observation, for one source and in one form.
+        if let source = asked("myreport") {
+            reportSource = String(source.prefix(40))
+            reportForm = asked("as") == "json" ? "json" : "text"
+            if let first = await seen(of: app)?.items.first { sheet = .report(seen: first.id, app: app) }
+        }
     }
 }

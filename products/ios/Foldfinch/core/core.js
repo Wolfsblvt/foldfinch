@@ -13,8 +13,9 @@
  */
 import { findApps, openLibrary, plainAnswer } from "../../../../packages/plain-answer/src/index.js";
 import { reportText } from "../../../../packages/plain-answer/src/report.js";
-import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenGuide, screenLegend, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
+import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenGuide, screenLegend, screenLibrary, screenMyReport, screenPick, screenSeen, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
 import { diagnostics, diagnosticsText } from "../../../../packages/plain-answer/src/diagnostics.js";
+import { EXAMPLE_SAVED, EXAMPLE_SEEN } from "../../../../packages/plain-answer/src/examples.js";
 import { SIGHTINGS, placeWords, readSeen, sightingSaid } from "../../../../packages/plain-answer/src/sightings.js";
 import { PROVIDERS } from "../../../../packages/compat-core/src/providers/registry.js";
 import { PlainURL } from "./url.js";
@@ -160,6 +161,42 @@ function answer(work) {
       directories, built: more.built ?? null, safariOn: more.safariOn ?? "unknown" });
     return { ...screenDiagnostics(), rows, text: diagnosticsText(rows, new Date().toISOString()) };
   }),
+  /**
+   * The Library: what the person keeps, or what they saw.
+   * @param {string} context  JSON: `saved`, `known` (names for apps no directory lists), `seen` (as stored),
+   *   `status`, `filter`, `part`, and `sample` for a photograph.
+   */
+  library: (context) => answer(() => {
+    const more = JSON.parse(context || "{}");
+    // A photograph shows the examples the page's photographs show, in place of what the person saw.
+    return screenLibrary(open().library, more.sample === true ? { ...more, seen: EXAMPLE_SEEN } : more);
+  }),
+  /**
+   * "Which app?" for what was typed.
+   * @param {string} typed
+   * @param {string} context  JSON: `canAsk`, `store` (what Apple's search answered) and `for`.
+   */
+  pick: (typed, context) => answer(() => screenPick(open().library, String(typed ?? ""), JSON.parse(context || "{}"))),
+  /**
+   * What the person saw of one app, and the words of the sheets that keep it.
+   * @param {number} id
+   * @param {string} context  JSON: `seen` (as stored), `name`, and `sample` for a photograph.
+   */
+  seen: (id, context) => answer(() => {
+    const more = JSON.parse(context || "{}");
+    return screenSeen(open().library, Number(id), more.sample === true ? { ...more, seen: EXAMPLE_SEEN } : more);
+  }),
+  /**
+   * "Your report" on one kept observation.
+   * @param {string} seenId
+   * @param {string} context  JSON: `seen` (as stored), `source`, `form`, `defaultSite`, `client`, and `sample`.
+   */
+  myReport: (seenId, context) => answer(() => {
+    const more = JSON.parse(context || "{}");
+    return screenMyReport(open().library, String(seenId), more.sample === true ? { ...more, seen: EXAMPLE_SEEN } : more);
+  }),
+  /** The apps a photograph's library keeps, as the page's photographs keep them. */
+  examples: () => answer(() => ({ saved: [...EXAMPLE_SAVED] })),
   /** Settings' rows and About. @param {string} context  JSON: `built` and `about`. */
   settings: (context) => answer(() => screenSettings(JSON.parse(context || "{}"))),
   /** What privacy means in the app, in full, with the public page behind it. */

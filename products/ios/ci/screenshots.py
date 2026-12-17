@@ -113,11 +113,19 @@ SCENES = [
     ("native-appearance", "native=1&tab=settings&guide=look", "light"),
     ("native-settings-dark", "native=1&tab=settings&end=1", "dark"),
     ("native-communities-dark", "native=1&tab=communities", "dark"),
+    ("native-library", "native=1&tab=library", "light"),
+    ("native-library-seen", "native=1&tab=library&part=seen", "light"),
+    ("native-library-empty", "native=1&tab=library&have=none", "light"),
+    ("native-library-dark", "native=1&tab=library", "dark"),
+    ("native-seen-add", f"native=1&detail=1&app={PETIT}&seen=add", "light"),
+    ("native-your-report", f"native=1&detail=1&app={PETIT}&myreport=worksonduo", "light"),
+    ("native-your-report-json", f"native=1&detail=1&app={PETIT}&myreport=isitduoready&as=json", "light"),
+    ("native-seen-pick", "native=1&tab=library&pick=petit", "light"),
 ]
 # Enough to judge the layout in a pose, or on another device, without repeating every screen.
-BRIEF = ("lookup", "answer", "settings", "disagree-dark", "native-lookup", "native-answer", "native-disagree-dark", "native-communities", "native-settings")
+BRIEF = ("lookup", "answer", "settings", "disagree-dark", "native-lookup", "native-answer", "native-disagree-dark", "native-communities", "native-settings", "native-library")
 # Photographed unfolded as well: the Library beside an answer, and what the reading found beside the Library.
-UNFOLDED_TOO = ("library", "screenshots-read")
+UNFOLDED_TOO = ("library", "screenshots-read", "native-library")
 # Scenes that are not drawn at once, and how many seconds longer each is given: reading pictures takes a while.
 SLOW = {"screenshots-read": 20}
 
