@@ -147,7 +147,7 @@ struct ShotsScreen: View {
             VStack(spacing: 0) {
                 ForEach(Array(asking.rows.enumerated()), id: \.offset) { index, row in
                     if index > 0 { Divider().overlay(Look.hairline).padding(.leading, 14) }
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(verbatim: row.title).font(.callout.weight(.semibold)).foregroundStyle(Look.ink)
                             Text(verbatim: row.line).font(.footnote).foregroundStyle(Look.inkSoft)
@@ -474,7 +474,9 @@ private struct LookupProgress: View {
             FlowRow(spacing: 14) {
                 ForEach(howFar.key, id: \.kind) { part in
                     HStack(spacing: 6) {
-                        Circle().fill(Self.fill(part.kind)).overlay { Circle().strokeBorder(Self.edge(part.kind), lineWidth: 1) }
+                        Self.swatch(part.kind)
+                            .clipShape(.circle)
+                            .overlay { Circle().strokeBorder(Self.edge(part.kind), lineWidth: 1) }
                             .frame(width: 8, height: 8)
                             .accessibilityHidden(true)
                         Text(verbatim: part.words).font(.footnote).monospacedDigit().foregroundStyle(Look.inkSoft)
@@ -496,8 +498,7 @@ private struct LookupProgress: View {
             let room = max(space.size.width - gaps, 0)
             HStack(spacing: 2) {
                 ForEach(shown, id: \.kind) { part in
-                    Rectangle()
-                        .fill(Self.fill(part.kind))
+                    Self.swatch(part.kind)
                         .overlay { Rectangle().strokeBorder(Self.edge(part.kind), lineWidth: 1) }
                         .frame(width: max(3, room * CGFloat(part.count) / CGFloat(max(howFar.total, 1))))
                 }
@@ -510,13 +511,15 @@ private struct LookupProgress: View {
         .clipShape(.rect(cornerRadius: 5))
     }
 
-    /// Found in the tint; to check in a lighter tint, edged; not found in a faint grey; waiting is the bar itself.
-    private static func fill(_ kind: String) -> Color {
+    /// Found in the tint; to check hatched in the tint and edged; not found in a faint grey; waiting is the
+    /// bar itself.
+    @ViewBuilder
+    private static func swatch(_ kind: String) -> some View {
         switch kind {
-        case "found": Look.tint
-        case "check": Look.tint.opacity(0.35)
-        case "none": Look.inkFaint.opacity(0.55)
-        default: Look.surfaceRaised
+        case "found": Rectangle().fill(Look.tint)
+        case "check": Hatch().clipped()
+        case "none": Rectangle().fill(Look.inkFaint.opacity(0.55))
+        default: Rectangle().fill(Look.surfaceRaised)
         }
     }
 
@@ -525,6 +528,24 @@ private struct LookupProgress: View {
         case "check": Look.tint
         case "waiting": Look.inkFaint
         default: .clear
+        }
+    }
+}
+
+/// Stripes in the tint, as the direction draws what needs a look: 2 points of tint in every 4, running up to
+/// the right.
+private struct Hatch: View {
+    var body: some View {
+        Canvas { context, size in
+            let period: CGFloat = 4 * 2.0.squareRoot()
+            var stripes = Path()
+            var x = -size.height
+            while x < size.width {
+                stripes.move(to: CGPoint(x: x, y: size.height))
+                stripes.addLine(to: CGPoint(x: x + size.height, y: 0))
+                x += period
+            }
+            context.stroke(stripes, with: .color(Look.tint), lineWidth: 2)
         }
     }
 }

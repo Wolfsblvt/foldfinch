@@ -15,11 +15,12 @@ struct FoldfinchApp: App {
                 // A photograph of what an action says and shows; see ActionPreview.
                 ActionPreview(asked: Launch.action)
             } else if Launch.native {
-                // The screens as system views, while they are rebuilt beside the page; see NativeApp.
+                // The screens as system views, what a build shows; see NativeApp.
                 NativeApp()
                     .task { FoldfinchShortcuts.updateAppShortcutParameters() }
             } else {
-                // The page draws to the display edges and keeps clear of the safe areas itself.
+                // The page, until it leaves the app: asked for by a photograph with `native=0`. It draws to the
+                // display edges and keeps clear of the safe areas itself.
                 DirectionView()
                     .ignoresSafeArea()
                     // The apps one sentence can carry are named to the system each time the app opens.

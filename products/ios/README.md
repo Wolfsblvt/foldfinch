@@ -2,13 +2,11 @@
 
 ## Meaning
 
-The Foldfinch app for iPhone and iPad, its Safari Web Extension, its Share Sheet action and its two actions for Siri and Shortcuts. **Today the app is a thin shell, not the product:** it shows the proposed [design direction](../../design/direction/README.md) full screen, so that direction can be judged on a real iPhone Duo with real safe areas and a real fold, and so the build and delivery path is proven before the interface is written natively. Carrying the direction does not make it accepted.
+The Foldfinch app for iPhone and iPad, its Safari Web Extension, its Share Sheet action and its two actions for Siri and Shortcuts. **The app's screens are native SwiftUI,** rebuilt from the accepted [design direction](../../design/direction/README.md); see [the native screens](#the-native-screens). The direction's page is still inside the app, shown full screen when a photograph asks for it, so each run can set the two side by side. It leaves the app once Wolf has used the native screens on his Duo.
 
-**The screens are being rebuilt in SwiftUI beside that page,** one place at a time. A build shows the page until the native screens are whole; see [the native screens](#the-native-screens-being-rebuilt).
+## The page inside the app, while it stays
 
-## What the shell does
-
-- Opens the bundled design direction as the prototype alone, edge to edge. The page fills the display, puts its controls where the system keeps room for them, and switches layout as the display changes shape.
+- Asked for with `native=0` in a photograph's scene, or with `Switches.nativeInterface` off, the app opens the bundled design direction as the prototype alone, edge to edge. The page fills the display, puts its controls where the system keeps room for them, and switches layout as the display changes shape.
 - **Looks up real apps.** It downloads the two directories' public data files, [WorksOnDuo and DuoKits](../../docs/providers.md), and keeps the last good copy of each on the device, so a lookup works offline and says how old its data is. It sends the communities nothing about the person or what they look up, keeps no cookies, and has no server of its own. A copy checked in the last 12 hours is not fetched again; **Settings → Check for newer data** asks now.
 - **Shows app icons.** They are behind a build switch, `Switches.iconsInApp` in [`Foldfinch/App/Switches.swift`](Foldfinch/App/Switches.swift), on by default; the list Siri offers has its own, off. Icons come from [Apple's lookup](../../docs/providers.md#apples-lookup-for-app-icons) by App Store ID, up to twenty apps per request and no faster than Apple's stated pace, so a screen of rows fills from one request and then stays: each icon is kept on the device for 30 days. Several apps in one request is [not a form Apple documents](../../docs/providers.md#the-list-form-used-and-not-documented-for-id); it is used by the owner's decision. Apple sees which App Store IDs were asked for, and nothing else. An icon appears in a row, and in an answer beside Apple's "Download on the App Store" badge, which opens the app's store page. An app without an icon keeps its lettered tile. **The badge is not in this repository.** The app fetches it from [the address Apple's own embed uses](../../docs/providers.md#apples-badge) and keeps it as long as Apple's answer allows; while it holds no badge it shows no icons and asks for none.
 - The page itself cannot reach the network. It asks the app for a directory's file by provider id, and for icons by App Store ID; the addresses come from the registry in `compat-core`, written into the bundle at build time, and from `IconStore`.
@@ -26,9 +24,9 @@ The Foldfinch app for iPhone and iPad, its Safari Web Extension, its Share Sheet
 - **Settings → Prototype controls** opens the prototype's own controls: surface, app, situation, appearance, text size. On the stand-in Safari and Share Sheet pages, which have no Settings, a round button in the lower corner opens them.
 - Launched with `-scene`, it opens one screen directly, for example `-scene "tab=settings&theme=dark"`. The keys are listed in the [design direction](../../design/direction/README.md). This is how one build is photographed on many screens. **A launch that names a scene reads the bundled sample and contacts no one**, so photographs are repeatable and cost the communities nothing.
 
-## The native screens, being rebuilt
+## The native screens
 
-The app's screens as system views, in [`Foldfinch/Native/`](Foldfinch/Native), built beside the page and switched off in a build: `Switches.nativeInterface` in [`Foldfinch/App/Switches.swift`](Foldfinch/App/Switches.swift). A photograph asks for them with `native=1` in its scene, so each run shows them beside the page's screens of the same name.
+The app's screens as system views, in [`Foldfinch/Native/`](Foldfinch/Native). A build shows them: `Switches.nativeInterface` in [`Foldfinch/App/Switches.swift`](Foldfinch/App/Switches.swift) is on. The page stays in the app until Wolf has used the native screens on his Duo. A photograph asks for it with `native=0` in its scene, so each run still shows the page's screens beside the native ones of the same name.
 
 - **Rebuilt so far:** Look Up with its search, counts and filters; one app's answer, with both drawings, what each source says and where owners report; the key to the drawings; the sheet that says where a report goes; Communities with each source's page and the default report site; and Settings with its directory data, Appearance, the setup screens for Siri and Shortcuts, the Share Sheet and Safari, Privacy and "Version and diagnostics"; and the Library with its counts, filters and Apple's own apps apart, "What I've seen", "Which app?" with Apple's search when asked, "What do you see?", a note, "Your report", and "What you saw" on an answer; and adding apps from screenshots, every stage of it, with the system's `PhotosPicker`. First use shows the ways in above Look Up's list until the person picks something, as the page does. App icons arrive over the letters as the page has them, and an answer shows Apple's badge beside its icon. SwiftUI cannot draw SVG data, so `Badge.swift` draws the badge's filled paths exactly as Apple's file gives them, and a badge using anything else is not drawn, which keeps every app on its letter.
 - **The words and the rules stay in the core.** A native screen asks the core what it shows and gets plain data back: [`screen.js`](../../packages/plain-answer/src/screen.js) in `plain-answer` gives a list its rows, the line above it and its filters, and an answer its parts. Swift decides how a part looks and never what it says. A test holds what the bundled script answers to those functions.
@@ -37,7 +35,8 @@ The app's screens as system views, in [`Foldfinch/Native/`](Foldfinch/Native), b
 - **The drawings are drawn in Swift,** line for line from [`draw.js`](../../packages/web-section/src/draw.js) in `web-section`, and the colours are the [sheet](../../design/sheet/README.md)'s. Symbols, glass, the text sizes and the size a person chose for text are the system's.
 - **It keeps what the page keeps.** The saved apps and the default report site are read from, and written to, the same record the page uses, so a person switching between the two interfaces sees the same shortlist.
 - **Adding from screenshots looks up as the page does.** The native screen hands the names no directory has to `NameLookups`, so the looking up goes on when the person leaves the app, and a review it was working on is there again after the app was ended. It says how far it is as the page does: what the directories found, a bar of what Apple found, what needs a look and what still waits, the minutes to go or when Apple will be asked again, and what happened while the person was away. What is found so far can be added while the rest is still looked up, and the Library keeps a line about the lookup until its apps are added.
-- **Not there yet:** the Share Sheet's own screen.
+- **Not there yet:** the Share Sheet's own screen. The Share Sheet is its own extension and still draws the page, so it looks as it did.
+- **What a person meets, against the page:** the bars are the system's, in a column beside the display folded; the page's own Settings → Prototype controls are not there; everything else is in the same place and says the same words. The saved apps and the default report site are the same record, so nothing kept is lost.
 - **Motion and larger text:** what moves is what the direction moves, between 150 and 380 ms; with Reduce Motion every change happens at once. App names and the words for answers wrap at larger sizes rather than being cut off, and the photographs show Look Up and an answer at an accessibility size. The page still opens by default; the native screens are switched on for photographs.
 - **Not seen on a device:** all of it. The photographs are of the simulator.
 
@@ -99,12 +98,12 @@ Two App Intents in the app itself, in [`Foldfinch/Actions/`](Foldfinch/Actions).
 
 ## What it is not
 
-- No native interface in a build yet. Everything a build shows is the web prototype, so it shows layout, wording, motion and folding, and says nothing about native performance or real Liquid Glass. The [native screens](#the-native-screens-being-rebuilt) are in the source, switched off.
+- Not yet without the page. The page, `DirectionView` and the bridge are still in the app, for photographs; the Share Sheet extension still draws its page.
 - No entitlements file. The build is unsigned; whether a signed build has the App Group is settled where it is signed. Until it has, the app and each extension keep their own copies of the directories.
 - No extension icons. None is drawn yet, so Safari's settings and the Share Sheet show the system's placeholder.
 - No decided refresh policy. The intervals are provisional and listed under [Decisions → Open](../../docs/DECISIONS.md#open).
 - No dark, tinted or clear look for the icon. Each of the three icons is one picture, and the system makes of it what it can.
-- It does not follow the system's text size. Use the prototype's own text-size control.
+- The page does not follow the system's text size. The native screens do.
 
 ## Layout
 
@@ -153,7 +152,7 @@ The build is unsigned. The bundle identifiers of the app and its extensions are 
 
 ## Photographs
 
-Each run photographs the simulator build with [`ci/screenshots.py`](ci/screenshots.py): every scene on the folded Duo, and a shorter set folded and turned, unfolded, and unfolded and upright. The files are named `duo-<pose>-<scene>.png`. The `action-*` photographs are the app launched with `-action`: what each action finds, says and shows, laid out on one screen. They are not Siri or Shortcuts. The `native-*` photographs are the [native screens](#the-native-screens-being-rebuilt), each showing what the page's scene of the same name shows.
+Each run photographs the simulator build with [`ci/screenshots.py`](ci/screenshots.py): every scene on the folded Duo, and a shorter set folded and turned, unfolded, and unfolded and upright. The files are named `duo-<pose>-<scene>.png`. The `action-*` photographs are the app launched with `-action`: what each action finds, says and shows, laid out on one screen. They are not Siri or Shortcuts. The `native-*` photographs are the [native screens](#the-native-screens), each showing what the page's scene of the same name shows; the page's scenes ask for the page with `native=0`.
 
 Started by hand with `only` filled in, a run photographs just the scenes whose name starts that way, each in every pose: `native` gives the native screens alone. Such a run makes no showcase pictures.
 

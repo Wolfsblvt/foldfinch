@@ -12,9 +12,14 @@ enum Launch {
     static let sample = !scene.isEmpty || !action.isEmpty
     /// The page and the actions read the same copies, so an answer heard is the answer seen.
     static let feeds = FeedStore(sample: sample)
-    /// The native screens in place of the page: for a build switched to them, and for a photograph whose
-    /// scene asks, as in `-scene "native=1&tab=lookup"`. See `Switches.nativeInterface`.
-    static let native = Switches.nativeInterface || asked("native", in: scene) == "1"
+    /// The native screens in place of the page: for a build switched to them, unless a photograph asks for
+    /// the page with `native=0`, and for a photograph that asks for them with `native=1`. See
+    /// `Switches.nativeInterface`.
+    static let native = switch asked("native", in: scene) {
+    case "0"?: false
+    case "1"?: true
+    default: Switches.nativeInterface
+    }
 
     /// One value of a scene, as `settings` for `tab` in `tab=settings&theme=dark`.
     static func asked(_ key: String, in scene: String) -> String? {

@@ -7,7 +7,7 @@ import SwiftUI
 /// display when it is folded or open and held wide, and along the top and bottom when it is held upright.
 /// Nothing here places a bar by hand.
 ///
-/// It is built beside the page while the screens are rebuilt one place at a time; see `Switches.nativeInterface`.
+/// A build shows it; the page stays beside it for photographs until it leaves the app. See `Switches.nativeInterface`.
 struct NativeApp: View {
     @State private var model = Directories()
     @Environment(\.scenePhase) private var phase

@@ -139,6 +139,10 @@ SCENES = [
     ("native-lookup-larger", "native=1&tab=lookup", "light-larger"),
     ("native-answer-larger", f"native=1&detail=1&app={PETIT}", "light-larger"),
 ]
+# A build shows the native screens. The page's scenes ask for the page with `native=0`, so each run still sets
+# the two side by side, under the same names, until the page leaves the app. Actions are not screens.
+SCENES = [(name, scene if name.startswith("native-") or scene.startswith("@") else f"native=0&{scene}", appearance)
+          for name, scene, appearance in SCENES]
 # Enough to judge the layout in a pose, or on another device, without repeating every screen.
 BRIEF = ("lookup", "answer", "settings", "disagree-dark", "native-lookup", "native-answer", "native-disagree-dark", "native-communities", "native-settings", "native-library")
 # Photographed unfolded as well: the Library beside an answer, and what the reading found beside the Library.
@@ -168,14 +172,15 @@ def showcase_wants(shots: list[dict], scenes: list[tuple]) -> tuple[list[tuple],
     """What the showcase needs beyond the scenes above: the scenes to add, and per pose the scenes it wants.
 
     A photograph the showcase asks for is the same as one taken anyway when the scene and the appearance
-    are the same. Each added scene costs the run about twenty seconds.
+    are the same. A showcase scene shows what a build shows, the native screens, so `native=1` is the same
+    as leaving it out. Each added scene costs the run about twenty seconds.
     """
-    names = {(scene, appearance): name for name, scene, appearance in scenes}
+    names = {(scene.removeprefix("native=1&"), appearance): name for name, scene, appearance in scenes}
     added: list[tuple] = []
     poses: dict[str, set[str]] = {}
     for shot in shots:
         for index, photograph in enumerate(shot["photographs"]):
-            key = (photograph["scene"], photograph.get("appearance", "light"))
+            key = (photograph["scene"].removeprefix("native=1&"), photograph.get("appearance", "light"))
             if key not in names:
                 names[key] = f"showcase-{shot['id']}" + (f"-{index + 1}" if len(shot["photographs"]) > 1 else "")
                 added.append((names[key], *key))

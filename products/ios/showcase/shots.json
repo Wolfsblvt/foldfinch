@@ -7,8 +7,8 @@
       "caption": "Look up an app and Foldfinch says in plain words how it runs on iPhone Duo. It names the source that says so, when that source checked, and what the answer rests on: here the app's build data, not a test on a Duo. Unfolded, the list stays beside the answer.",
       "marks": ["records"],
       "photographs": [
-        { "label": "Folded", "shows": "The answer for Petit Planet (App Store ID 6776621908), folded", "scene": "detail=1" },
-        { "label": "Unfolded", "shows": "The same answer beside the list, unfolded", "scene": "detail=1", "pose": "open" }
+        { "label": "Folded", "shows": "The answer for Petit Planet (App Store ID 6776621908), folded", "scene": "detail=1&app=6776621908" },
+        { "label": "Unfolded", "shows": "The same answer beside the list, unfolded", "scene": "detail=1&app=6776621908", "pose": "open" }
       ]
     },
     {
@@ -48,8 +48,8 @@
       "caption": "“Your report” shows everything one community would receive, as text for a form or as JSON. Foldfinch sends nothing: the owner copies it and takes it there. The app is named by its App Store ID.",
       "marks": ["records", "example"],
       "photographs": [
-        { "label": "As text, for WorksOnDuo", "shows": "“Your report” for Petit Planet, as text, with WorksOnDuo chosen", "scene": "detail=1&myreport=worksonduo" },
-        { "label": "As JSON, for Is it Duo-ready?", "shows": "“Your report” for Petit Planet, as JSON, with Is it Duo-ready? chosen", "scene": "detail=1&myreport=isitduoready&as=json" }
+        { "label": "As text, for WorksOnDuo", "shows": "“Your report” for Petit Planet, as text, with WorksOnDuo chosen", "scene": "detail=1&app=6776621908&myreport=worksonduo" },
+        { "label": "As JSON, for Is it Duo-ready?", "shows": "“Your report” for Petit Planet, as JSON, with Is it Duo-ready? chosen", "scene": "detail=1&app=6776621908&myreport=isitduoready&as=json" }
       ]
     },
     {
@@ -59,7 +59,7 @@
       "caption": "On an app's page in the App Store, Share and then “Check Duo compatibility” gives the same answer without leaving the store. The app is matched by the App Store ID in the shared link, never by its name.",
       "marks": ["records", "stand-in"],
       "photographs": [
-        { "label": "Folded", "shows": "The Share Sheet lookup for Netflix (App Store ID 363590051), drawn inside the app", "scene": "surface=share&app=363590051" }
+        { "label": "Folded", "shows": "The Share Sheet lookup for Netflix (App Store ID 363590051), drawn inside the app", "scene": "native=0&surface=share&app=363590051" }
       ]
     },
     {
@@ -81,7 +81,7 @@
       "marks": ["records", "example"],
       "photographs": [
         { "label": "Its page", "shows": "WorksOnDuo's page in Communities", "scene": "tab=communities&source=worksonduo" },
-        { "label": "A report for it", "shows": "“Your report” for Petit Planet, as text, with WorksOnDuo chosen", "scene": "detail=1&myreport=worksonduo" }
+        { "label": "A report for it", "shows": "“Your report” for Petit Planet, as text, with WorksOnDuo chosen", "scene": "detail=1&app=6776621908&myreport=worksonduo" }
       ]
     },
     {
@@ -92,7 +92,7 @@
       "marks": ["records", "example"],
       "photographs": [
         { "label": "Its page", "shows": "DuoKits' page in Communities", "scene": "tab=communities&source=duokits" },
-        { "label": "A report for it", "shows": "“Your report” for Petit Planet, as text, with DuoKits chosen", "scene": "detail=1&myreport=duokits" }
+        { "label": "A report for it", "shows": "“Your report” for Petit Planet, as text, with DuoKits chosen", "scene": "detail=1&app=6776621908&myreport=duokits" }
       ]
     },
     {
@@ -103,7 +103,7 @@
       "marks": ["records", "example"],
       "photographs": [
         { "label": "Its page", "shows": "Is it Duo-ready?'s page in Communities", "scene": "tab=communities&source=isitduoready" },
-        { "label": "A report for it", "shows": "“Your report” for Petit Planet, as text, with Is it Duo-ready? chosen", "scene": "detail=1&myreport=isitduoready" }
+        { "label": "A report for it", "shows": "“Your report” for Petit Planet, as text, with Is it Duo-ready? chosen", "scene": "detail=1&app=6776621908&myreport=isitduoready" }
       ]
     },
     {
@@ -114,7 +114,7 @@
       "marks": ["records", "example"],
       "photographs": [
         { "label": "Its page", "shows": "Fits Duo's page in Communities", "scene": "tab=communities&source=fitsduo" },
-        { "label": "A report for it", "shows": "“Your report” for Petit Planet, as text, with Fits Duo chosen", "scene": "detail=1&myreport=fitsduo" }
+        { "label": "A report for it", "shows": "“Your report” for Petit Planet, as text, with Fits Duo chosen", "scene": "detail=1&app=6776621908&myreport=fitsduo" }
       ]
     }
   ]

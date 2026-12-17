@@ -5,10 +5,10 @@
 /// defaults are looked at again when Apple answers the question put to it, or at App Review. One is
 /// about the on-device model. See docs/DECISIONS.md.
 enum Switches {
-    /// The screens as native SwiftUI, in place of the page in a web view. Off while the native screens are
-    /// not whole: a build then shows the page, and only a photograph that asks for them shows the native
-    /// ones. On, the places that are not rebuilt yet say so. See products/ios/README.md.
-    static let nativeInterface = false
+    /// The screens as native SwiftUI, in place of the page in a web view. On: a build shows the native
+    /// screens, and only a photograph that asks for the page with `native=0` shows it, to set the two side
+    /// by side until the page leaves the app. Off: a build shows the page. See products/ios/README.md.
+    static let nativeInterface = true
 
     /// App icons on the app's own screens, in rows and on an answer, with Apple's badge beside them.
     /// Off: the app asks Apple for no icon and no badge, and every app shows its letter instead.
