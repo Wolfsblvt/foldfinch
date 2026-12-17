@@ -7,6 +7,7 @@ import { glyph } from "../../packages/web-section/src/draw.js";
 import { EXAMPLES, mount, useDirectories } from "./app.js";
 import { followDirectories, hostPort } from "./live.js";
 import { PRESENTATION_WORDS } from "./reading.js";
+import { EXAMPLE_SCREENS, listLines } from "./shots.js";
 import { PROVIDERS } from "../../packages/compat-core/src/providers/registry.js";
 import { readSeenList } from "../../packages/plain-answer/src/sightings.js";
 
@@ -32,9 +33,7 @@ const POSES = {
 };
 const SURFACES = { app: "The app", safari: "Safari section", share: "Share Sheet" };
 const SCENARIOS = { fresh: "Up to date", loading: "Loading", down: "A source is down", offline: "Offline", first: "First use" };
-// The second place: the Library proposed for it, or the Shortlist the app ships.
-const YOURS = { library: "Library, chosen", shortlist: "Shortlist, as built" };
-const SHOTS = ["steps", "pick", "reading", "asking", "review", "offline", "blank", "done"];
+const SHOTS = ["steps", "pick", "reading", "asking", "review", "offline", "blank", "done", "read"];
 
 const PETIT = 6776621908, NETFLIX = 363590051, NOTION = 1232780281, MCD = 922103212, WHATSAPP = 310633997;
 const ABSENT = EXAMPLES.find((example) => example.label.includes("Nothing known"))?.id ?? PETIT;
@@ -61,14 +60,14 @@ const WALL = [
   { title: "Reporting", note: "Routes by what you want to say. A correction goes to its source.", pose: "outer", opts: { appId: PETIT, detail: true, report: "tried" } },
   { title: "Look Up, first use", note: "Three ways in, and the honest count.", pose: "outer", opts: { appId: PETIT, scenario: "first" } },
   { title: "Communities", note: "Owner communities first. Attribution and the default report site.", pose: "inner", opts: { appId: PETIT, tab: "communities" } },
-  { title: "Library", note: "In the Shortlist's place: your apps, each with its answer, and what you saw yourself.", pose: "outer", opts: { appId: PETIT, tab: "shortlist", saved: MINE } },
-  { title: "Library, empty", note: "Nothing yet, and the two ways to fill it.", pose: "outer", opts: { appId: PETIT, tab: "shortlist", saved: new Set() } },
-  { title: "From screenshots: the steps", note: "Leading to the list of apps in Settings is steps. The button opens the one page an app may open.", pose: "outer", opts: { appId: PETIT, tab: "shortlist", shotsAt: "steps" } },
-  { title: "From screenshots: what was found", note: "Unfolded, beside the library. What needs a look comes first: the first app is chosen and marked as a guess.", pose: "inner", opts: { appId: PETIT, tab: "shortlist", shotsAt: "review" } },
-  { title: "From screenshots: found, folded", note: "Names no directory has were looked up in the App Store on the way. Apple's own apps have a section.", pose: "outer", opts: { appId: PETIT, tab: "shortlist", shotsAt: "review" } },
-  { title: "From screenshots: the App Store can't be reached", note: "What the directories know is still found. The other names wait, and say so.", pose: "outer", opts: { appId: PETIT, tab: "shortlist", shotsAt: "review", storeDown: true } },
-  { title: "From screenshots: nothing readable", note: "Says what reads best, and offers to choose again.", pose: "outer", opts: { appId: PETIT, tab: "shortlist", shotsAt: "blank" } },
-  { title: "The Shortlist, as the app has it today", note: "Saved on the device, tallied by answer. The app keeps this until the Library is built.", pose: "outer", opts: { appId: PETIT, tab: "shortlist", yours: "shortlist" } },
+  { title: "Library", note: "Your apps, each with its answer, and what you saw yourself.", pose: "outer", opts: { appId: PETIT, tab: "library", saved: MINE } },
+  { title: "Library, empty", note: "Nothing yet, and the two ways to fill it.", pose: "outer", opts: { appId: PETIT, tab: "library", saved: new Set() } },
+  { title: "From screenshots: the steps", note: "Leading to the list of apps in Settings is steps. The button opens the one page an app may open.", pose: "outer", opts: { appId: PETIT, tab: "library", shotsAt: "steps" } },
+  { title: "From screenshots: what was found", note: "Unfolded, beside the library. What needs a look comes first: the first app is chosen and marked as a guess.", pose: "inner", opts: { appId: PETIT, tab: "library", shotsAt: "review" } },
+  { title: "From screenshots: found, folded", note: "Names no directory has were looked up in the App Store on the way. Apple's own apps have a section.", pose: "outer", opts: { appId: PETIT, tab: "library", shotsAt: "review" } },
+  { title: "From screenshots: asking the App Store", note: "Apple says how often it may be asked, so a long list takes minutes. It says how far it is, and can be stopped.", pose: "outer", opts: { appId: PETIT, tab: "library", shotsAt: "asking" } },
+  { title: "From screenshots: the App Store can't be reached", note: "What the directories know is still found. The other names wait, and say so.", pose: "outer", opts: { appId: PETIT, tab: "library", shotsAt: "review", storeDown: true } },
+  { title: "From screenshots: nothing readable", note: "Says what reads best, and offers to choose again.", pose: "outer", opts: { appId: PETIT, tab: "library", shotsAt: "blank" } },
   { title: "Loading", note: "One directory in, one still coming. The answer says which.", pose: "outer", opts: { appId: WHATSAPP, detail: true, scenario: "loading", hold: true } },
   { title: "A source is down", note: "It says it couldn't check, and offers to try again.", pose: "outer", opts: { appId: WHATSAPP, detail: true, scenario: "down" } },
   { title: "With app icons", note: "Stand-ins here. In the app, Apple's badge sits under the name and opens the store page.", pose: "outer", opts: { appId: NOTION, detail: true, onIcons: standInIcons } },
@@ -89,10 +88,7 @@ const ASKS = [
   ["Never picking a side.", "When sources differ the headline is “Sources disagree”, even if one side has the stronger basis. The alternative leads with the stronger side and notes the other."],
   ["Reports before sources.", "“Has anyone tried it on a Duo?” sits above the per-source list, because the lived evidence is the part that is missing. Too forward, or right?"],
   ["Unfolding adds, never rearranges.", "The answer keeps its place and size on the trailing half; the list arrives beside it, split on the hinge. Half-folded changes nothing."],
-  ["Four places.", "Look Up, Shortlist, Communities, Settings. Communities is a destination of its own, not a page inside Settings."],
-  ["Your library, in the Shortlist's place.", "Both are “apps I care about, with their Duo answer”, so the proposal is one list: the Shortlist becomes the Library, the bookmark becomes “Add to library”, and “What I've seen” sits beside it. The other way keeps the Shortlist and adds a fifth place."],
-  ["Asking Apple only on a tap.", "Names the directories have are placed on the device. Names they don't have are listed, and one button looks them all up in the App Store, saying that this sends those names to Apple. The other way asks at once, as Siri does for one name."],
-  ["A name that is not certain starts as left out.", "When a name fits several apps, or one app that is not called exactly that, nothing is chosen for you. The other way picks the first, which the trial found right nine times in ten."],
+  ["Four places.", "Look Up, Library, Communities, Settings. Communities is a destination of its own, not a page inside Settings."],
   ["App icons.", "Lettered tiles here, real icons in the app: from Apple, beside Apple's badge in an answer. Say if the icon in a row and the badge under the name sit right."],
   ["Temperature.", "Calm neutral surfaces, one colour per kind of answer, glass only on controls. Say if you want more character than this."],
 ];
@@ -119,7 +115,7 @@ function appSelect(/** @type {number} */ value, /** @type {(id: number) => void}
 }
 
 function board() {
-  const view = { surface: "app", pose: "outer", appId: PETIT, scenario: "fresh", theme: "light", text: "default", motion: "full", glass: "glass", yours: "library", saved: MINE };
+  const view = { surface: "app", pose: "outer", appId: PETIT, scenario: "fresh", theme: "light", text: "default", motion: "full", glass: "glass", saved: MINE };
   const screen = el("div", { class: "screen" });
   const device = el("div", { class: "device", "data-pose": view.pose }, screen, el("div", { class: "cam" }), el("div", { class: "crease" }));
   /** @type {ReturnType<typeof mount>} */ let live;
@@ -146,7 +142,6 @@ function board() {
       control("Device", segmented({ outer: "Folded", inner: "Unfolded" }, view.pose, fold)),
       control("App", appSelect(view.appId, (appId) => { view.appId = appId; live.set({ appId, picked: true, view: "detail" }); })),
       control("Situation", segmented(SCENARIOS, view.scenario, (scenario) => { view.scenario = scenario; live.set({ scenario }); })),
-      control("Second place", segmented(YOURS, view.yours, (yours) => { view.yours = yours; remount(); })),
       control("Appearance", segmented({ light: "Light", dark: "Dark" }, view.theme, (theme) => { view.theme = theme; live.set({ theme }); })),
       control("Text", segmented({ default: "Default", large: "Larger" }, view.text, (text) => { view.text = text; live.set({ text }); })),
       control("Motion", segmented({ full: "Full", reduced: "Reduced" }, view.motion, (motion) => { view.motion = motion; live.set({ motion }); })),
@@ -158,9 +153,9 @@ function board() {
     const pose = POSES[/** @type {keyof typeof POSES} */ (item.pose)];
     const scale = 0.5;
     const holder = el("div", { class: "thumb-scale", style: `width:${pose.width}px;height:${pose.height}px;transform:scale(${scale})`, inert: true });
-    mount(holder, { layout: pose.layout, insets: pose.insets, status: true, hold: true, motion: "reduced", yours: "library", saved: MINE, ...item.opts });
+    mount(holder, { layout: pose.layout, insets: pose.insets, status: true, hold: true, motion: "reduced", saved: MINE, ...item.opts });
     wall.append(el("button", { class: "thumb", onclick: () => {
-      Object.assign(view, { surface: "app", scenario: "fresh", theme: "light", yours: "library", saved: MINE }, item.opts, { pose: item.pose });
+      Object.assign(view, { surface: "app", scenario: "fresh", theme: "light", saved: MINE }, item.opts, { pose: item.pose });
       device.dataset.pose = item.pose;
       remount({ ...item.opts, hold: false });
       rebuildControls();
@@ -197,10 +192,10 @@ function board() {
     el("ul", { class: "asks" }, ...ASKS.map(([title, body]) => el("li", {}, el("b", {}, title + " "), body)))));
 }
 
-const TAB_IDS = ["lookup", "shortlist", "library", "communities", "settings"];
+const TAB_IDS = ["lookup", "library", "communities", "settings"];
 
 /**
- * Reads a scene from the address, as in `#solo?tab=shortlist&theme=dark`, so one screen can be opened
+ * Reads a scene from the address, as in `#solo?tab=library&theme=dark`, so one screen can be opened
  * directly: by a link, or by the iOS shell when a build is photographed. Anything it does not know is ignored.
  */
 function scene() {
@@ -218,12 +213,10 @@ function scene() {
       ...(asked.get("icons") === "1" ? { onIcons: standInIcons } : {}),
       // `shared=other` shows the Share Sheet lookup's answer to a link that is not an app's page.
       ...(asked.get("shared") === "other" ? { sharedOther: "example.com" } : {}) },
-    // `library=0` shows the Shortlist the app ships in place of the Library proposed for it.
-    yours: asked.get("library") === "0" ? "shortlist" : "library",
-    first: { ...one("tab", TAB_IDS), ...(asked.get("tab") === "library" ? { tab: "shortlist" } : {}), ...one("report", ["tried", "wrong", "missing"]),
-      // `shots=<stage>` opens adding from screenshots at that stage; `part=seen` shows the Library's other half;
-      // `have=none` empties the library.
-      ...(SHOTS.includes(asked.get("shots") ?? "") ? { tab: "shortlist", shotsAt: asked.get("shots") === "offline" ? "review" : asked.get("shots"), storeDown: asked.get("shots") === "offline" } : {}),
+    first: { ...one("tab", TAB_IDS), ...one("report", ["tried", "wrong", "missing"]),
+      // `shots=<stage>` opens adding from screenshots at that stage, and `shots=read` has whoever hosts the page
+      // read the made-up screens; `part=seen` shows the Library's other half; `have=none` empties the library.
+      ...(SHOTS.includes(asked.get("shots") ?? "") ? { tab: "library", shotsAt: asked.get("shots") === "offline" ? "review" : asked.get("shots"), storeDown: asked.get("shots") === "offline" } : {}),
       ...(asked.get("part") === "seen" ? { part: "seen" } : {}), ...(asked.get("have") === "none" ? { saved: new Set() } : {}),
       ...(asked.get("detail") === "1" ? { detail: true } : {}), ...(asked.get("open") === "1" ? { sectionOpen: true } : {}),
       // `guide=safari`, `guide=share` or `guide=siri` opens that setup screen.
@@ -248,12 +241,12 @@ function scene() {
 }
 
 /**
- * @param {{ sample: boolean, extensions?: unknown, seen?: unknown, version?: unknown, build?: unknown, system?: unknown, device?: unknown, icon?: unknown, kept: { saved?: unknown, defaultSite?: unknown, intro?: unknown, colour?: unknown } } | null} [host]
+ * @param {{ sample: boolean, extensions?: unknown, seen?: unknown, version?: unknown, build?: unknown, system?: unknown, device?: unknown, icon?: unknown, kept: { saved?: unknown, names?: unknown, defaultSite?: unknown, intro?: unknown, colour?: unknown } } | null} [host]
  *   What the app said when asked, or nothing in a browser.
  */
 function solo(host = null) {
   const asked = scene();
-  // Inside the app, with the real directories, the prototype's example app and its made-up shortlist give
+  // Inside the app, with the real directories, the prototype's example app and its made-up library give
   // way to what the person kept. With the bundled sample, and in a browser, the examples stay.
   const port = hostPort(), ports = /** @type {any} */ (globalThis).webkit?.messageHandlers, keeper = ports?.settings, system = ports?.system;
   const real = Boolean(port && host && !host.sample);
@@ -263,6 +256,8 @@ function solo(host = null) {
   const askIcons = ports?.icons ? (ids, size) => ports.icons.postMessage({ ids, size }) : null;
   const kept = {
     saved: Array.isArray(host?.kept.saved) ? host.kept.saved.filter((id) => Number.isSafeInteger(id) && id > 0) : [],
+    // The name and maker of each kept app that no directory lists. The page checks them as input when it takes them.
+    names: Array.isArray(host?.kept.names) ? host.kept.names : [],
     defaultSite: typeof host?.kept.defaultSite === "string" ? host.kept.defaultSite : null,
     intro: host?.kept.intro !== false,
     // The colour code on drawings stays on unless the person turned it off.
@@ -283,15 +278,29 @@ function solo(host = null) {
   const device = host ? { system: plain(host.system), model: plain(host.device) } : null;
   let seen = readSeenList(host?.seen);
   /** @returns {Record<string, any>} */
+  let chosen = 0;
   // Apple's App Store search, through the app, for an app no directory lists. Its answer is input like any other.
   const store = {
     ...(ports?.store ? { onStore: (/** @type {string} */ name) => ports.store.postMessage({ name }).then(readStore) } : {}),
+    // The pictures a person chooses, read by the app on the device: what comes back is each picture's lines of
+    // text with their places, and never a picture. Which lines are the list is decided here. A sample launch
+    // has no person to choose, so the app draws the made-up screens and reads those back the same way.
+    ...(ports?.shots ? { onShots: () => ports.shots.postMessage(host?.sample ? { draw: EXAMPLE_SCREENS } : { choose: true })
+      // Each choice numbers its pictures apart from the ones before it, since more can be added to a review.
+      .then((/** @type {any} */ reply) => {
+        if (!Array.isArray(reply?.pictures)) return null;
+        chosen += 1;
+        return listLines(reply.pictures.map((/** @type {any} */ picture, /** @type {number} */ index) => ({ ...picture, id: `${chosen}.${index + 1}` })));
+      }) } : {}),
     // The system's share sheet, through the app, for the person's own report. Asked only when they tap Share.
     ...(ports?.share ? { onShare: (/** @type {object} */ what) => ports.share.postMessage(what) } : {}),
   };
   const realOptions = () => !real ? store : {
     ...store,
-    saved: new Set(kept.saved), defaultSite: kept.defaultSite, intro: kept.intro, colour: kept.colour,
+    saved: new Set(kept.saved), names: kept.names, defaultSite: kept.defaultSite, intro: kept.intro, colour: kept.colour,
+    // One name of many from a person's screenshots, at the pace Apple states. The app says when Apple refused.
+    ...(ports?.store ? { onStoreName: (/** @type {string} */ name) => ports.store.postMessage({ name, listed: true })
+      .then((/** @type {any} */ reply) => ({ apps: readStore(reply), problem: ["wait", "unreachable"].includes(reply?.problem) ? reply.problem : null })) } : {}),
     appIcon: iconNow(host?.icon) ?? "night",
     onAppIcon: (/** @type {string} */ id) => keeper?.postMessage({ icon: id }).then((/** @type {any} */ reply) => iconNow(reply?.icon)) ?? Promise.resolve(null),
     onRefresh: () => directories?.refresh(),
@@ -304,11 +313,9 @@ function solo(host = null) {
     ...(mine ? { onSeen: (/** @type {object} */ change) => mine.postMessage(change).then(readMine).then((/** @type {any[]} */ list) => (seen = list)) } : {}),
   };
   const dark = matchMedia("(prefers-color-scheme: dark)");
-  // In a browser the Library shows, as proposed. Inside the app the second place stays the Shortlist: the
-  // Library is not built there, and it is not part of what testers are given.
-  const view = { surface: "app", appId: PETIT, scenario: "fresh", theme: dark.matches ? "dark" : "light", text: "default", yours: port ? "shortlist" : asked.yours,
-    // A made-up library, where the Library shows: a few of the sample's apps, and one no directory lists.
-    ...(port || asked.yours !== "library" ? {} : { saved: MINE }), ...asked.view };
+  const view = { surface: "app", appId: PETIT, scenario: "fresh", theme: dark.matches ? "dark" : "light", text: "default",
+    // A made-up library wherever the sample shows: a few of its apps, and one no directory lists.
+    ...(real ? {} : { saved: MINE }), ...asked.view };
   const holder = el("div", { class: "solo" });
   // The app fills the display and is told where the system draws over it. Each probe measures two safe areas.
   const lead = el("div", { class: "solo-probe is-lead" }), trail = el("div", { class: "solo-probe is-trail" });
@@ -338,7 +345,6 @@ function solo(host = null) {
     control("Surface", segmented(SURFACES, view.surface, (surface) => { view.surface = surface; remount(); })),
     control("App", appSelect(view.appId, (appId) => { view.appId = appId; live.set({ appId, picked: true, view: "detail" }); })),
     control("Situation", segmented(SCENARIOS, view.scenario, (scenario) => { view.scenario = scenario; live.set({ scenario }); })),
-    ...(port ? [] : [control("Second place", segmented(YOURS, view.yours, (yours) => { view.yours = yours; remount(); }))]),
     control("Appearance", segmented({ light: "Light", dark: "Dark" }, view.theme, (theme) => { view.theme = theme; live.set({ theme }); paint(); })),
     control("Text", segmented({ default: "Default", large: "Larger" }, view.text, (text) => { view.text = text; live.set({ text }); })),
     el("div", { style: "display:flex;gap:18px;align-items:center;justify-content:space-between" },

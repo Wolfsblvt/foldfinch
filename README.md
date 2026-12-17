@@ -29,7 +29,7 @@ If you want to follow along or help, [the vision](docs/VISION.md) says where thi
 | App Store app | "Check Duo compatibility" in the Share Sheet. On an iPhone Duo this is the way in |
 | Safari on iPhone and iPad | A compatibility section on App Store pages, with the evidence behind it, wherever Safari shows the page. An iPhone Duo was seen to open the App Store app instead |
 | Siri, Shortcuts, the Action button | Say an app's name to hear what the sources know. Say what you see, and it is kept on your device as your own, ready to report |
-| The app | Look up any app, keep a shortlist and what you have seen yourself, and find the communities behind the data |
+| The app | Look up any app, keep a library of the apps you have, filled from screenshots of your list of apps, and what you have seen yourself, and find the communities behind the data |
 | Later: Chrome and macOS Safari | The same section on desktop |
 
 ## Reading an answer

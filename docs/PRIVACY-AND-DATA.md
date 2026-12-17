@@ -2,7 +2,7 @@
 
 ## Meaning
 
-What Foldfinch does with data, for someone deciding whether to install it and for whoever reviews it. Foldfinch has no account, no server of its own and no analytics. It downloads two public directories, asks Apple for app icons and, when you ask it to, for an app's name. Everything you keep in it stays on your device until you copy or share it yourself. This page lists every request the app makes and everything it keeps. It describes the app as built from this repository, and it changes in the same commit as the code it describes. The technical detail of each request is in the [provider notes](providers.md).
+What Foldfinch does with data, for someone deciding whether to install it and for whoever reviews it. Foldfinch has no account, no server of its own and no analytics. It downloads two public directories, asks Apple for app icons and, when you ask it to, for an app's name or for the names it read from screenshots you chose. Everything you keep in it stays on your device until you copy or share it yourself. This page lists every request the app makes and everything it keeps. It describes the app as built from this repository, and it changes in the same commit as the code it describes. The technical detail of each request is in the [provider notes](providers.md).
 
 ## In short
 
@@ -10,7 +10,8 @@ What Foldfinch does with data, for someone deciding whether to install it and fo
 - **No server of ours.** Foldfinch has none. Nothing you do in the app is sent to the people who make it.
 - **No analytics, no ads, no tracking.** The app contains no analytics or advertising code and no third-party code at all.
 - **What you look up stays with you.** Looking an app up reads the copy of the directories on your device.
-- **What you keep stays with you.** Your shortlist and what you saw yourself are stored on your device. A report leaves only when you copy or share it.
+- **What you keep stays with you.** Your library and what you saw yourself are stored on your device. A report leaves only when you copy or share it.
+- **Screenshots you choose are read on your device.** The pictures go nowhere and are not kept. Only the app names that the directories on your device do not have are sent to Apple's App Store search.
 
 ## What leaves your device
 
@@ -22,9 +23,10 @@ Each of these is a plain web request. None carries an account, a cookie, an adve
 | The app shows a list or an answer with app icons | Apple: `itunes.apple.com`, and Apple's image host | The App Store IDs of the apps on that screen, up to twenty at a time | To show each app's icon |
 | Now and then, while icons are shown | Apple: `toolbox.marketingtools.apple.com` | A request for Apple's "Download on the App Store" badge. Nothing else | Apple's terms want the badge beside an app's icon |
 | You ask Siri or Shortcuts about an app the directories on your device do not name, or you tap "Look for … in the App Store" when adding what you saw | Apple: `itunes.apple.com` | The app name you said or typed, or its App Store ID, and your device's region | To find the app and its App Store ID |
+| You add apps from screenshots of your list of apps | Apple: `itunes.apple.com` | Each app name read from the pictures that the directories on your device do not have, one request for each, and your device's region. Never a picture, and never a name a directory already has | To find those apps and their App Store IDs |
 | You tap a link | The site the link names, in your browser | Whatever your browser sends. Foldfinch adds nothing to the link | You asked to go there |
 
-The name search is the one place where something you typed or said leaves the device, and the app says so where it happens.
+The name search is the one place where something you typed or said, or a name read from a picture you chose, leaves the device. The app says so where it happens: for screenshots, before you choose them.
 
 **Nothing is sent to a community for you.** A report of what you saw is text on your screen. It goes somewhere only when you copy it, share it, or paste it into a community's own form. [The report format](report-format.md) lists exactly what a report contains.
 
@@ -32,15 +34,16 @@ The name search is the one place where something you typed or said leaves the de
 
 | What | Where | How long |
 | --- | --- | --- |
-| Your shortlist, your default report site, whether the colour code is on, and whether you dismissed the first-use cards | The app's own settings | Until you change them or delete the app |
+| Your library: the App Store IDs of the apps you added, and the name and maker of each one no directory lists. Your default report site, whether the colour code is on, and whether you dismissed the first-use cards | The app's own settings | Until you change them or delete the app |
+| Screenshots you choose, to add apps from them | In memory only, one picture at a time while it is read | Not kept. The app writes no picture anywhere, and you can delete the screenshots from Photos afterwards |
 | Which of the three app icons you chose | The system keeps it with the app | Until you change it or delete the app |
 | What you saw yourself: the app, which of six things you saw, your note, the date, the iOS version and the device's model code | The app's own storage. It is part of a device backup, because it is yours and worth keeping | Until you remove an observation or delete the app. At most 500 are kept |
-| The names of apps you asked Siri or Shortcuts about, so they can be named and so Siri can offer them | The app's own settings; Siri is given the names on the device | The last 40 you asked about and up to 300 names found through Apple's search |
+| The names of apps you asked Siri or Shortcuts about, so they can be named and so Siri can offer them | The app's own settings; Siri is given the names on the device | The last 40 you asked about and up to 300 names found through Apple's search from Siri, Shortcuts or "Look for … in the App Store". Names found from screenshots are not among them |
 | A copy of each directory's public data | The app's own storage, left out of backups | Until a newer copy replaces it |
 | App icons and Apple's badge | The app's cache, which the system may clear | Icons for 30 days, the badge for as long as Apple's answer says |
 | A report you share as a file | The app's temporary folder, which the system clears | Until the system clears it |
 
-Deleting the app removes all of it. Foldfinch asks for no permission to your contacts, photos, location, microphone or camera, and reads none of them.
+Deleting the app removes all of it. Foldfinch asks for no permission to your contacts, photo library, location, microphone or camera. The only pictures it is handed are the screenshots you choose yourself, in the system's photo picker, which runs outside the app: it sees no other photo, and asks for no access to your library.
 
 ## Siri, Shortcuts and the on-device model
 
@@ -57,7 +60,7 @@ Both may download the two directories' public files, as in the table above, and 
 
 ## Diagnostics
 
-Settings → About → Version opens "Version and diagnostics", which shows which build and system this is, the device's model code, how many apps each directory's copy lists and when it was downloaded, why the last check failed if it did, and whether the extensions are in the build. "Copy diagnostics" puts that on the clipboard. It contains nothing about you, your shortlist, what you looked up or what you saw. It is sent nowhere unless you send it.
+Settings → About → Version opens "Version and diagnostics", which shows which build and system this is, the device's model code, how many apps each directory's copy lists and when it was downloaded, why the last check failed if it did, and whether the extensions are in the build. "Copy diagnostics" puts that on the clipboard. It contains nothing about you, your library, what you looked up or what you saw. It is sent nowhere unless you send it.
 
 ## If you install through TestFlight
 

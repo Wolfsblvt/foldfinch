@@ -6,13 +6,16 @@
  * rule Siri's actions use (`findApps`): exactly one app called that is taken, anything else is put to
  * the person. What is kept is always the App Store ID of an app they left ticked or chose.
  *
- * Reading the pictures is the app's work, on the device. This module starts from the lines it read.
- * Pure functions, so the rules can be tested without a picture.
+ * Reading the pictures is the app's work, on the device: it hands over every line of text it found with
+ * where the line sits. Which of those lines are the list of apps is decided here, by where they sit and
+ * not by what they say, so it holds in any language the system speaks. Pure functions, so the rules can
+ * be tested without a picture.
  *
- * What the reading owes this module, seen on an iPhone Duo's own screens on 16 December 2026: only the
- * lines of the list itself. Unfolded, Settings shows its own sections beside the list of apps, and those
- * are not apps. A name under the search field at the bottom is smeared by the glass, and is dropped: the
- * next screenshot has it whole.
+ * What a list looks like, seen on an iPhone Duo's own screens on 16 December 2026. The names start at one
+ * left edge, one to a row. Unfolded, Settings shows its own sections in a column to the left of the list,
+ * and those are not apps. A title, the clock, the letters between the rows and down the side, and the
+ * words in a search field all start somewhere else. One row of the list in Settings is not an app and has
+ * a second, smaller line under it. A name under the search field at the bottom is smeared by the glass.
  */
 import { findApps } from "../../packages/plain-answer/src/index.js";
 import { blankApp } from "./library.js";
@@ -31,15 +34,17 @@ import { blankApp } from "./library.js";
 export const OFFERED = 5;
 
 /**
- * Words on the two lists themselves, not apps: as an iPhone Duo shows them in English. The lists in the
- * other languages the system speaks come with the native reading.
+ * Words on the two lists themselves, not apps: as an iPhone Duo shows them in English. Where a line sits
+ * already tells most of them from an app in any language (`listLines`); these catch what is left, and a
+ * picture read without places.
  */
 const FURNITURE = ["apps", "default apps", "manage default apps on iphone", "search apps", "search", "app library"];
 
 /**
- * Apps that come with the system. A stand-in list, in English. They are looked up like any other name,
- * and shown in a section of their own. One with no page in the App Store has no App Store ID, so no
- * directory can list it and it cannot be kept.
+ * Apps that come with the system, by their English names. They are looked up like any other name, and
+ * shown in a section of their own. One with no page in the App Store has no App Store ID, so no directory
+ * can list it and it cannot be kept. This list only words the line that says so: in another language such
+ * a name is looked up the same way, and is listed with the names that were not found.
  */
 export const BUILT_IN = ["Settings", "Phone", "Messages", "Camera", "Photos", "Safari", "App Store", "Wallet", "Clock", "Find My", "Health", "Passwords"];
 
@@ -48,6 +53,109 @@ export const BUILT_IN = ["Settings", "Phone", "Messages", "Camera", "Photos", "S
  * @param {{ developer?: string | null } | null | undefined} app
  */
 export const byApple = (app) => /^apple(?:[\s,.]|$)/i.test(app?.developer ?? "");
+
+/**
+ * One line of text as the device read it, with where it sits: the left and top edge of its box and the
+ * box's size, each as a part of the picture's width or height.
+ * @typedef {{ text: string, x: number, y: number, w: number, h: number }} Placed
+ *
+ * One picture as the device read it. `aspect` is its width over its height: pictures of one shape show
+ * one layout.
+ * @typedef {{ id: string, aspect: number | null, lines: Placed[] }} Read
+ */
+
+/** How far apart two lines' left edges may be and still start one column, as a part of the picture's width. */
+const SAME_EDGE = 0.012;
+/** How many lines make a column that can be the list. */
+const COLUMN_MIN = 3;
+/** How many line heights apart two lines' middles may be and still sit in one row. */
+const NEAR = 2.2;
+/** A box this close to the top or bottom of the picture is a row the screen cut off. */
+const AT_EDGE = 0.004;
+
+/** @param {unknown} value @returns {value is number} */
+const part = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
+
+/** What the app handed over, as input: only lines that are text in a box inside the picture. @param {unknown} lines @returns {Placed[]} */
+function placedLines(lines) {
+  return (Array.isArray(lines) ? lines : []).slice(0, 400).filter((line) => typeof line?.text === "string" && part(line.x) && part(line.y) && part(line.w) && part(line.h))
+    .map((line) => ({ text: line.text.replace(/\s+/g, " ").trim().slice(0, 120), x: line.x, y: line.y, w: line.w, h: line.h }))
+    // One character is a letter between the rows or down the side, never a name.
+    .filter((line) => [...line.text].length > 1);
+}
+
+/** The left edge of the rightmost column of lines that can be a list, or null. @param {readonly Placed[]} lines */
+function listEdge(lines) {
+  const edges = lines.map((line) => line.x).sort((a, b) => a - b);
+  let best = null;
+  for (let start = 0; start < edges.length;) {
+    let end = start;
+    while (end + 1 < edges.length && edges[end + 1] - edges[start] <= SAME_EDGE) end += 1;
+    if (end - start + 1 >= COLUMN_MIN) best = edges[start];
+    start = end + 1;
+  }
+  return best;
+}
+
+/**
+ * The lines of one picture that are rows of its list of apps, top to bottom.
+ * @param {readonly Placed[]} lines @param {number} edge  The left edge the list's names start at.
+ * @returns {string[]}
+ */
+function rowsAt(lines, edge) {
+  const inColumn = (/** @type {Placed} */ line) => line.x >= edge - SAME_EDGE / 2 && line.x - edge <= SAME_EDGE;
+  const rows = lines.filter(inColumn).sort((a, b) => a.y - b.y), others = lines.filter((line) => !inColumn(line));
+  const middle = (/** @type {Placed} */ line) => line.y + line.h / 2;
+  // Two lines of one row are about one and a third of their height apart. The rows of a list are three and a half apart.
+  const near = (/** @type {Placed} */ a, /** @type {Placed} */ b) => Math.abs(middle(a) - middle(b)) < Math.max(a.h, b.h) * NEAR;
+  /** @type {Set<Placed>} */ const out = new Set();
+  rows.forEach((row, index) => {
+    // A row the screen cut off at its top or bottom edge is half a name.
+    if (row.y < AT_EDGE || row.y + row.h > 1 - AT_EDGE) out.add(row);
+    // A row with a second line right under it is one of the list's own, with its explanation.
+    const next = rows[index + 1];
+    if (next && near(row, next)) { out.add(row); out.add(next); }
+    // Something that starts elsewhere and sits over a row is a control drawn over the list, and the row under it is smeared.
+    if (others.some((other) => near(row, other) && other.x < row.x + row.w && row.x < other.x + other.w)) out.add(row);
+  });
+  return rows.filter((row) => !out.has(row)).map((row) => row.text);
+}
+
+/**
+ * From what the device read in each picture to the lines of its list of apps.
+ *
+ * The names of a list start at one left edge, and the list is the rightmost such column: Settings keeps
+ * its own sections to the left of it. Pictures of one shape show one layout, so a picture with too few
+ * rows to tell takes the edge the others of its shape agree on.
+ *
+ * Not handled: a system set to a language written right to left, where the list is the leftmost column
+ * and its names end at one edge instead of starting at one.
+ *
+ * @param {unknown} read  What the app answered: per picture, its lines with their places.
+ * @returns {Picture[]}
+ */
+export function listLines(read) {
+  /** @type {Read[]} */
+  const pictures = (Array.isArray(read) ? read : []).slice(0, 60).map((picture, index) => ({
+    id: typeof picture?.id === "string" ? picture.id.slice(0, 40) : String(index + 1),
+    aspect: typeof picture?.aspect === "number" && picture.aspect > 0.1 && picture.aspect < 10 ? picture.aspect : null,
+    lines: placedLines(picture?.lines),
+  }));
+  const shape = (/** @type {Read} */ picture) => picture.aspect === null ? "" : picture.aspect.toFixed(2);
+  /** @type {Map<string, number>} */ const agreed = new Map();
+  const own = pictures.map((picture) => listEdge(picture.lines));
+  pictures.forEach((picture, index) => {
+    const edge = own[index];
+    if (edge !== null && picture.aspect !== null) agreed.set(shape(picture), Math.max(edge, agreed.get(shape(picture)) ?? 0));
+  });
+  return pictures.map((picture, index) => {
+    const shared = agreed.get(shape(picture));
+    const here = (/** @type {number | undefined} */ edge) => edge !== undefined && picture.lines.some((line) => Math.abs(line.x - edge) <= SAME_EDGE);
+    const edge = here(shared) ? shared : own[index];
+    const lines = edge === null || edge === undefined ? [] : rowsAt(picture.lines, edge);
+    return { id: picture.id, lines: lines.length ? lines : null };
+  });
+}
 
 /** @param {string} value */
 const fold = (value) => value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
@@ -186,10 +294,76 @@ const EXAMPLE_STORE = [
 ];
 
 /**
- * A stand-in for Apple's App Store search, asked for several names at once.
- * @param {readonly string[]} names
- * @returns {Promise<Record<string, Found[]>>}
+ * A stand-in for Apple's App Store search, asked for one name.
+ * @param {string} name
+ * @returns {Promise<{ apps: Found[], problem: null }>}
  */
-export function exampleStore(names) {
-  return Promise.resolve(Object.fromEntries(names.map((name) => [name, EXAMPLE_STORE.filter((app) => fold(app.name).startsWith(fold(name)))])));
+export function exampleStore(name) {
+  return Promise.resolve({ apps: EXAMPLE_STORE.filter((app) => fold(app.name).startsWith(fold(name))), problem: null });
+}
+
+/** Settings' own sections, which the unfolded display shows beside the list. */
+const BESIDE = ["Siri", "StandBy", "Wallpaper", "Notifications", "Sounds & Haptics", "Focus", "Screen Time", "Emergency SOS", "Privacy & Security", "Game Center", "iCloud", "Apps", "Developer"];
+
+/**
+ * One made-up picture as the screens it takes to show it: a real screen holds fewer rows than a made-up
+ * picture lists, so its lines run on to a next screenshot, as a person's would.
+ * @param {Picture} picture @param {boolean} unfolded @returns {{ id: string, aspect: number, texts: Drawn[] }[]}
+ */
+function screensOf(picture, unfolded) {
+  // Where things start and how far apart the rows are, unfolded and folded.
+  const at = unfolded ? { aspect: 0.703, name: 0.493, letter: 0.435, title: 0.657, clock: 0.82, clockY: 0.04, side: 0.985, pitch: 0.0537, size: 0.0155, first: 0.095 }
+    : { aspect: 0.687, name: 0.17, letter: 0.087, title: 0.44, clock: 0.85, clockY: 0.125, side: 0.795, pitch: 0.075, size: 0.02, first: 0.16 };
+  /** @type {{ id: string, aspect: number, texts: Drawn[] }[]} */ const screens = [];
+  /** @type {Drawn[]} */ let texts = [];
+  let y = at.first;
+  const lines = picture.lines ?? [];
+  const page = () => {
+    // What every screenshot of the list has: its title, the clock, the search field, the letters down the
+    // side, and on the unfolded display Settings' own column with its search field.
+    if (lines.includes("Apps")) texts.push({ text: "Apps", x: at.title, y: 0.04, size: at.size * 1.05 });
+    if (lines.includes("9:41")) texts.push({ text: "9:41", x: at.clock, y: at.clockY, size: at.size * 1.05 });
+    if (lines.includes("Search Apps")) texts.push({ text: "Search Apps", x: at.name - 0.028, y: 0.94, size: at.size });
+    if (picture.lines) {
+      [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ#"].forEach((letter, index) => texts.push({ text: letter, x: at.side, y: 0.31 + index * 0.0145, size: 0.0105 }));
+      if (unfolded) {
+        BESIDE.forEach((section, index) => texts.push({ text: section, x: 0.104, y: 0.035 + index * 0.066, size: at.size }));
+        texts.push({ text: "Search", x: 0.09, y: 0.94, size: at.size });
+      }
+    }
+    screens.push({ id: screens.length ? `${picture.id}.${screens.length + 1}` : picture.id, aspect: at.aspect, texts });
+    texts = [];
+    y = at.first;
+  };
+  for (const line of lines) {
+    if (["Apps", "9:41", "Search Apps"].includes(line)) continue;
+    // The search field floats over the last rows, so the list goes on in the next screenshot before it gets there.
+    if (y > 0.84) page();
+    if (line === "Manage default apps on iPhone") texts.push({ text: line, x: at.name, y: y - at.pitch + at.size * 1.45, size: at.size * 0.72 });
+    else if (line.length === 1) { y += at.pitch * 0.2; texts.push({ text: line, x: at.letter, y, size: at.size }); y += at.pitch * 0.9; }
+    else { texts.push({ text: line, x: at.name, y, size: at.size }); y += at.pitch; }
+  }
+  page();
+  return screens;
+}
+
+/**
+ * The made-up pictures as screens that can be drawn: each piece of text with where it starts and how
+ * large it is, as parts of the screen's width and height. The first two pictures are the list in
+ * Settings on the unfolded display, with Settings' own sections beside it; the third has no text; the
+ * fourth is the list folded. The measures are an iPhone Duo's own screens', from 16 December 2026.
+ *
+ * A photograph of the app has the device draw these and read them back, so the reading is exercised
+ * without a real picture. The tests place them as a perfect reading would.
+ * @typedef {{ text: string, x: number, y: number, size: number }} Drawn
+ */
+export const EXAMPLE_SCREENS = EXAMPLE_PICTURES.flatMap((picture, index) => screensOf(picture, index < 2));
+
+/**
+ * A drawn screen as a perfect reading would hand it over: every text in a box of about its size.
+ * @param {(typeof EXAMPLE_SCREENS)[number]} screen
+ * @returns {Read}
+ */
+export function readDrawn(screen) {
+  return { id: screen.id, aspect: screen.aspect, lines: screen.texts.map((text) => ({ text: text.text, x: text.x, y: text.y, w: Math.min(1 - text.x, [...text.text].length * text.size * 0.52 / screen.aspect), h: text.size })) };
 }

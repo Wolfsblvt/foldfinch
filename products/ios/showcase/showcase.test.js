@@ -30,7 +30,7 @@ test("every source has a picture of its own, and every picture says what on it i
 test("a picture that shows an owner's observation says it is an example", () => {
   // The sample's observations are examples; a kept one is in "What I've seen", in "Your report" and in what Siri is told.
   for (const item of written.map(readShot)) {
-    const observed = item.photographs.some((photograph) => /tab=shortlist|myreport=|saw=/.test(photograph.scene));
+    const observed = item.photographs.some((photograph) => /part=seen|myreport=|saw=/.test(photograph.scene));
     if (observed) assert.ok(item.marks.includes("example"), `${item.id} shows an observation and does not say it is an example`);
   }
 });
