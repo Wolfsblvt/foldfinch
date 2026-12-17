@@ -14,12 +14,12 @@ import { lookupState, mountLookup } from "../../packages/web-section/src/lookup.
 import { mountSection, sectionState } from "../../packages/web-section/src/section.js";
 import { diagnostics, diagnosticsText } from "../../packages/plain-answer/src/diagnostics.js";
 import { shelfFor } from "./icons.js";
-import { FILTERS, blankApp, buildLibrary, nameFromLink, searchApps } from "../../packages/plain-answer/src/library.js";
+import { FILTERS, blankApp, buildLibrary, byApple, nameFromLink, searchApps } from "../../packages/plain-answer/src/library.js";
 import { BASIS_WORDS, PRESENTATION_WORDS, readApp } from "../../packages/plain-answer/src/reading.js";
 import { report, reportJson, reportLines, sourceWords } from "../../packages/plain-answer/src/report.js";
 import { NOTE_MAX, SIGHTINGS, readSeenList, seenOn, sightingById } from "../../packages/plain-answer/src/sightings.js";
 import { EXAMPLE_SAVED, EXAMPLE_SEEN } from "../../packages/plain-answer/src/examples.js";
-import { byApple, EXAMPLE_PICTURES, exampleStore, placeNames, placeStoreAnswer, readNames } from "./shots.js";
+import { EXAMPLE_PICTURES, exampleStore, placeNames, placeStoreAnswer, readNames } from "./shots.js";
 import { minutesLeft, readReview, reviewText, standInLookups, STORE_PER_MINUTE } from "./lookups.js";
 
 /** @type {any} Injected by build.mjs: the sample, normalized by compat-core from the fixtures. */
