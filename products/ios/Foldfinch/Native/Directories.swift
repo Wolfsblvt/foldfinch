@@ -10,6 +10,9 @@ import SwiftUI
 @MainActor
 @Observable
 final class Directories {
+    /// App icons and Apple's badge, asked for by the tiles on screen.
+    let icons = Icons()
+
     /// The four places of the app.
     enum Place: String, Hashable {
         case lookup, library, communities, settings

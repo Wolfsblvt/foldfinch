@@ -22,7 +22,7 @@ struct SourceTile: View {
 
     var body: some View {
         // The colour comes from the name's length, as the page picks it, so a source keeps its colour everywhere.
-        AppTile(letter: letter, id: name.count * 47, side: side)
+        AppTile(letter: letter, id: name.count * 47, side: side, isApp: false)
     }
 }
 

@@ -86,17 +86,39 @@ struct AnswerScreen: View {
     }
 
     private func head(_ answer: Core.Screen) -> some View {
-        HStack(spacing: 14) {
+        let badge = storeBadge(for: answer)
+        return HStack(alignment: badge == nil ? .center : .top, spacing: 14) {
             AppTile(letter: answer.letter, id: answer.id, side: 60)
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: answer.name).font(.title2.weight(.bold)).foregroundStyle(Look.ink)
-                Text(verbatim: answer.sub).font(.footnote).foregroundStyle(Look.inkSoft)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: answer.name).font(.title2.weight(.bold)).foregroundStyle(Look.ink)
+                    Text(verbatim: answer.sub).font(.footnote).foregroundStyle(Look.inkSoft)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+                if let badge {
+                    // Apple's badge, at least 40 points high with a quarter of that clear around it, opening the
+                    // app's store page. It is shown wherever the app's icon is, and only then.
+                    Link(destination: badge.store) {
+                        BadgeView(drawing: badge.drawing).frame(height: 40)
+                    }
+                    .padding(.top, 10)
+                    .accessibilityLabel("Download on the App Store")
+                    .transition(.opacity)
+                }
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
         }
+        .animation(.easeOut(duration: 0.2), value: badge != nil)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.bottom, 4)
+    }
+
+    /// Apple's badge and where it leads, while the app's icon is on show.
+    private func storeBadge(for answer: Core.Screen) -> (drawing: BadgeDrawing, store: URL)? {
+        guard let drawing = model.icons.badge, model.icons.image(of: answer.id, size: .detail) != nil,
+            let store = URL(string: answer.storeUrl)
+        else { return nil }
+        return (drawing, store)
     }
 
     private func owners(_ owners: Core.Screen.Owners) -> some View {
