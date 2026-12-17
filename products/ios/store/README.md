@@ -64,7 +64,7 @@ A photograph has:
 
 ## Make the images
 
-Every run of the [`iOS app` workflow](../../../.github/workflows/ios-build.yml) makes them and uploads them as `foldfinch-app-store`. The Duo's are made on every run; the iPhone's and iPad's only on a run started by hand with **all_devices**, because only such a run photographs those devices. Such a run is given longer: the Duo in every pose takes about forty minutes of photographs, and each other device about ten more.
+Every run of the [`iOS app` workflow](../../../.github/workflows/ios-build.yml) makes them and uploads them as `foldfinch-app-store`. The Duo's are made on every run; the iPhone's and iPad's only on a run started by hand with **all_devices**, because only such a run photographs those devices. Such a run is given longer: the Duo in every pose takes about forty minutes of photographs, the iPhone about ten more and the iPad about twenty.
 
 - `index.html`: every image, per look and set, to look through
 - `<look>/<set>/NN-<id>.png`: the images to upload, in order
@@ -121,7 +121,6 @@ Each read from Apple's own page that day:
 ## Not settled
 
 - **The look.** Night or Paper, above.
-- **The iPhone's and iPad's callouts.** Those images carry the headline and the photograph and no callout yet: the callouts are placed by looking at a run's photographs, and the first run with those devices is the one this change starts.
 - **The apps named in the photographs.** They are real apps in the communities' public lists, shown as the app shows them, with letter tiles and not their icons. Apple's rules ask for the rights to what is shown and keep other apps' names out of the metadata; an app's name inside a screenshot of Foldfinch at work is not addressed by either. Worth asking App Review if it is raised.
 - **The build's version shows in a photograph.** A ready report ends with "Written with Foldfinch" and the build's version; the store images should come from the build that is submitted.
 - **The optional creative assets** Apple added with iOS 27, a header for the product page and an image for search results, are not made.

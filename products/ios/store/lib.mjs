@@ -32,9 +32,14 @@ export const LOOKS = /** @type {const} */ (["night", "paper"]);
 /** How long the words may be, so that they stay a phrase and fit the image at its smallest. */
 export const LIMITS = /** @type {const} */ ({ title: 32, line: 80, say: 44, point: 24, points: 3, images: 10 });
 
-// The frame drawn around a photograph, as shares of the frame's width.
-const BEZEL = { folded: 0.026, open: 0.016, null: 0.03 };
-const ROUND = { folded: 0.1, open: 0.05, null: 0.13 };
+// The frame drawn around a photograph, as shares of the frame's width: the Duo by its pose, the others by
+// device. The iPad's corners are far tighter than a phone's; a phone's would cut into its status bar.
+const SHAPES = {
+  folded: { bezel: 0.026, round: 0.1 },
+  open: { bezel: 0.016, round: 0.05 },
+  phone: { bezel: 0.03, round: 0.13 },
+  tablet: { bezel: 0.022, round: 0.045 },
+};
 
 /**
  * A callout's label is either a point on the image, joined to the box by a line, or "top" or "bottom": a tag just
@@ -148,11 +153,12 @@ export function frameOf(kind, item) {
   const height = set.height / set.scale;
   const pose = /** @type {"folded" | "open" | "null"} */ (String(item.pose));
   const frame = item.width * width;
-  const bezel = frame * BEZEL[pose];
+  const shape = SHAPES[item.pose ?? /** @type {"phone" | "tablet"} */ (kind)];
+  const bezel = frame * shape.bezel;
   const screen = { width: frame - 2 * bezel, height: (frame - 2 * bezel) / /** @type {Record<string, number>} */ (PHOTOGRAPHS[kind])[pose] };
   return {
     left: item.at[0] * width, top: item.at[1] * height, width: frame, height: screen.height + 2 * bezel,
-    bezel, radius: frame * ROUND[pose], screen,
+    bezel, radius: frame * shape.round, screen,
   };
 }
 

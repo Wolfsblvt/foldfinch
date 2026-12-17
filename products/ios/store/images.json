@@ -37,15 +37,43 @@
         "phone": [
           {
             "scene": "detail=1",
-            "at": [0.17, 0.33],
-            "width": 0.66
+            "at": [0.1, 0.33],
+            "width": 0.8,
+            "callouts": [
+              {
+                "box": [0.07, 0.255, 0.86, 0.18],
+                "say": "When you unfold",
+                "label": "top",
+                "align": "right"
+              },
+              {
+                "box": [0.07, 0.552, 0.86, 0.048],
+                "say": "Who says so",
+                "label": "bottom",
+                "align": "right"
+              }
+            ]
           }
         ],
         "tablet": [
           {
             "scene": "detail=1",
-            "at": [0.12, 0.3],
-            "width": 0.76
+            "at": [0.12, 0.21],
+            "width": 0.76,
+            "callouts": [
+              {
+                "box": [0.53, 0.155, 0.44, 0.13],
+                "say": "What you see when you unfold",
+                "label": "top",
+                "align": "right"
+              },
+              {
+                "box": [0.535, 0.348, 0.44, 0.032],
+                "say": "Who says so",
+                "label": "bottom",
+                "align": "right"
+              }
+            ]
           }
         ]
       }
@@ -79,15 +107,43 @@
         "phone": [
           {
             "scene": "shots=read",
-            "at": [0.17, 0.3],
-            "width": 0.66
+            "at": [0.1, 0.3],
+            "width": 0.8,
+            "callouts": [
+              {
+                "box": [0.042, 0.115, 0.916, 0.17],
+                "say": "Read on the device",
+                "label": "top",
+                "align": "right"
+              },
+              {
+                "box": [0.042, 0.41, 0.916, 0.183],
+                "say": "Every guess is marked",
+                "label": "top",
+                "align": "right"
+              }
+            ]
           }
         ],
         "tablet": [
           {
             "scene": "shots=read",
-            "at": [0.12, 0.28],
-            "width": 0.76
+            "at": [0.12, 0.19],
+            "width": 0.76,
+            "callouts": [
+              {
+                "box": [0.521, 0.062, 0.461, 0.114],
+                "say": "Read on the device",
+                "label": "top",
+                "align": "right"
+              },
+              {
+                "box": [0.521, 0.264, 0.461, 0.127],
+                "say": "Every guess is marked",
+                "label": "top",
+                "align": "right"
+              }
+            ]
           }
         ]
       }
@@ -121,16 +177,44 @@
           {
             "scene": "detail=1&app=1232780281",
             "appearance": "dark",
-            "at": [0.17, 0.3],
-            "width": 0.66
+            "at": [0.1, 0.3],
+            "width": 0.8,
+            "callouts": [
+              {
+                "box": [0.07, 0.256, 0.86, 0.181],
+                "say": "Two answers",
+                "label": "top",
+                "align": "right"
+              },
+              {
+                "box": [0.07, 0.535, 0.86, 0.058],
+                "say": "What it rests on",
+                "label": "bottom",
+                "align": "right"
+              }
+            ]
           }
         ],
         "tablet": [
           {
             "scene": "detail=1&app=1232780281",
             "appearance": "dark",
-            "at": [0.12, 0.28],
-            "width": 0.76
+            "at": [0.12, 0.19],
+            "width": 0.76,
+            "callouts": [
+              {
+                "box": [0.535, 0.156, 0.435, 0.147],
+                "say": "Two sources, two answers",
+                "label": "top",
+                "align": "right"
+              },
+              {
+                "box": [0.535, 0.367, 0.44, 0.043],
+                "say": "Says what it rests on",
+                "label": "bottom",
+                "align": "right"
+              }
+            ]
           }
         ]
       }
@@ -164,15 +248,43 @@
         "phone": [
           {
             "scene": "tab=communities",
-            "at": [0.17, 0.3],
-            "width": 0.66
+            "at": [0.1, 0.3],
+            "width": 0.8,
+            "callouts": [
+              {
+                "box": [0.042, 0.213, 0.916, 0.205],
+                "say": "Report here",
+                "label": "top",
+                "align": "right"
+              },
+              {
+                "box": [0.042, 0.472, 0.916, 0.206],
+                "say": "What it reads",
+                "label": "bottom",
+                "align": "right"
+              }
+            ]
           }
         ],
         "tablet": [
           {
             "scene": "tab=communities",
-            "at": [0.12, 0.28],
-            "width": 0.76
+            "at": [0.12, 0.19],
+            "width": 0.76,
+            "callouts": [
+              {
+                "box": [0.018, 0.114, 0.461, 0.143],
+                "say": "Where owners report",
+                "label": "top",
+                "align": "right"
+              },
+              {
+                "box": [0.521, 0.181, 0.461, 0.116],
+                "say": "Says what it reads",
+                "label": "top",
+                "align": "right"
+              }
+            ]
           }
         ]
       }
@@ -200,7 +312,7 @@
         "tablet": [
           {
             "scene": "tab=settings&guide=privacy",
-            "at": [0.12, 0.44],
+            "at": [0.12, 0.3],
             "width": 0.76
           }
         ]
