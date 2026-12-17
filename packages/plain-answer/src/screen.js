@@ -16,6 +16,7 @@ import { PROVIDERS, providerById, providerLinks } from "../../compat-core/src/pr
 import { FILTERS, blankApp, byApple, nameFromLink, searchApps } from "./library.js";
 import { NOTE_MAX, SIGHTINGS, readSeenList, seenKind, seenOn, sightingById } from "./sightings.js";
 import { report, reportJson, reportLines, sourceWords } from "./report.js";
+import { lookedUp, readyOf, reviewOf, unsureOf, chosenOf } from "./shots.js";
 import { BASIS_WORDS, PRESENTATION_WORDS, deviceLine, readApp, reportRoutes, statementKind } from "./reading.js";
 import { day } from "./index.js";
 
@@ -1026,5 +1027,194 @@ export function screenMyReport(library, seenId, context = {}) {
       makeDefault: provider.ownerReports && context.defaultSite !== provider.id ? "Make my default" : null,
     },
     foot: "Their form opens in your browser. You paste your report and send it there yourself.",
+  };
+}
+
+/** Apple lets an app ask about twenty names a minute. Fewer are asked, to stay under it. */
+const STORE_PER_MINUTE = 18;
+/** "A, B and C". @param {string[]} items */
+const listOf = (items) => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+/** @param {string} title @param {string} line */
+const fact = (title, line) => ({ title, line });
+
+/**
+ * Adding apps from screenshots, at whichever stage it stands: the steps to take the screenshots, reading
+ * them, asking Apple for the names no directory has, what was found, and what was added. Every word
+ * the screen says, with what each control does; the pictures and Apple's answers are the app's.
+ *
+ * @param {Library} library
+ * @param {import("./shots.js").Shots | null} shots
+ * @param {object} [context]
+ * @param {number[]} [context.saved]  The person's library.
+ * @param {Record<string, string>} [context.status]
+ * @param {boolean} [context.reading]  The pictures are being read.
+ * @param {{ count: number, done: number } | null} [context.asking]  Apple is being asked, this far.
+ * @param {string} [context.label]
+ */
+export function screenShots(library, shots, context = {}) {
+  const label = context.label ?? "Foldfinch";
+  const saved = new Set((context.saved ?? []).filter((id) => Number.isInteger(id) && id > 0));
+  const none = { steps: null, reading: null, asking: null, blank: null, review: null, done: null };
+
+  if (context.reading) return { ...none, stage: "reading", reading: { title: "Reading your screenshots", line: "On this device. The pictures go nowhere." } };
+
+  const asking = context.asking;
+  if (asking && Number.isInteger(asking.count) && asking.count > 0) {
+    const done = Math.min(Math.max(0, Math.trunc(asking.done) || 0), asking.count);
+    // A minute's worth is asked at once, and the rest waits for the minutes after it.
+    const minutes = Math.floor((asking.count - done - 1) / STORE_PER_MINUTE);
+    return {
+      ...none, stage: "asking",
+      asking: {
+        title: "Looking up names",
+        lead: `No directory has ${asking.count === 1 ? "one of the names" : `${count(asking.count)} of the names`} in your screenshots.`,
+        progress: asking.count === 1 ? "Asking the App Store." : `Asking the App Store · ${count(done)} of ${count(asking.count)}`,
+        part: asking.count > 1 ? done / asking.count : null,
+        pace: asking.count <= STORE_PER_MINUTE ? null
+          : `Apple lets an app ask about twenty names a minute, so this takes a while. ${minutes > 1 ? `About ${minutes} minutes to go.` : minutes === 1 ? "About a minute to go." : "Under a minute to go."}`,
+        stop: asking.count > 1 ? "Show what's found so far" : null,
+      },
+    };
+  }
+
+  if (shots?.stage === "blank") {
+    return {
+      ...none, stage: "blank",
+      blank: {
+        title: "No app names found",
+        lead: `${label} looks for a list of app names, and these pictures gave it none.`,
+        facts: [fact("The list in Settings reads best", "It shows each app's name, one to a line."), fact("Whole screenshots", "Not cropped, not zoomed, nothing drawn over the names.")],
+        choose: "Choose other screenshots", steps: "Show me the steps",
+      },
+    };
+  }
+
+  if (shots?.stage === "done") {
+    const feeds = PROVIDERS.filter((provider) => provider.feed);
+    const settled = feeds.every((provider) => at(context.status, provider.id) === "ok");
+    // Of the apps just added, the ones no directory has. Counted only once every directory has answered.
+    const open = settled ? shots.added.filter((app) => {
+      const listed = library.apps.get(app.id);
+      return !listed || listed.reading.kind === "nothing";
+    }).length : 0;
+    return {
+      ...none, stage: "done",
+      done: {
+        title: `${countOf(shots.added.length)} added`,
+        lead: `Your library has ${countOf(saved.size)} now.`,
+        open: open ? { title: `No directory has ${open === 1 ? "one of them" : `${count(open)} of them`} yet`,
+          line: open === 1 ? "You have it, so you can be the first to say how it runs." : "You have them, so you can be the first to say how they run." } : null,
+        fact: fact("The screenshots", `You can delete them from Photos now. ${label} kept the apps, not the pictures.`),
+        show: "Show my library", more: "Add more screenshots",
+      },
+    };
+  }
+
+  if (shots?.stage === "review") return { ...none, stage: "review", review: reviewWords(shots, saved) };
+
+  return {
+    ...none, stage: "steps",
+    steps: {
+      title: "From screenshots",
+      lead: `Add the apps you have in one go. ${label} reads their names from screenshots of your list of apps.`,
+      section: "The list in Settings",
+      items: [
+        { title: "Open your list of apps", action: "settings", button: "Open Settings",
+          hints: [`Settings opens on ${label}'s own page. Go back one step, and you are at the list of all your apps.`, "Or open Settings yourself and tap Apps."] },
+        { title: "Screenshot the whole list", action: null, button: null, hints: ["Take one, scroll on, take the next, to the end. Let them overlap a little."] },
+        { title: "Come back and choose them", action: "choose", button: "Choose screenshots",
+          hints: [`${label} sees only the pictures you choose. Names no directory knows are looked up in the App Store.`] },
+      ],
+      cap: "The list in your App Library works too. It also has apps that aren't downloaded right now.",
+      know: "Good to know first",
+      facts: [
+        fact("The pictures are read on this device", `They go nowhere, and ${label} doesn't keep them.`),
+        fact("What goes to Apple", "Only the names no directory has, to find the app. Not the pictures, and not the rest of your list."),
+      ],
+      settingsFallback: "Open Settings, then Apps",
+    },
+  };
+}
+
+/**
+ * What was found, before anything is added: every app, ticked; the names that were not certain, with
+ * the app chosen for each marked as a guess until the person taps one; and what was not found.
+ * @param {Extract<import("./shots.js").Shots, { stage: "review" }>} shots @param {Set<number>} saved
+ */
+function reviewWords(shots, saved) {
+  const review = reviewOf(shots);
+  const blank = shots.per.filter((picture) => picture.names === 0).length;
+  const read = shots.per.length - blank;
+  /** @param {string} name @param {string} kind */
+  const answered = (name, kind) => (review.stored.get(name)?.kind ?? "waiting") === kind;
+  /** @param {{ id: number, name: string | null, developer: string | null }} app @param {string | null} [sub] */
+  const tick = (app, sub = null) => ({ id: app.id, name: app.name ?? `App Store ID ${app.id}`, sub: sub ?? app.developer ?? `App Store ID ${app.id}`, on: !review.off.has(app.id) });
+
+  const waiting = lookedUp(shots.placed).filter((name) => answered(name, "waiting"));
+  /** @type {Record<string, [string, string]>} */
+  const WHY = {
+    failed: ["Couldn't reach the App Store. No directory has these names, so they wait.", "Try again"],
+    refused: ["The App Store asked to wait. No directory has these names, so they wait. Try again in a few minutes.", "Try again"],
+    stopped: ["Not asked yet. No directory has these names.", "Look up the rest"],
+  };
+  const [why, again] = WHY[shots.store] ?? WHY.failed;
+
+  const ready = readyOf(review, saved);
+  const others = ready.filter(({ app }) => !byApple(app)), apple = ready.filter(({ app }) => byApple(app));
+  /** @param {typeof ready} rows */
+  const ticks = (rows) => rows.map(({ app, listed }) => tick(app, listed ? null : [app.developer, "No directory has it yet"].filter(Boolean).join(" · ")));
+  const noPage = shots.placed.builtIn.filter((name) => answered(name, "none"));
+  const missing = shots.placed.unplaced.filter((name) => answered(name, "none"));
+  const chosen = chosenOf(review, saved);
+  const unsure = unsureOf(review, saved);
+
+  return {
+    title: "Found in your screenshots",
+    lead: `${countOf(shots.names, "name")} from ${blank ? `${count(read)} of ${count(shots.per.length)} screenshots` : countOf(shots.per.length, "screenshot")}.`,
+    pictures: shots.per.map((picture) => ({ id: picture.id, names: picture.names, under: picture.names ? count(picture.names) : "None" })),
+    unread: blank ? {
+      line: `${blank === 1 ? "One screenshot" : `${count(blank)} screenshots`} gave no names. ${blank === 1 ? "It" : "They"} may be blurred or cut off. Take ${blank === 1 ? "it" : "them"} again and add ${blank === 1 ? "it" : "them"}.`,
+      add: "Add screenshots",
+    } : null,
+    // Apple could not be asked, or not for every name: those names wait, and say so first. They can be most of the list.
+    waiting: waiting.length ? {
+      title: `Not looked up yet · ${count(waiting.length)}`,
+      line: shots.store === "absent" ? "No directory has these names. Add one by its App Store link, with “Add one by name”." : why,
+      again: shots.store === "absent" ? null : again,
+      stopped: shots.store === "stopped",
+      names: waiting,
+    } : null,
+    // What needs a look comes next: a real list is long, and these would sit far below it.
+    check: unsure.length ? {
+      title: `Check ${unsure.length === 1 ? "this one" : "these"} · ${count(unsure.length)}`,
+      items: unsure.map((item) => ({
+        name: item.name,
+        quoted: `“${item.name}${item.cut ? "…" : ""}”`,
+        says: !item.pick ? "Nothing fits well. Pick one, or leave it out."
+          : item.cut ? "Cut short in the picture. This is the closest."
+            : item.apps.length === 1 ? "Not called exactly that. Probably this one."
+              : "More than one app fits. This is the closest.",
+        label: `Which app is “${item.name}”?`,
+        options: [
+          ...item.apps.map((app) => ({ id: app.id, title: app.name ?? `App Store ID ${app.id}`, sub: app.developer ?? `App Store ID ${app.id}`, on: item.chosen === app.id, guess: item.untouched && item.chosen === app.id })),
+          { id: null, title: "Leave it out", sub: null, on: item.chosen === null, guess: false },
+        ],
+      })),
+      guess: "A guess. Tap to keep it.",
+    } : null,
+    found: others.length ? { title: `Found · ${count(others.length)}`, rows: ticks(others) } : null,
+    // Apple's own apps run better or worse on the Duo like any other. They are added the same way, in a section of their own.
+    apple: apple.length || noPage.length ? {
+      title: `Apple's own${apple.length ? ` · ${count(apple.length)}` : ""}`,
+      rows: ticks(apple),
+      foot: noPage.length ? `${listOf(noPage)} ${noPage.length === 1 ? "has" : "have"} no page in the App Store, so no directory can list ${noPage.length === 1 ? "it" : "them"}. Left out.` : null,
+    } : null,
+    missing: missing.length ? {
+      title: `Not found · ${count(missing.length)}`,
+      names: missing,
+      line: `No directory has ${missing.length === 1 ? "it" : "them"}, and neither does the App Store under that name. If ${missing.length === 1 ? "it's an app" : "one is an app"}, add it by its App Store link.`,
+    } : null,
+    had: shots.placed.had.length ? { title: "Left out", line: `${countOf(shots.placed.had.length)} you already have.` } : null,
+    add: { label: chosen.length ? `Add ${countOf(chosen.length)}` : "Nothing to add yet", count: chosen.length },
   };
 }

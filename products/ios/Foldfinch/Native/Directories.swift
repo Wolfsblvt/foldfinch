@@ -1,4 +1,5 @@
 import Observation
+import PhotosUI
 import SwiftUI
 
 /// What the native screens show of the directories, and what the person has chosen while looking.
@@ -322,6 +323,179 @@ final class Directories {
         picked = .app(id)
     }
 
+    // MARK: Adding apps from screenshots
+
+    /// Adding apps from screenshots as the core left it, in the core's own text. Nothing at the steps.
+    private(set) var shotsState: String?
+    private(set) var shotsReading = false
+    /// How far asking Apple has come: how many names, and how many are answered.
+    private(set) var shotsAsking: [Int]?
+    /// Counts each change, so the screen asks the core again.
+    private(set) var shotsChanged = 0
+    /// The system's photo picker is showing.
+    var choosingShots = false
+    private var shotsInto = false
+    private var shotsToAsk: [String] = []
+    private var shotsStopped = false
+    private var shotsAsker: Task<Void, Never>?
+
+    func shotsScreen() async -> Core.Shots? {
+        await Core.shared.shotsScreen(shotsState, saved: saved, status: status, reading: shotsReading, asking: shotsAsking)
+    }
+
+    /// The person asked to choose screenshots: to start, or to add to what was found.
+    func chooseShots(into: Bool) {
+        shotsInto = into
+        choosingShots = true
+    }
+
+    /// The pictures the person chose: read on this device, one after the other, then placed by the core,
+    /// and the names no directory has looked up at once, as the steps said they would be.
+    func chosen(pictures items: [PhotosPickerItem]) async {
+        shotsReading = true
+        shotsChanged += 1
+        let pictures = await Screenshots.read(items)
+        shotsReading = false
+        await placeShots(pictures)
+    }
+
+    private func placeShots(_ pictures: [Screenshots.Picture]) async {
+        await stepShots(["read": Screenshots.found(pictures), "into": shotsInto])
+        lookUpShots()
+    }
+
+    /// Hands one step to the core and keeps what it leaves.
+    @discardableResult
+    private func stepShots(_ action: [String: Any]) async -> Core.ShotsStep? {
+        let text = Core.jsonText(action)
+        guard let step = await Core.shared.shots(shotsState, action: text, saved: saved) else { return nil }
+        shotsState = step.state
+        shotsToAsk = step.ask
+        shotsChanged += 1
+        return step
+    }
+
+    /// Asks Apple's search for the names it has not answered for yet. A name still on its way to Apple
+    /// from before is waited for, so no name is sent twice.
+    func lookUpShots() {
+        let before = shotsAsker
+        shotsAsker = Task {
+            await before?.value
+            await askApple()
+        }
+    }
+
+    /// One name after the other, at the pace Apple states, saying how far it is. It stops at the first
+    /// name Apple does not answer for, and when the person stops it; an answer that came after that is
+    /// still kept. A photograph asks the stand-in.
+    private func askApple() async {
+        let names = shotsToAsk
+        guard !names.isEmpty else { return }
+        shotsStopped = false
+        await stepShots(["store": "asked"])
+        shotsAsking = [names.count, 0]
+        shotsChanged += 1
+        for name in names {
+            if shotsStopped { break }
+            var apps: [[String: Any]] = []
+            var problem: String?
+            if Launch.sample {
+                let answered = await Core.shared.exampleStore(name)
+                apps = answered.map { app -> [String: Any] in ["id": app.id, "name": Core.orNull(app.name), "developer": Core.orNull(app.developer)] }
+            } else {
+                switch await AppSearch.shared.apps(listed: name) {
+                case .apps(let listed):
+                    apps = listed.map { app -> [String: Any] in ["id": app.id, "name": app.name, "developer": Core.orNull(app.developer)] }
+                case .wait: problem = "refused"
+                case .unreachable: problem = "failed"
+                }
+            }
+            if let problem {
+                if !shotsStopped { await stepShots(["store": problem]) }
+                break
+            }
+            await stepShots(["stored": name, "apps": apps])
+            if shotsStopped { break }
+            if let asking = shotsAsking { shotsAsking = [asking[0], asking[1] + 1] }
+        }
+        shotsAsking = nil
+        shotsChanged += 1
+    }
+
+    /// The person wants to see what is found so far. The name on its way is still answered, and kept.
+    func stopAsking() {
+        shotsStopped = true
+        shotsAsking = nil
+        Task { await stepShots(["store": "stopped"]) }
+    }
+
+    func tickShot(_ id: Int) async {
+        await stepShots(["tick": id])
+    }
+
+    /// The app chosen for a name that was not certain, or nothing to leave the name out.
+    func pickShot(_ name: String, _ id: Int?) async {
+        await stepShots(["pick": name, "id": id.map { $0 as Any } ?? NSNull()])
+    }
+
+    /// Adds what is ticked and chosen. The name and maker each was found under are kept with it when no
+    /// directory lists it.
+    func addShots() async {
+        guard let step = await stepShots(["add": true]) else { return }
+        for app in step.added where !saved.contains(app.id) {
+            saved.append(app.id)
+            if rows[app.id] == nil, let name = app.name {
+                known[app.id] = Core.Known(name: name, storefront: nil, developer: app.developer)
+            }
+        }
+        keep()
+        shotsChanged += 1
+    }
+
+    /// Back to the steps, to add more.
+    func shotsSteps() async {
+        shotsAsker?.cancel()
+        shotsStopped = true
+        shotsAsking = nil
+        await stepShots(["stage": "steps"])
+    }
+
+    /// The Library, narrowed to the apps no directory has yet.
+    func showOpenApps() {
+        libraryPart = "apps"
+        libraryFilter = "nothing"
+        picked = nil
+    }
+
+    /// A photograph at one stage of adding from screenshots, with the made-up pictures.
+    private func showShots(_ stage: String) async {
+        place = .library
+        picked = .shots
+        switch stage {
+        case "reading": shotsReading = true
+        case "asking": shotsAsking = [42, 7]
+        case "blank": await stepShots(["pictures": [["lines": NSNull()]]])
+        case "review", "done":
+            await stepShots(["example": true])
+            await askApple()
+            if stage == "done" { await addShots() }
+        case "read":
+            // The device draws the made-up screens and reads them back, as it reads a person's pictures.
+            guard let text = await Core.shared.exampleScreens(),
+                let screens = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [[String: Any]]
+            else { return }
+            shotsReading = true
+            shotsChanged += 1
+            let pictures = await Screenshots.drawn(screens)
+            shotsReading = false
+            shotsInto = false
+            await stepShots(["read": Screenshots.found(pictures), "into": false])
+            await askApple()
+        default: break
+        }
+        shotsChanged += 1
+    }
+
     // MARK: How the app looks
 
     /// Changes the app's icon. The system confirms the change itself; where it refuses, the icon stays and
@@ -427,6 +601,7 @@ final class Directories {
         if asked("part") == "seen" { libraryPart = "seen" }
         if asked("have") == "none" { saved = [] }
         if asked("diag") == "1" { setting = .diagnostics }
+        if let stage = asked("shots") { await showShots(stage) }
         switch asked("guide") {
         case "privacy"?: setting = .privacy
         case "look"?: setting = .appearance

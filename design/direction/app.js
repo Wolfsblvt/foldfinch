@@ -19,7 +19,7 @@ import { BASIS_WORDS, PRESENTATION_WORDS, readApp } from "../../packages/plain-a
 import { report, reportJson, reportLines, sourceWords } from "../../packages/plain-answer/src/report.js";
 import { NOTE_MAX, SIGHTINGS, readSeenList, seenOn, sightingById } from "../../packages/plain-answer/src/sightings.js";
 import { EXAMPLE_SAVED, EXAMPLE_SEEN } from "../../packages/plain-answer/src/examples.js";
-import { EXAMPLE_PICTURES, exampleStore, placeNames, placeStoreAnswer, readNames } from "./shots.js";
+import { EXAMPLE_PICTURES, chosenOf, exampleStore, lookedUp, placeNames, placeStoreAnswer, readNames, readyOf, unsureOf } from "../../packages/plain-answer/src/shots.js";
 import { minutesLeft, readReview, reviewText, standInLookups, STORE_PER_MINUTE } from "./lookups.js";
 
 /** @type {any} Injected by build.mjs: the sample, normalized by compat-core from the fixtures. */
@@ -210,7 +210,7 @@ export function mount(container, options = {}) {
     adding: /** @type {any} */ (null),
     // Set by a host that can show the system's photo picker and read the chosen pictures on the device.
     // Resolves to what it read, or to nothing when the person chose no picture.
-    onShots: /** @type {(() => Promise<import("./shots.js").Picture[] | null>) | null} */ (null),
+    onShots: /** @type {(() => Promise<import("../../packages/plain-answer/src/shots.js").Picture[] | null>) | null} */ (null),
     // Set by a host that looks up the names of a person's screenshots that no directory has, in Apple's App
     // Store search, at the pace Apple states: the screen says so before they choose the pictures. The host
     // keeps the names and the answers, and goes on when the person leaves. See lookups.js.
@@ -1324,7 +1324,7 @@ export function mount(container, options = {}) {
 
   /** @param {Record<string, any> | null} into */
   function openShotsPicker(into) {
-    /** @param {import("./shots.js").Picture[]} pictures */
+    /** @param {import("../../packages/plain-answer/src/shots.js").Picture[]} pictures */
     const use = (pictures) => {
       closeSheet();
       shotsGo({ stage: "reading", step: "reading" });
@@ -1348,7 +1348,7 @@ export function mount(container, options = {}) {
    * The pictures are read. Their names are placed by the directories on this device, and the names no
    * directory has are looked up in Apple's App Store search at once: the screen said so before the
    * pictures were chosen.
-   * @param {import("./shots.js").Picture[]} pictures @param {Record<string, any> | null} [into]
+   * @param {import("../../packages/plain-answer/src/shots.js").Picture[]} pictures @param {Record<string, any> | null} [into]
    */
   async function foundShots(pictures, into = null) {
     const read = readNames(pictures);
@@ -1365,7 +1365,7 @@ export function mount(container, options = {}) {
 
   /**
    * A review of what was read, placed by the directories on this device.
-   * @param {import("./shots.js").Picture[]} pictures
+   * @param {import("../../packages/plain-answer/src/shots.js").Picture[]} pictures
    * @param {Set<number>} off  Apps the person unticked.
    * @param {Map<string, number | null>} picks  The app the person chose for a name that was not certain.
    */
@@ -1384,7 +1384,6 @@ export function mount(container, options = {}) {
   }
 
   /** The names Apple's search is asked for: the ones no directory has. @param {Record<string, any>} shots @returns {string[]} */
-  const lookedUp = (shots) => [...shots.placed.unplaced, ...shots.placed.builtIn];
 
   /** Who looks the names up: the app, or the stand-in where there is none. Nobody, where neither can. */
   const lookups = () => st.onNames ?? (sample ? standIn : null);
@@ -1416,7 +1415,7 @@ export function mount(container, options = {}) {
   async function startLookup(shots, from = st.shots) {
     st.adding = shots;
     const ask = lookups();
-    if (ask) takeJob(shots, await ask.start(lookedUp(shots), reviewText(shots)).catch(() => null));
+    if (ask) takeJob(shots, await ask.start(lookedUp(shots.placed), reviewText(shots)).catch(() => null));
     if (!shots.job) shots.store = ask ? "failed" : "absent";
     if (st.adding !== shots) return;
     if (st.shots === from) shotsGo(shots.job?.running ? { stage: "asking" } : shots);
@@ -1549,17 +1548,7 @@ export function mount(container, options = {}) {
    * @returns {{ name: string, cut: boolean, apps: any[], pick: any, chosen: number | null, untouched: boolean }[]}
    */
   function unsureShots(shots) {
-    /** @type {{ name: string, cut: boolean, apps: any[], pick: any }[]} */
-    const asks = shots.placed.choose.map((/** @type {any} */ item) => ({ ...item }));
-    for (const name of lookedUp(shots)) {
-      const answer = shots.stored.get(name);
-      // A name one of whose apps the person already has, added meanwhile, is taken for that one.
-      if (answer?.kind === "choose" && !answer.apps.some((/** @type {any} */ app) => st.saved.has(app.id))) asks.push({ name, cut: false, apps: answer.apps, pick: answer.pick });
-    }
-    return asks.map((item) => {
-      const untouched = !shots.picks.has(item.name);
-      return { ...item, untouched, chosen: untouched ? item.pick?.id ?? null : shots.picks.get(item.name) };
-    });
+    return unsureOf(shots, st.saved);
   }
 
   /**
@@ -1568,12 +1557,7 @@ export function mount(container, options = {}) {
    * @returns {{ id: number, name: string | null, developer: string | null }[]}
    */
   function chosenShots(shots) {
-    /** @type {Map<number, { id: number, name: string | null, developer: string | null }>} */ const chosen = new Map();
-    /** @param {any} app */
-    const take = (app) => { if (app && !st.saved.has(app.id) && !chosen.has(app.id)) chosen.set(app.id, app); };
-    for (const { app } of readyShots(shots)) if (!shots.off.has(app.id)) take(app);
-    for (const item of unsureShots(shots)) take(item.apps.find((app) => app.id === item.chosen));
-    return [...chosen.values()];
+    return chosenOf(shots, st.saved);
   }
 
   /**
@@ -1582,12 +1566,7 @@ export function mount(container, options = {}) {
    * @returns {{ app: { id: number, name: string | null, developer: string | null }, listed: boolean }[]}  `listed`: a directory has it.
    */
   function readyShots(shots) {
-    const ready = shots.placed.ready.map((/** @type {any} */ item) => ({ app: item.app, listed: true }));
-    for (const name of lookedUp(shots)) {
-      const answer = shots.stored.get(name);
-      if (answer?.kind === "ready" && !st.saved.has(answer.app.id)) ready.push({ app: answer.app, listed: false });
-    }
-    return ready;
+    return readyOf(shots, st.saved);
   }
 
   /** Adds what is ticked and chosen, and says so. @param {Record<string, any>} shots */
@@ -1609,7 +1588,7 @@ export function mount(container, options = {}) {
    * @param {Record<string, any>} shots
    */
   function tallyOf(shots) {
-    const asked = lookedUp(shots);
+    const asked = lookedUp(shots.placed);
     /** @type {Record<string, number>} */ const kinds = { ready: 0, choose: 0, none: 0 };
     for (const name of asked) {
       const kind = shots.stored.get(name)?.kind;
@@ -1841,7 +1820,7 @@ export function mount(container, options = {}) {
     const answered = (names, kind) => names.filter((name) => (shots.stored.get(name)?.kind ?? "waiting") === kind);
 
     // Apple could not be asked, or not for every name: those names wait, and say so first. They can be most of the list.
-    const waiting = shots.job?.running ? [] : answered(lookedUp(shots), "waiting");
+    const waiting = shots.job?.running ? [] : answered(lookedUp(shots.placed), "waiting");
     if (waiting.length) {
       const card = h("div", { class: "card" });
       for (const name of waiting) card.append(h("div", { class: "row", "data-key": `name:${name}` }, h("div", { class: "row-main" }, h("p", { class: "row-title" }, name))));
@@ -1891,7 +1870,7 @@ export function mount(container, options = {}) {
     }
 
     // Apps the person already has, from the directories and from Apple's answers alike: some may have been added meanwhile.
-    const had = placed.had.length + lookedUp(shots).filter((name) => { const answer = shots.stored.get(name); return answer?.kind === "ready" && st.saved.has(answer.app.id); }).length;
+    const had = placed.had.length + lookedUp(shots.placed).filter((name) => { const answer = shots.stored.get(name); return answer?.kind === "ready" && st.saved.has(answer.app.id); }).length;
     if (had) section("Left out", h("p", { class: "foot", style: "margin:0 4px" }, `${countOf(had)} you already have.`));
 
     // The review lasts until its apps are added. This puts it aside, with the names and what Apple said.

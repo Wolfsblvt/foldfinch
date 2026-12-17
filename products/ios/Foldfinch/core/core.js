@@ -13,9 +13,10 @@
  */
 import { findApps, openLibrary, plainAnswer } from "../../../../packages/plain-answer/src/index.js";
 import { reportText } from "../../../../packages/plain-answer/src/report.js";
-import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenGuide, screenLegend, screenLibrary, screenMyReport, screenPick, screenSeen, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
+import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenGuide, screenLegend, screenLibrary, screenMyReport, screenPick, screenSeen, screenShots, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
 import { diagnostics, diagnosticsText } from "../../../../packages/plain-answer/src/diagnostics.js";
 import { EXAMPLE_SAVED, EXAMPLE_SEEN } from "../../../../packages/plain-answer/src/examples.js";
+import { EXAMPLE_PICTURES, EXAMPLE_SCREENS, exampleStoreApps, stepShots, stillToAsk } from "../../../../packages/plain-answer/src/shots.js";
 import { SIGHTINGS, placeWords, readSeen, sightingSaid } from "../../../../packages/plain-answer/src/sightings.js";
 import { PROVIDERS } from "../../../../packages/compat-core/src/providers/registry.js";
 import { PlainURL } from "./url.js";
@@ -197,6 +198,30 @@ function answer(work) {
   }),
   /** The apps a photograph's library keeps, as the page's photographs keep them. */
   examples: () => answer(() => ({ saved: [...EXAMPLE_SAVED] })),
+  /**
+   * One step of adding apps from screenshots. The app reads the pictures and asks Apple; this decides.
+   * @param {string} state  JSON: the state as the last step left it, or null.
+   * @param {string} action  JSON: what the person or the app just did (`stepShots`). `example` takes the
+   *   made-up pictures, for a photograph.
+   * @param {string} context  JSON: `saved`.
+   * @returns {string}  The new state, as JSON text inside the answer, and the names Apple is still to be asked.
+   */
+  shots: (state, action, context) => answer(() => {
+    const more = JSON.parse(context || "{}"), done = JSON.parse(action || "{}");
+    const step = done.example === true ? { pictures: EXAMPLE_PICTURES, into: false } : done;
+    const next = stepShots(open().library, JSON.parse(state || "null"), step, new Set(Array.isArray(more.saved) ? more.saved : []));
+    return { state: JSON.stringify(next), stage: next.stage, ask: stillToAsk(next), added: next.stage === "done" ? next.added : [] };
+  }),
+  /**
+   * What the screen of adding from screenshots says.
+   * @param {string} state  JSON, as `shots` gave it, or null.
+   * @param {string} context  JSON: `saved`, `status`, `reading` and `asking`.
+   */
+  shotsScreen: (state, context) => answer(() => screenShots(open().library, JSON.parse(state || "null"), { ...JSON.parse(context || "{}"), label: "Foldfinch" })),
+  /** The made-up screens a photograph has the device draw and read back. */
+  exampleScreens: () => answer(() => EXAMPLE_SCREENS),
+  /** What the stand-in App Store answers for a name, for a photograph. @param {string} name */
+  exampleStore: (name) => answer(() => exampleStoreApps(String(name ?? ""))),
   /** Settings' rows and About. @param {string} context  JSON: `built` and `about`. */
   settings: (context) => answer(() => screenSettings(JSON.parse(context || "{}"))),
   /** What privacy means in the app, in full, with the public page behind it. */

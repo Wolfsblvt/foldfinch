@@ -861,6 +861,209 @@ extension Core {
         return decoded(Routes.self, call("routes", [id, focus, Self.json(context)]))
     }
 
+    // MARK: Adding apps from screenshots
+
+    /// One step of adding apps from screenshots: the state to keep, as the core's own text; the names
+    /// Apple's search is still to be asked; and, once the person adds, the apps added.
+    struct ShotsStep: Decodable, Sendable {
+        struct App: Decodable, Sendable {
+            let id: Int
+            let name: String?
+            let developer: String?
+        }
+
+        let state: String
+        let stage: String
+        let ask: [String]
+        let added: [App]
+    }
+
+    /// What the screen of adding from screenshots says, at whichever stage it stands. One part is there.
+    struct Shots: Decodable, Sendable {
+        struct Fact: Decodable, Sendable {
+            let title: String
+            let line: String
+        }
+
+        struct Step: Decodable, Sendable {
+            let title: String
+            /// "settings", "choose", or nothing.
+            let action: String?
+            let button: String?
+            let hints: [String]
+        }
+
+        struct Steps: Decodable, Sendable {
+            let title: String
+            let lead: String
+            let section: String
+            let items: [Step]
+            let cap: String
+            let know: String
+            let facts: [Fact]
+            /// Said when Settings would not open.
+            let settingsFallback: String
+        }
+
+        struct Reading: Decodable, Sendable {
+            let title: String
+            let line: String
+        }
+
+        struct Asking: Decodable, Sendable {
+            let title: String
+            let lead: String
+            let progress: String
+            /// How far, from 0 to 1, when there is more than one name.
+            let part: Double?
+            let pace: String?
+            let stop: String?
+        }
+
+        struct Blank: Decodable, Sendable {
+            let title: String
+            let lead: String
+            let facts: [Fact]
+            let choose: String
+            let steps: String
+        }
+
+        struct Open: Decodable, Sendable {
+            let title: String
+            let line: String
+        }
+
+        struct Done: Decodable, Sendable {
+            let title: String
+            let lead: String
+            let open: Open?
+            let fact: Fact
+            let show: String
+            let more: String
+        }
+
+        struct Picture: Decodable, Sendable, Identifiable {
+            let id: String
+            let names: Int
+            let under: String
+        }
+
+        struct Unread: Decodable, Sendable {
+            let line: String
+            let add: String
+        }
+
+        struct Waiting: Decodable, Sendable {
+            let title: String
+            let line: String
+            let again: String?
+            let stopped: Bool
+            let names: [String]
+        }
+
+        struct Option: Decodable, Sendable {
+            /// The app's App Store ID, or nothing for leaving the name out.
+            let id: Int?
+            let title: String
+            let sub: String?
+            let on: Bool
+            let guess: Bool
+        }
+
+        struct Item: Decodable, Sendable {
+            let name: String
+            let quoted: String
+            let says: String
+            let label: String
+            let options: [Option]
+        }
+
+        struct Check: Decodable, Sendable {
+            let title: String
+            let items: [Item]
+            let guess: String
+        }
+
+        struct Tick: Decodable, Sendable, Identifiable {
+            let id: Int
+            let name: String
+            let sub: String
+            let on: Bool
+        }
+
+        struct Ticks: Decodable, Sendable {
+            let title: String
+            let rows: [Tick]
+            var foot: String? = nil
+        }
+
+        struct Missing: Decodable, Sendable {
+            let title: String
+            let names: [String]
+            let line: String
+        }
+
+        struct Had: Decodable, Sendable {
+            let title: String
+            let line: String
+        }
+
+        struct Add: Decodable, Sendable {
+            let label: String
+            let count: Int
+        }
+
+        struct Review: Decodable, Sendable {
+            let title: String
+            let lead: String
+            let pictures: [Picture]
+            let unread: Unread?
+            let waiting: Waiting?
+            let check: Check?
+            let found: Ticks?
+            let apple: Ticks?
+            let missing: Missing?
+            let had: Had?
+            let add: Add
+        }
+
+        let stage: String
+        let steps: Steps?
+        let reading: Reading?
+        let asking: Asking?
+        let blank: Blank?
+        let review: Review?
+        let done: Done?
+    }
+
+    /// One step, from the state as the last step left it and what was just done.
+    func shots(_ state: String?, action: String, saved: [Int]) -> ShotsStep? {
+        decoded(ShotsStep.self, call("shots", [state ?? "null", action, Self.json(["saved": saved])]))
+    }
+
+    /// What the screen says, for the state and how far reading and asking have come.
+    func shotsScreen(_ state: String?, saved: [Int], status: [String: String], reading: Bool, asking: [Int]?) -> Shots? {
+        var context: [String: Any] = ["saved": saved, "status": status, "reading": reading]
+        if let asking, asking.count == 2 { context["asking"] = ["count": asking[0], "done": asking[1]] }
+        return decoded(Shots.self, call("shotsScreen", [state ?? "null", Self.json(context)]))
+    }
+
+    /// The made-up screens a photograph draws and reads, as JSON text.
+    func exampleScreens() -> String? {
+        call("exampleScreens", []).flatMap { String(data: $0, encoding: .utf8) }
+    }
+
+    /// What the stand-in App Store answers for a name, for a photograph.
+    func exampleStore(_ name: String) -> [ShotsStep.App] {
+        decoded([ShotsStep.App].self, call("exampleStore", [name])) ?? []
+    }
+
+    /// A value as JSON text, to hand to the core.
+    static func jsonText(_ value: Any) -> String {
+        guard JSONSerialization.isValidJSONObject(value), let data = try? JSONSerialization.data(withJSONObject: value) else { return "{}" }
+        return String(data: data, encoding: .utf8) ?? "{}"
+    }
+
     /// A value for JSON: the text, or null.
     static func orNull(_ value: String?) -> Any {
         if let value { return value }

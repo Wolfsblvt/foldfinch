@@ -257,17 +257,7 @@ struct DirectionView: UIViewRepresentable {
 
         /// What was read in each picture, as the page takes it: lines of text, each with its box.
         private static func read(_ pictures: [Screenshots.Picture]) -> [String: Any] {
-            var list: [[String: Any]] = []
-            for picture in pictures {
-                var lines: [[String: Any]] = []
-                for line in picture.lines {
-                    lines.append(["text": line.text, "x": line.x, "y": line.y, "w": line.width, "h": line.height])
-                }
-                var entry: [String: Any] = ["lines": lines, "aspect": NSNull()]
-                if let aspect = picture.aspect { entry["aspect"] = aspect }
-                list.append(entry)
-            }
-            return ["pictures": list]
+            ["pictures": Screenshots.found(pictures)]
         }
 
         /// Shows the system's share sheet for the person's report: as text, or as a file when the page

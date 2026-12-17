@@ -17,10 +17,10 @@
  * words in a search field all start somewhere else. One row of the list in Settings is not an app and has
  * a second, smaller line under it. A name under the search field at the bottom is smeared by the glass.
  */
-import { findApps } from "../../packages/plain-answer/src/index.js";
-import { blankApp } from "../../packages/plain-answer/src/library.js";
+import { findApps } from "./index.js";
+import { blankApp } from "./library.js";
 
-/** @typedef {import("../../packages/plain-answer/src/library.js").App} App */
+/** @typedef {import("./library.js").App} App */
 /** @typedef {{ id: number, name: string | null, developer: string | null }} Found */
 /**
  * One picture as the app read it: its lines of text, top to bottom, or nothing when it found none.
@@ -262,6 +262,136 @@ export function placeStoreAnswer(name, apps) {
   return found.sure ? { kind: "ready", app: found.apps[0] } : { kind: "choose", apps: found.apps, pick: firstPick(name, found.apps) };
 }
 
+// ───────────────────────── What is added ─────────────────────────
+
+/**
+ * What a review of found names holds, as both the page and the app keep it: where each name led, Apple's
+ * answers by name, the apps the person unticked, and the app they chose for a name that was not certain.
+ * @typedef {ReturnType<typeof placeStoreAnswer>} StoreAnswer
+ * @typedef {{ placed: ReturnType<typeof placeNames>, stored: Map<string, StoreAnswer>, off: Set<number>, picks: Map<string, number | null> }} Review
+ */
+
+/** The names Apple's search is asked for: the ones no directory has. @param {ReturnType<typeof placeNames>} placed @returns {string[]} */
+export const lookedUp = (placed) => [...placed.unplaced, ...placed.builtIn];
+
+/**
+ * Every name that is not certain, from the directories and from Apple's answers alike, with the app
+ * chosen for it as things stand: the person's choice, or else the first pick.
+ * @param {Review} review @param {ReadonlySet<number>} [saved]  The person's library.
+ * @returns {{ name: string, cut: boolean, apps: Found[], pick: Found | null, chosen: number | null, untouched: boolean }[]}
+ */
+export function unsureOf(review, saved = new Set()) {
+  /** @type {{ name: string, cut: boolean, apps: Found[], pick: Found | null }[]} */
+  const asks = review.placed.choose.map((item) => ({ ...item }));
+  for (const name of lookedUp(review.placed)) {
+    const answer = review.stored.get(name);
+    // A name one of whose apps the person already has, added meanwhile, is taken for that one.
+    if (answer?.kind === "choose" && !answer.apps.some((app) => saved.has(app.id))) asks.push({ name, cut: false, apps: answer.apps, pick: answer.pick });
+  }
+  return asks.map((item) => {
+    const untouched = !review.picks.has(item.name);
+    return { ...item, untouched, chosen: untouched ? item.pick?.id ?? null : review.picks.get(item.name) ?? null };
+  });
+}
+
+/**
+ * Every app a name led to for certain: from the directories, and from Apple's answers.
+ * @param {Review} review @param {ReadonlySet<number>} saved  The person's library.
+ * @returns {{ app: Found, listed: boolean }[]}  `listed`: a directory has it.
+ */
+export function readyOf(review, saved) {
+  const ready = review.placed.ready.map((item) => ({ app: item.app, listed: true }));
+  for (const name of lookedUp(review.placed)) {
+    const answer = review.stored.get(name);
+    if (answer?.kind === "ready" && !saved.has(answer.app.id)) ready.push({ app: answer.app, listed: false });
+  }
+  return ready;
+}
+
+/**
+ * Every app that will be added as the review stands: ticked, or chosen. By App Store ID, each once.
+ * @param {Review} review @param {ReadonlySet<number>} saved
+ * @returns {Found[]}
+ */
+export function chosenOf(review, saved) {
+  /** @type {Map<number, Found>} */ const chosen = new Map();
+  /** @param {Found | undefined} app */
+  const take = (app) => { if (app && !saved.has(app.id) && !chosen.has(app.id)) chosen.set(app.id, app); };
+  for (const { app } of readyOf(review, saved)) if (!review.off.has(app.id)) take(app);
+  for (const item of unsureOf(review, saved)) take(item.apps.find((app) => app.id === item.chosen));
+  return [...chosen.values()];
+}
+
+/**
+ * Adding apps from screenshots as the app keeps it between steps: plain values, so it crosses to Swift
+ * and back as text. The app reads the pictures and asks Apple; everything decided is decided here.
+ * @typedef {{ stage: "steps" } | { stage: "blank" } | { stage: "done", added: Found[] }
+ *   | { stage: "review", pictures: Picture[], per: { id: string, names: number }[], names: number, placed: ReturnType<typeof placeNames>,
+ *       stored: [string, StoreAnswer][], off: number[], picks: [string, number | null][], store: string }} Shots
+ */
+
+/** A review's plain values as the rules above take them. @param {Extract<Shots, { stage: "review" }>} shots @returns {Review} */
+export const reviewOf = (shots) => ({ placed: shots.placed, stored: new Map(shots.stored), off: new Set(shots.off), picks: new Map(shots.picks) });
+
+/** How Apple's search went: "asked"; "failed", "refused" (it said to wait), "stopped" by the person, or "absent". */
+const STORE = ["asked", "failed", "refused", "stopped", "absent"];
+
+/**
+ * One step of adding apps from screenshots, from what the person or the app just did.
+ *
+ * @param {{ apps: Map<number, App>, listed: App[] }} library
+ * @param {Shots | null} shots  As it stood; nothing at first.
+ * @param {Record<string, any>} action  One of:
+ *   `{ read, into }` the pictures as the device read them, added to the review when `into`;
+ *   `{ pictures, into }` pictures already as lines (the made-up ones a photograph uses);
+ *   `{ stored: name, apps }` Apple's answer for one name; `{ store }` how asking Apple went;
+ *   `{ tick: id }`; `{ pick: name, id }`; `{ add: true }`; `{ stage: "steps" }`.
+ * @param {ReadonlySet<number>} [saved]  The person's library.
+ * @returns {Shots}
+ */
+export function stepShots(library, shots, action, saved = new Set()) {
+  const review = shots?.stage === "review" ? shots : null;
+  if (Array.isArray(action?.read) || Array.isArray(action?.pictures)) {
+    const before = action.into && review ? review : null;
+    const offset = before?.pictures.length ?? 0;
+    /** @type {Picture[]} */
+    const added = Array.isArray(action.read)
+      ? listLines(action.read.map((/** @type {any} */ picture, /** @type {number} */ index) => ({ ...picture, id: String(offset + index + 1) })))
+      : action.pictures.slice(0, 60).map((/** @type {any} */ picture, /** @type {number} */ index) => ({ id: String(offset + index + 1), lines: Array.isArray(picture?.lines) ? picture.lines.filter((/** @type {unknown} */ line) => typeof line === "string") : null }));
+    const pictures = [...(before?.pictures ?? []), ...added];
+    const read = readNames(pictures);
+    if (!read.names.length) return { stage: "blank" };
+    return {
+      stage: "review", pictures, per: read.pictures, names: read.names.length, placed: placeNames(library, read.names, saved),
+      stored: before?.stored ?? [], off: before?.off ?? [], picks: before?.picks ?? [], store: "asked",
+    };
+  }
+  if (action?.stage === "steps") return { stage: "steps" };
+  if (!review) return shots ?? { stage: "steps" };
+  if (typeof action?.stored === "string" && Array.isArray(action.apps)) {
+    const stored = review.stored.filter(([name]) => name !== action.stored);
+    return { ...review, stored: [...stored, [action.stored, placeStoreAnswer(action.stored, action.apps)]] };
+  }
+  if (STORE.includes(action?.store)) return { ...review, store: action.store };
+  if (Number.isSafeInteger(action?.tick)) {
+    const off = review.off.includes(action.tick) ? review.off.filter((id) => id !== action.tick) : [...review.off, action.tick];
+    return { ...review, off };
+  }
+  if (typeof action?.pick === "string") {
+    const id = Number.isSafeInteger(action.id) ? action.id : null;
+    return { ...review, picks: [...review.picks.filter(([name]) => name !== action.pick), [action.pick, id]] };
+  }
+  if (action?.add === true) return { stage: "done", added: chosenOf(reviewOf(review), saved) };
+  return review;
+}
+
+/** The names Apple has not answered for yet. @param {Shots} shots @returns {string[]} */
+export function stillToAsk(shots) {
+  if (shots.stage !== "review") return [];
+  const answered = new Set(shots.stored.map(([name]) => name));
+  return lookedUp(shots.placed).filter((name) => !answered.has(name));
+}
+
 // ───────────────────────── Stand-ins, for a browser and a photograph ─────────────────────────
 
 /**
@@ -293,8 +423,11 @@ const EXAMPLE_STORE = [
  * @returns {Promise<{ apps: Found[], problem: null }>}
  */
 export function exampleStore(name) {
-  return Promise.resolve({ apps: EXAMPLE_STORE.filter((app) => fold(app.name).startsWith(fold(name))), problem: null });
+  return Promise.resolve({ apps: exampleStoreApps(name), problem: null });
 }
+
+/** What the stand-in App Store answers for one name, at once. @param {string} name @returns {Found[]} */
+export const exampleStoreApps = (name) => EXAMPLE_STORE.filter((app) => fold(app.name).startsWith(fold(name)));
 
 /** Settings' own sections, which the unfolded display shows beside the list. */
 const BESIDE = ["Siri", "StandBy", "Wallpaper", "Notifications", "Sounds & Haptics", "Focus", "Screen Time", "Emergency SOS", "Privacy & Security", "Game Center", "iCloud", "Apps", "Developer"];

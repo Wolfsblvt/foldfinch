@@ -14,24 +14,11 @@ struct Library: View {
         case .app(let id):
             AnswerScreen(id: id).id(id)
         case .shots:
-            ShotsNotYet()
+            ShotsScreen()
         case .legend, nil:
             // An empty library has nothing to show beside it but the way to fill it.
-            if model.saved.isEmpty { ShotsNotYet() } else { LegendScreen() }
+            if model.saved.isEmpty { ShotsScreen() } else { LegendScreen() }
         }
-    }
-}
-
-/// Adding apps from screenshots, which is not rebuilt as a native screen yet.
-private struct ShotsNotYet: View {
-    var body: some View {
-        ContentUnavailableView {
-            Label("Add from screenshots", systemImage: "photo.on.rectangle")
-        } description: {
-            Text("Adding apps from screenshots is not rebuilt yet. The app still shows it as the page.")
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Look.ground)
     }
 }
 

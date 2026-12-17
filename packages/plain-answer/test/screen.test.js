@@ -6,7 +6,7 @@ import { PRESENTATION_WORDS } from "../src/reading.js";
 import { PROVIDERS } from "../../compat-core/src/index.js";
 import { openLibrary, plainAnswer } from "../src/index.js";
 import { SIGHTINGS } from "../src/sightings.js";
-import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenGuide, screenLegend, screenLibrary, screenMyReport, screenPick, screenSeen, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../src/screen.js";
+import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenGuide, screenLegend, screenLibrary, screenMyReport, screenPick, screenSeen, screenShots, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../src/screen.js";
 
 const texts = Object.fromEntries(Object.entries(sampleFiles()).map(([id, file]) => [id, JSON.stringify(file)]));
 const { library } = openLibrary(texts);
@@ -350,4 +350,31 @@ test("your report is written for one community at a time, as text or JSON, and o
   assert.equal(json?.take.isDefault, "Your default");
   assert.equal(json?.take.makeDefault, null);
   for (const made of [text, json]) assert.ok(made?.take.url === null || /^https:\/\//.test(made?.take.url ?? ""));
+});
+
+test("adding from screenshots says every stage, from the steps to what was added", async () => {
+  const { EXAMPLE_PICTURES, exampleStoreApps, stepShots, stillToAsk } = await import("../src/shots.js");
+  const steps = screenShots(library, null);
+  assert.equal(steps.stage, "steps");
+  assert.deepEqual(steps.steps?.items.map((item) => item.action), ["settings", null, "choose"]);
+  assert.equal(screenShots(library, null, { reading: true }).reading?.title, "Reading your screenshots");
+  const asking = screenShots(library, null, { asking: { count: 42, done: 7 } }).asking;
+  assert.equal(asking?.progress, "Asking the App Store · 7 of 42");
+  assert.equal(asking?.pace, "Apple lets an app ask about twenty names a minute, so this takes a while. About a minute to go.");
+  assert.equal(screenShots(library, null, { asking: { count: 1, done: 0 } }).asking?.stop, null);
+  assert.equal(screenShots(library, { stage: "blank" }).blank?.title, "No app names found");
+
+  let shots = stepShots(library, null, { pictures: EXAMPLE_PICTURES });
+  const first = screenShots(library, shots).review;
+  assert.equal(first?.waiting?.again, "Try again");
+  for (const name of stillToAsk(shots)) shots = stepShots(library, shots, { stored: name, apps: exampleStoreApps(name) });
+  const review = screenShots(library, shots).review;
+  assert.equal(review?.title, "Found in your screenshots");
+  assert.equal(review?.waiting, null);
+  assert.ok(review?.unread, "the picture that reads as nothing is said");
+  assert.ok(review?.check?.items.some((item) => item.name === "Tally" && item.options.at(-1)?.title === "Leave it out"));
+  assert.match(review?.add.label ?? "", /^Add \d+ apps$/);
+  const done = screenShots(library, stepShots(library, shots, { add: true }), { saved: [1, 2, 3] }).done;
+  assert.match(done?.title ?? "", /^\d+ apps added$/);
+  assert.equal(done?.lead, "Your library has 3 apps now.");
 });

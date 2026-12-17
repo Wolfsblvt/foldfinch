@@ -125,13 +125,20 @@ SCENES = [
     ("native-your-report", f"native=1&detail=1&app={PETIT}&myreport=worksonduo", "light"),
     ("native-your-report-json", f"native=1&detail=1&app={PETIT}&myreport=isitduoready&as=json", "light"),
     ("native-seen-pick", "native=1&tab=library&pick=petit", "light"),
+    # Adding apps from screenshots, natively, at each stage the page's photographs show. The last one draws the
+    # made-up screens and reads them with the system's text recognition, as a person's pictures are read.
+    ("native-screenshots-steps", "native=1&shots=steps", "light"),
+    ("native-screenshots-asking", "native=1&shots=asking", "light"),
+    ("native-screenshots-found", "native=1&shots=review", "light"),
+    ("native-screenshots-added", "native=1&shots=done", "light"),
+    ("native-screenshots-read", "native=1&shots=read", "light"),
 ]
 # Enough to judge the layout in a pose, or on another device, without repeating every screen.
 BRIEF = ("lookup", "answer", "settings", "disagree-dark", "native-lookup", "native-answer", "native-disagree-dark", "native-communities", "native-settings", "native-library")
 # Photographed unfolded as well: the Library beside an answer, and what the reading found beside the Library.
-UNFOLDED_TOO = ("library", "screenshots-read", "native-library")
+UNFOLDED_TOO = ("library", "screenshots-read", "native-library", "native-screenshots-read")
 # Scenes that are not drawn at once, and how many seconds longer each is given: reading pictures takes a while.
-SLOW = {"screenshots-read": 20}
+SLOW = {"screenshots-read": 20, "native-screenshots-read": 20}
 
 # The Duo's poses: the hinge angle and how the device is held. Unfolded and held as it opens, the inner
 # display is wider than tall; "upright" is that display turned to be taller than wide.

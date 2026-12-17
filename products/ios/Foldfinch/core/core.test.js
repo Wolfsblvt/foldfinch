@@ -8,7 +8,7 @@ import { bundleScript } from "../../../../design/direction/bundle.mjs";
 import { findAppStoreListing, parseAppStoreUrl } from "../../../../packages/compat-core/src/index.js";
 import { sampleFiles } from "../../../../design/direction/specimens.mjs";
 import { findApps, openLibrary, plainAnswer } from "../../../../packages/plain-answer/src/index.js";
-import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenGuide, screenLegend, screenLibrary, screenMyReport, screenPick, screenSeen, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
+import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenGuide, screenLegend, screenLibrary, screenMyReport, screenPick, screenSeen, screenShots, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
 import { SIGHTINGS } from "../../../../packages/plain-answer/src/sightings.js";
 import { PlainURL } from "./url.js";
 
@@ -201,6 +201,24 @@ test("the library answers as the module does", () => {
   assert.match(core("myReport", "example-1", JSON.stringify({ sample: true })).text, /^Petit Planet on iPhone Duo: /);
   const pictured = core("library", JSON.stringify({ saved: core("examples").saved, part: "seen", sample: true }));
   assert.deepEqual(pictured.seen.rows.map((row) => row.id), ["example-1", "example-2"]);
+});
+
+test("adding from screenshots steps through the core, the state crossing as text", () => {
+  const core = bare();
+  for (const [id, text] of Object.entries(files)) core("load", id, text);
+  const { library } = openLibrary(files);
+  let step = core("shots", "null", JSON.stringify({ example: true }), JSON.stringify({ saved: [] }));
+  assert.equal(step.stage, "review");
+  assert.ok(step.ask.includes("Kettle Timer"));
+  // Asking Apple goes name by name; a photograph's stand-in answers here.
+  for (const name of step.ask) step = core("shots", step.state, JSON.stringify({ stored: name, apps: core("exampleStore", name) }), "{}");
+  assert.deepEqual(step.ask, []);
+  assert.deepEqual(core("shotsScreen", step.state, "{}"), screenShots(library, JSON.parse(step.state), { label: "Foldfinch" }));
+  const done = core("shots", step.state, JSON.stringify({ add: true }), "{}");
+  assert.equal(done.stage, "done");
+  assert.ok(done.added.length > 0 && done.added.every((/** @type {any} */ app) => Number.isInteger(app.id)));
+  assert.ok(core("exampleScreens").length > 4);
+  assert.deepEqual(core("shotsScreen", "null", JSON.stringify({ asking: { count: 3, done: 1 } })).asking.progress, "Asking the App Store · 1 of 3");
 });
 
 test("settings, privacy, appearance and the guides answer as the modules do", () => {
