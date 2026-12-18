@@ -31,7 +31,7 @@ A test refuses a picture that shows an owner's observation without the `example`
 - `marks`: one or more of the four above.
 - `photographs`: one to three, each with a `label` printed above it, `shows` as its description for someone who cannot see it, and the `scene` the app is launched with. `pose` is `folded` unless given: `folded-turned`, `open` or `open-upright`. `appearance` is `light` unless `dark`.
 
-A scene is the same query the design direction takes in its address, for example `detail=1&app=363590051` or `tab=communities&source=duokits`; [the direction's README](../../../design/direction/README.md) lists them. Apps are named by App Store ID.
+A scene is the same query the design direction takes in its address, for example `detail=1&app=363590051` or `tab=communities&source=duokits`; [the direction's README](../../../design/direction/README.md) lists them. Apps are named by App Store ID. A picture shows what a build shows, the native screens: a photograph of the page, taken with `native=0`, is never used.
 
 **Changing the list changes the set.** The build's photograph step reads this file too: a scene it would not photograph anyway is photographed for the showcase, in the pose the list asks for. A new scene costs the hosted build about twenty seconds.
 
