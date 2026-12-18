@@ -33,38 +33,6 @@ NOTION, NETFLIX, PETIT, MCDONALDS, UNLISTED = 1232780281, 363590051, 6776621908,
 
 # Each scene: its name, what the app is asked to open, and the system appearance it is photographed in.
 SCENES = [
-    ("lookup", "tab=lookup", "light"),
-    ("answer", "detail=1", "light"),
-    ("report", "detail=1&report=tried", "light"),
-    ("library", "tab=library", "light"),
-    # The Library's other half, the library with nothing in it, and adding apps from screenshots: the steps,
-    # asking the App Store, the same after leaving the app and coming back, what was found while it still
-    # asks, what was found, and what was added. These show the made-up pictures as written, and a long
-    # list's made-up counts while it asks.
-    ("library-seen", "tab=library&part=seen", "light"),
-    ("library-empty", "tab=library&have=none", "light"),
-    ("screenshots-steps", "shots=steps", "light"),
-    ("screenshots-asking", "shots=asking", "light"),
-    ("screenshots-back", "shots=back", "light"),
-    ("screenshots-live", "shots=live", "light"),
-    ("screenshots-found", "shots=review", "light"),
-    ("screenshots-added", "shots=done", "light"),
-    # Here the app draws the made-up screens as pictures and reads them with the system's text recognition,
-    # as it reads a person's screenshots. What this shows is what the reading found.
-    ("screenshots-read", "shots=read", "light"),
-    ("communities", "tab=communities", "light"),
-    ("settings", "tab=settings", "light"),
-    ("setup", "tab=settings&guide=share", "light"),
-    ("setup-safari", "tab=settings&guide=safari", "light"),
-    ("setup-siri", "tab=settings&guide=siri", "light"),
-    ("seen-add", "detail=1&seen=add", "light"),
-    # "Your report" over the kept observation: what one source would get, as text and as JSON.
-    ("your-report", "detail=1&myreport=worksonduo", "light"),
-    ("your-report-json", "detail=1&myreport=isitduoready&as=json", "light"),
-    ("source", "tab=communities&source=worksonduo", "light"),
-    ("source-owners", "tab=communities&source=isitduoready", "light"),
-    # What a tester copies and sends when something is off.
-    ("diagnostics", "tab=settings&diag=1", "light"),
     # A scene that starts with "@" is an action: the app shows what Siri or Shortcuts would be answered.
     ("action-check", "@app=netflix", "light"),
     ("action-report", "@app=petit&saw=bars&note=Only_when_turned_sideways", "light"),
@@ -75,27 +43,15 @@ SCENES = [
     ("action-named", "@named=1", "light"),
     ("action-report-said", "@app=petit&said=it_only_shows_in_the_middle_with_black_borders_left_and_right&then=1", "light"),
     ("action-report-said-none", "@app=petit&said=works_great_but_the_keyboard_sits_over_half_of_it&saw=cutoff&then=1", "light"),
-    ("seen-pick", "tab=library&pick=petit", "light"),
-    ("seen-pick-unlisted", "tab=library&pick=been", "light"),
-    ("settings-version", "tab=settings&end=1", "light"),
-    ("first-use", "scenario=first", "light"),
-    ("safari", f"surface=safari&open=1&app={NOTION}", "light"),
-    ("share", f"surface=share&app={NETFLIX}", "light"),
-    ("share-report", f"surface=share&app={NETFLIX}&report=tried", "light"),
-    ("share-other", "surface=share&shared=other", "light"),
-    # Stand-in icons, drawn by the page. No real icon is fetched for a photograph.
-    ("icons", f"detail=1&icons=1&app={NETFLIX}", "light"),
-    ("lookup-dark", "tab=lookup", "dark"),
-    # The look by night, and the screen where the icon and the colour code are chosen.
-    ("answer-dark", "detail=1", "dark"),
-    ("appearance", "tab=settings&guide=look", "light"),
-    ("library-dark", "tab=library", "dark"),
-    # Privacy in full, behind the one line About gives it, and Communities by night with each source's address.
-    ("privacy", "tab=settings&guide=privacy", "light"),
-    ("communities-dark", "tab=communities", "dark"),
-    ("disagree-dark", f"detail=1&app={NOTION}", "dark"),
-    # The same screens as system views, while they are rebuilt beside the page: `native=1` asks for them.
-    # Each names its app, so it shows the app the page's scene of the same name shows.
+    # The page, which is in the app until it leaves it: enough to see that it still opens and looks as it did.
+    # The design direction shows every one of its screens, without a simulator. `native=0` asks for it.
+    ("page-lookup", "native=0&tab=lookup", "light"),
+    ("page-answer", f"native=0&detail=1&app={PETIT}", "light"),
+    ("page-settings", "native=0&tab=settings", "light"),
+    ("page-disagree-dark", f"native=0&detail=1&app={NOTION}", "dark"),
+    # The Safari section, which only the page draws inside the app.
+    ("page-safari", f"native=0&surface=safari&open=1&app={NOTION}", "light"),
+    # What a build shows: the screens as system views. `native=1` asks for them by name.
     ("native-lookup", "native=1&tab=lookup", "light"),
     ("native-answer", f"native=1&detail=1&app={PETIT}", "light"),
     ("native-report", f"native=1&detail=1&app={PETIT}&report=tried", "light"),
@@ -127,7 +83,9 @@ SCENES = [
     ("native-your-report", f"native=1&detail=1&app={PETIT}&myreport=worksonduo", "light"),
     ("native-your-report-json", f"native=1&detail=1&app={PETIT}&myreport=isitduoready&as=json", "light"),
     ("native-seen-pick", "native=1&tab=library&pick=petit", "light"),
-    # Adding apps from screenshots, natively, at each stage the page's photographs show. The last one draws the
+    ("native-seen-pick-unlisted", "native=1&tab=library&pick=been", "light"),
+    # Adding apps from screenshots: the steps, asking the App Store, the same after leaving the app and coming
+    # back, what was found while it still asks, what was found, and what was added. The last one draws the
     # made-up screens and reads them with the system's text recognition, as a person's pictures are read.
     ("native-screenshots-steps", "native=1&shots=steps", "light"),
     ("native-screenshots-asking", "native=1&shots=asking", "light"),
@@ -137,20 +95,22 @@ SCENES = [
     ("native-screenshots-added", "native=1&shots=done", "light"),
     ("native-screenshots-read", "native=1&shots=read", "light"),
     ("native-first-use", "native=1&scenario=first", "light"),
+    # The Share Sheet's lookup, shown inside the app: the extension itself cannot be opened from a script.
+    ("native-share", f"native=1&surface=share&app={NETFLIX}", "light"),
+    ("native-share-report", f"native=1&surface=share&app={NETFLIX}&report=tried", "light"),
+    ("native-share-other", "native=1&surface=share&shared=other", "light"),
+    ("native-share-dark", f"native=1&surface=share&app={NOTION}", "dark"),
     # Larger text, one of the system's accessibility sizes: names and words wrap rather than being cut off.
     ("native-lookup-larger", "native=1&tab=lookup", "light-larger"),
     ("native-answer-larger", f"native=1&detail=1&app={PETIT}", "light-larger"),
 ]
-# A build shows the native screens. The page's scenes ask for the page with `native=0`, so each run still sets
-# the two side by side, under the same names, until the page leaves the app. Actions are not screens.
-SCENES = [(name, scene if name.startswith("native-") or scene.startswith("@") else f"native=0&{scene}", appearance)
-          for name, scene, appearance in SCENES]
 # Enough to judge the layout in a pose, or on another device, without repeating every screen.
-BRIEF = ("lookup", "answer", "settings", "disagree-dark", "native-lookup", "native-answer", "native-disagree-dark", "native-communities", "native-settings", "native-library")
-# Photographed unfolded as well: the Library beside an answer, and what the reading found beside the Library.
-UNFOLDED_TOO = ("library", "screenshots-read", "native-library", "native-screenshots-read")
+BRIEF = ("page-lookup", "native-lookup", "native-answer", "native-disagree-dark", "native-communities", "native-settings", "native-library", "native-share")
+# Photographed unfolded as well: what the reading found beside the Library, long rows in a card beside the fold,
+# and the report routes in the lookup.
+UNFOLDED_TOO = ("native-screenshots-read", "native-diagnostics", "native-share-report")
 # Scenes that are not drawn at once, and how many seconds longer each is given: reading pictures takes a while.
-SLOW = {"screenshots-read": 20, "native-screenshots-read": 20}
+SLOW = {"native-screenshots-read": 20}
 
 # The Duo's poses: the hinge angle and how the device is held. Unfolded and held as it opens, the inner
 # display is wider than tall; "upright" is that display turned to be taller than wide.

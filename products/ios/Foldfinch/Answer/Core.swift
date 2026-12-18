@@ -3,7 +3,7 @@ import JavaScriptCore
 
 /// The core, run natively.
 ///
-/// An action started by Siri or Shortcuts has no page to draw. It asks the same code the pages run,
+/// The native screens, the Share Sheet's lookup and the actions for Siri and Shortcuts all ask the same code,
 /// bundled as `core.js` and run here in JavaScriptCore: which app a person meant, and what the sources
 /// say about it in plain words. Swift fetches and keeps the files; the core reads them.
 ///
@@ -157,23 +157,6 @@ actor Core {
         decoded([String: [String]].self, call("phrases", [])) ?? [:]
     }
 
-    /// A kept observation as a report to paste into a community's form, written for no community in
-    /// particular. Its last line names this build, so whoever reads it knows what wrote it.
-    func report(_ seen: Seen) -> String? {
-        guard let data = try? JSONEncoder().encode(seen), let text = String(data: data, encoding: .utf8) else { return nil }
-        return decoded(String.self, call("report", [text, Self.about]))
-    }
-
-    /// This build's version and build number, as the JSON the core reads.
-    private static let about: String = {
-        let info = Bundle.main.infoDictionary
-        var said: [String: String] = [:]
-        if let version = info?["CFBundleShortVersionString"] as? String { said["version"] = version }
-        if let build = info?["CFBundleVersion"] as? String { said["build"] = build }
-        guard let data = try? JSONEncoder().encode(said) else { return "{}" }
-        return String(data: data, encoding: .utf8) ?? "{}"
-    }()
-
     // MARK: The engine
 
     private func engine() -> JSContext? {
@@ -188,7 +171,6 @@ actor Core {
         return made
     }
 
-    /// Calls one of the core's functions. Each answers with JSON, and with `null` for nothing.
     /// When each copy the core holds was downloaded, as ISO text, for the sentences that say how current it is.
     func saved() -> [String: String] {
         held.mapValues { $0.formatted(.iso8601) }
@@ -208,6 +190,7 @@ actor Core {
         return all
     }
 
+    /// Calls one of the core's functions. Each answers with JSON, and with `null` for nothing.
     func call(_ name: String, _ arguments: [Any]) -> Data? {
         guard let core = engine()?.objectForKeyedSubscript("core"),
             let reply = core.invokeMethod(name, withArguments: arguments), reply.isString,

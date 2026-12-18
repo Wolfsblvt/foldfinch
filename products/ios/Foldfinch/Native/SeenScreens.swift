@@ -18,7 +18,7 @@ struct SeenBlock: View {
                 SectionTitle(seen.title).padding(.top, 14).padding(.horizontal, 4)
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(seen.items.enumerated()), id: \.element.id) { index, item in
-                        if index > 0 { Divider().overlay(Look.hairline).padding(.leading, 14) }
+                        if index > 0 { RowLine(from: 14) }
                         entry(item, yours: seen.yours)
                     }
                     if let empty = seen.empty {
@@ -188,7 +188,7 @@ private struct PickSheet: View {
     private func rows(_ rows: [Core.Pick.Row]) -> some View {
         VStack(spacing: 0) {
             ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                if index > 0 { Divider().overlay(Look.hairline).padding(.leading, 14) }
+                if index > 0 { RowLine(from: 14) }
                 Button { model.chosen(row, forLibrary: forLibrary) } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 3) {
@@ -260,7 +260,7 @@ private struct SeenSheet: View {
                         Text(verbatim: sheet.lead).font(.footnote).foregroundStyle(Look.inkSoft).padding(.horizontal, 4)
                         VStack(spacing: 0) {
                             ForEach(Array(sheet.choices.enumerated()), id: \.element.id) { index, choice in
-                                if index > 0 { Divider().overlay(Look.hairline).padding(.leading, 14) }
+                                if index > 0 { RowLine(from: 14) }
                                 ChoiceRow(on: saw == choice.id) {
                                     AnswerGlyph(kind: choice.drawn, tested: false, width: 34)
                                     VStack(alignment: .leading, spacing: 2) {

@@ -222,7 +222,7 @@ final class Directories {
     }
 
     func copyAges() async -> Core.CopyAges? {
-        await Core.shared.copyAges(status: status)
+        await Core.shared.copyAges(status: status, sample: sample)
     }
 
     /// What a tester copies, with what the system says about the Safari section asked first.

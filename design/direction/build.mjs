@@ -12,7 +12,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bundleScript, lookupStyles, sectionStyles, stylesheet } from "./bundle.mjs";
-import { loadSpecimens, root } from "./specimens.mjs";
+import { SAMPLE_CUT_ON, loadSpecimens, root } from "./specimens.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // A product that carries the direction names its own output file; the default is the one people open.
@@ -21,7 +21,7 @@ const out = resolve(root, process.argv[2] ?? "artifacts/design-direction/index.h
 const { feeds, observations } = loadSpecimens();
 
 const data = {
-  cutOn: "2026-12-09",
+  cutOn: SAMPLE_CUT_ON,
   // One snapshot per provider, as the core normalized it.
   feeds,
   // Counted from the full feeds in docs/reference/2026-12-09-provider-feed-survey.md.

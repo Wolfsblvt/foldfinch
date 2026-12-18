@@ -20,7 +20,7 @@ export const POSES = /** @type {const} */ ({
 export const MARKS = /** @type {const} */ ({
   records: "The apps and what the sources say about them are real records, from a small sample of the sources' public lists.",
   example: "The owner's observation is an example written for this picture, not a real report.",
-  "stand-in": "The app draws this inside itself as a stand-in: the App Store page behind it and the sheet are not the system's own.",
+  "stand-in": "The app shows this inside itself as a stand-in: it was not opened from the App Store, whose page would be behind it.",
   drawn: "The app draws what Siri is given to say and show. These are not photographs of Siri.",
 });
 

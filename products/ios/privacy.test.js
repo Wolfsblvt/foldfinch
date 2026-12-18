@@ -22,9 +22,9 @@ function swift(path) {
 
 // Each target with the sources project.yml gives it.
 const TARGETS = {
-  Foldfinch: ["Foldfinch"],
+  Foldfinch: ["Foldfinch", "Shared"],
   SafariExtension: ["SafariExtension", "Foldfinch/App/FeedStore.swift", "Shared"],
-  ShareExtension: ["ShareExtension", "Foldfinch/App/FeedStore.swift", "Shared"],
+  ShareExtension: ["ShareExtension", "Foldfinch/Answer", "Foldfinch/App/FeedStore.swift", "Shared"],
 };
 
 // The API kinds Apple asks a reason for, as its documentation lists them, and how each shows in Swift.

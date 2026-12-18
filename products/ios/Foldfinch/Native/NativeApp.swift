@@ -45,30 +45,6 @@ struct NativeApp: View {
     }
 }
 
-/// What was just done, said for a moment at the foot of the screen.
-private struct JustDone: View {
-    let text: String?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        ZStack {
-            if let text {
-                Text(verbatim: text)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Look.ink)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .background(.regularMaterial, in: .capsule)
-                    .transition(.opacity.combined(with: .move(edge: .bottom)))
-            }
-        }
-        .padding(.bottom, 72)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.26), value: text)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
 /// Look Up: every app the directories list, the search over them, and the answer for the one chosen.
 struct LookUp: View {
     @Environment(Directories.self) private var model
@@ -115,7 +91,7 @@ private struct LookUpList: View {
                     }
                     .tag(Directories.Pick.app(link.id))
                     .listRowInsets(AppRow.insets)
-                    .listRowBackground(ground(of: .app(link.id)))
+                    .rowGround(chosen: isChosen(.app(link.id)))
                 }
                 ForEach(model.shown) { row in
                     AppRow(row: row, word: model.word(for: row.kind), spoken: model.words?.spoken(row.kind, tested: row.tested) ?? "")
@@ -123,7 +99,7 @@ private struct LookUpList: View {
                         .listRowInsets(AppRow.insets)
                         // The line between two rows starts where the tiles do.
                         .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
-                        .listRowBackground(ground(of: .app(row.id)))
+                        .rowGround(chosen: isChosen(.app(row.id)))
                 }
                 if let empty = model.found?.empty {
                     VStack(alignment: .leading, spacing: 4) {
@@ -151,8 +127,8 @@ private struct LookUpList: View {
     }
 
     /// A row is marked as chosen only where what it opened is on show beside it.
-    private func ground(of pick: Directories.Pick) -> some View {
-        Look.surface.overlay(sideBySide && model.picked == pick ? Look.tintSoft : Color.clear)
+    private func isChosen(_ pick: Directories.Pick) -> Bool {
+        sideBySide && model.picked == pick
     }
 
     /// What stands above the rows and scrolls away with them: the name of the place, the search, how much
@@ -301,7 +277,7 @@ private struct WaysIn: View {
     var body: some View {
         VStack(spacing: 0) {
             ForEach(Array(ways.enumerated()), id: \.element.id) { index, way in
-                if index > 0 { Divider().overlay(Look.hairline).padding(.leading, 50) }
+                if index > 0 { RowLine(from: 50) }
                 if let action = way.action {
                     Button { model.take(way: action) } label: { row(way, opens: true) }
                         .buttonStyle(.plain)

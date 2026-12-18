@@ -16,7 +16,7 @@ Every picture carries at least one of these marks, and its footnote spells them 
 | --- | --- |
 | `records` | The apps and what the sources say about them are real records, from the small sample of the sources' public lists in [`fixtures/`](../../../fixtures/README.md) |
 | `example` | The owner's observation was written for the picture and is not a real report |
-| `stand-in` | The app draws this inside itself; the App Store page behind it and the sheet are not the system's own |
+| `stand-in` | The app shows this inside itself; it was not opened from the App Store, whose page would be behind it |
 | `drawn` | The app draws what the action finds, says and shows; it is not a photograph of Siri or Shortcuts |
 
 A test refuses a picture that shows an owner's observation without the `example` mark.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readShared } from "../src/lookup.js";
+import { readShared } from "../src/shared.js";
 
 const NOTION = "https://apps.apple.com/us/app/notion-notes-docs-tasks/id1232780281";
 
