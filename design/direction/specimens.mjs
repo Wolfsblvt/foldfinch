@@ -11,6 +11,9 @@ import { PROVIDERS } from "../../packages/compat-core/src/index.js";
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
+/** The day the sample was cut from the providers' files. A screen that shows it says it was downloaded then. */
+export const SAMPLE_CUT_ON = "2026-12-09";
+
 /**
  * One sample file per provider with a feed: the specimens' records together under the first
  * specimen's own top-level fields. It has the shape of the provider's real file, so whatever reads

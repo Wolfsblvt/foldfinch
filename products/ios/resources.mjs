@@ -8,7 +8,7 @@
  * - `direction.html`      the interface, built from `design/direction/`
  * - `feeds.json`          which files the app may fetch: every provider in the registry that has a feed
  * - `sample-<id>.json`    one small real file per provider, from `fixtures/`, for launches that name a scene
- * - `core.js`             the core as the actions run it in JavaScriptCore, from `Foldfinch/core/`
+ * - `core.js`             the core as the screens and actions run it in JavaScriptCore, from `Foldfinch/core/`
  *
  * Into `SafariExtension/Resources/`:
  * - `manifest.json`       from `SafariExtension/web/`, with the app's version
@@ -17,7 +17,7 @@
  * - `feeds.json`          the same list the app gets
  *
  * Into `ShareExtension/Resources/`:
- * - `lookup.html`         the Share Sheet lookup, with its script and everything that imports, as one file
+ * - `core.js`             the same core the app gets: the lookup is native and draws what it answers
  * - `feeds.json`          the same list the app gets
  *
  * None of them keeps a provider list of its own. Adding a feed to the registry in `compat-core` is what adds it here.
@@ -27,8 +27,8 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PROVIDERS } from "../../packages/compat-core/src/index.js";
-import { bundleScript, lookupStyles, sectionStyles } from "../../design/direction/bundle.mjs";
-import { sampleFiles } from "../../design/direction/specimens.mjs";
+import { bundleScript, sectionStyles } from "../../design/direction/bundle.mjs";
+import { SAMPLE_CUT_ON, sampleFiles } from "../../design/direction/specimens.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const out = resolve(here, "Foldfinch/Resources");
@@ -45,8 +45,8 @@ for (const { id } of feeds) {
   writeFileSync(resolve(out, `sample-${id}.json`), JSON.stringify(samples[id]) + "\n");
 }
 // One function around the whole script: the engine keeps only the `core` it sets.
-const core = bundleScript(resolve(here, "Foldfinch/core/core.js"));
-writeFileSync(resolve(out, "core.js"), `(() => {\n${core}\n})();\n`);
+const core = `(() => {\n${bundleScript(resolve(here, "Foldfinch/core/core.js"), { SAMPLE_CUT_ON })}\n})();\n`;
+writeFileSync(resolve(out, "core.js"), core);
 console.log(`${out}\n${feeds.length} feeds: ${feeds.map((feed) => feed.id).join(", ")} · core.js ${(core.length / 1024).toFixed(0)} KB`);
 
 // ── The Safari extension ──
@@ -68,13 +68,9 @@ writeFileSync(resolve(extension, "feeds.json"), JSON.stringify(feeds, null, 2) +
 console.log(`${extension}\ncontent.js ${(page.length / 1024).toFixed(0)} KB · version ${version}`);
 
 // ── The Share Sheet extension ──
-const shareWeb = resolve(here, "ShareExtension/web");
 const share = resolve(here, "ShareExtension/Resources");
 mkdirSync(share, { recursive: true });
 
-// The script sits inside the page, so nothing in it may read as the end of its own element.
-const lookup = bundleScript(resolve(shareWeb, "lookup.js"), { LOOKUP_CSS: lookupStyles() }).replaceAll("</script", "<\\/script");
-const lookupPage = readFileSync(resolve(shareWeb, "lookup.html"), "utf8").replace("/*SCRIPT*/", () => `(() => {\n${lookup}\n})();`);
-writeFileSync(resolve(share, "lookup.html"), lookupPage);
+writeFileSync(resolve(share, "core.js"), core);
 writeFileSync(resolve(share, "feeds.json"), JSON.stringify(feeds, null, 2) + "\n");
-console.log(`${share}\nlookup.html ${(lookupPage.length / 1024).toFixed(0)} KB`);
+console.log(`${share}\ncore.js and ${feeds.length} feeds, as the app has them`);

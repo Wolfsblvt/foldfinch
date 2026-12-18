@@ -20,7 +20,7 @@ export const POSES = /** @type {const} */ ({
 export const MARKS = /** @type {const} */ ({
   records: "The apps and what the sources say about them are real records, from a small sample of the sources' public lists.",
   example: "The owner's observation is an example written for this picture, not a real report.",
-  "stand-in": "The app draws this inside itself as a stand-in: the App Store page behind it and the sheet are not the system's own.",
+  "stand-in": "The app shows this inside itself as a stand-in: it was not opened from the App Store, whose page would be behind it.",
   drawn: "The app draws what Siri is given to say and show. These are not photographs of Siri.",
 });
 
@@ -123,13 +123,21 @@ export function problems(written, known) {
 }
 
 /**
+ * A scene as a list of pictures names it. A run may take it under the native screens' own name, `native=1&`
+ * before the scene, which is what a build shows; a photograph of the page keeps its `native=0` and never fits.
+ *
+ * @param {string} scene
+ */
+export const sceneOf = (scene) => scene.replace(/^native=1&/, "");
+
+/**
  * The photograph of a scene among those a run took, or null when the run did not take it.
  *
  * @param {Taken[]} taken
  * @param {Photograph} wanted
  */
 export function photographOf(taken, wanted) {
-  return taken.find((item) => item.kind === "duo" && item.pose === wanted.pose && item.scene === wanted.scene && item.appearance === wanted.appearance) ?? null;
+  return taken.find((item) => item.kind === "duo" && item.pose === wanted.pose && sceneOf(item.scene) === sceneOf(wanted.scene) && item.appearance === wanted.appearance) ?? null;
 }
 
 /** @param {unknown} text */

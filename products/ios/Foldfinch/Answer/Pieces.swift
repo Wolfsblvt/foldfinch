@@ -1,46 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// The small pieces the screens share: an app's tile, a card, the line above a card, and the buttons.
-
-/// An app's tile: its letter on a colour of its own, and its icon over the letter once Apple's badge is held.
-struct AppTile: View {
-    let letter: String
-    let id: Int
-    var side: CGFloat = 44
-    /// A source's tile is drawn the same way, and has no icon to ask for.
-    var isApp = true
-
-    @Environment(Directories.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    /// An answer's tile asks for the large icon, a row's for the small one.
-    private var size: IconStore.Size { side > 50 ? .detail : .row }
-
-    var body: some View {
-        // The letter at once, and the icon over it when it arrives. It never moves the row.
-        let icon = isApp ? model.icons.image(of: id, size: size) : nil
-        Text(verbatim: letter)
-            .font(.system(size: side * 0.41, weight: .bold))
-            .foregroundStyle(.white)
-            .frame(width: side, height: side)
-            .background(Look.tile(for: id), in: .rect(cornerRadius: side * 0.25))
-            .overlay {
-                if let icon {
-                    Image(uiImage: icon)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: side, height: side)
-                        .clipShape(.rect(cornerRadius: side * 0.25))
-                        .transition(.opacity)
-                }
-            }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: icon != nil)
-            .onAppear { if isApp { model.icons.want(id, size: size) } }
-            .onDisappear { if isApp { model.icons.drop(id, size: size) } }
-            .accessibilityHidden(true)
-    }
-}
+/// The small pieces the screens share: a card, the line above a card and between its rows, and the buttons.
 
 /// The word for an answer with its drawing: what a row says about an app.
 struct AnswerChip: View {
@@ -78,6 +39,24 @@ struct SectionTitle: View {
     }
 }
 
+/// The line between two rows of a card, from where the rows' words begin to the card's edge.
+///
+/// It is a shape of its own height. A colour laid over the system's divider runs on under the display's
+/// safe area, so beside the fold and beside the bars it would leave the card.
+struct RowLine: View {
+    var from: CGFloat = 0
+
+    @Environment(\.pixelLength) private var pixel
+
+    var body: some View {
+        Rectangle()
+            .fill(Look.hairline)
+            .frame(height: pixel)
+            .padding(.leading, from)
+            .accessibilityHidden(true)
+    }
+}
+
 /// Room at the sides of a scrolling screen: eighteen points from the edge of the display, and none added
 /// where the system already keeps the screen clear of a bar it stands there.
 private struct SideRoom: ViewModifier {
@@ -99,9 +78,9 @@ extension View {
     }
 
     /// A card: a surface on the ground, with rounded corners.
-    func card(radius: CGFloat = 20) -> some View {
+    func card(radius: CGFloat = 20, surface: Color = Look.surface) -> some View {
         frame(maxWidth: .infinity, alignment: .leading)
-            .background(Look.surface, in: .rect(cornerRadius: radius))
+            .background(surface, in: .rect(cornerRadius: radius))
     }
 }
 
@@ -165,21 +144,30 @@ struct LeavingLabel: View {
     }
 }
 
-/// A place that is not rebuilt yet. Only a build with the native screens switched on shows it.
-struct NotYet: View {
-    let title: String
+/// What was just done, said for a moment at the foot of the screen.
+struct JustDone: View {
+    let text: String?
+    /// How far it stands above the foot of the screen: clear of the app's bar, where there is one.
+    var above: CGFloat = 72
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        NavigationStack {
-            ContentUnavailableView {
-                Label(title, systemImage: "hammer")
-            } description: {
-                Text("This place is not rebuilt yet. The app still shows it as the page.")
+        ZStack {
+            if let text {
+                Text(verbatim: text)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Look.ink)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(.regularMaterial, in: .rect(cornerRadius: 22))
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Look.ground)
-            .navigationTitle(title)
         }
+        .padding(.bottom, above)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.26), value: text)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

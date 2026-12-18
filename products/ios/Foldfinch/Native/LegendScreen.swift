@@ -24,7 +24,7 @@ struct LegendScreen: View {
                         SectionTitle(section.title).padding(.top, 22).padding(.bottom, 8).padding(.horizontal, 4)
                         VStack(spacing: 0) {
                             ForEach(Array(section.rows.enumerated()), id: \.offset) { index, row in
-                                if index > 0 { Divider().overlay(Look.hairline).padding(.leading, 74) }
+                                if index > 0 { RowLine(from: 74) }
                                 HStack(spacing: 14) {
                                     AnswerGlyph(kind: row.kind, tested: row.tested, width: 46)
                                     VStack(alignment: .leading, spacing: 2) {
@@ -80,17 +80,11 @@ struct ReportSheet: View {
                 if let routes {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(verbatim: routes.line).font(.footnote).foregroundStyle(Look.inkSoft)
-                        ForEach(routes.groups, id: \.intent) { group in
-                            SectionTitle(group.title).padding(.top, 16).padding(.bottom, 8).padding(.horizontal, 4)
-                            VStack(spacing: 0) {
-                                ForEach(Array(group.routes.enumerated()), id: \.element.provider) { index, route in
-                                    if index > 0 { Divider().overlay(Look.hairline).padding(.leading, 14) }
-                                    row(route, copies: routes.copies)
-                                }
-                            }
-                            .card()
-                        }
-                        Text(verbatim: routes.note).font(.caption).foregroundStyle(Look.inkFaint).padding(.top, 12).padding(.horizontal, 4)
+                        ReportRoutes(routes: routes, open: { form, copies in
+                            UIPasteboard.general.string = copies
+                            model.say("App Store link copied")
+                            openURL.web(form)
+                        }, makeDefault: { model.makeDefault($0) })
                     }
                     .padding(.bottom, 28)
                 }
@@ -108,48 +102,5 @@ struct ReportSheet: View {
         // Open whole, as the direction draws it: every community in view.
         .presentationDetents([.large])
         .task(id: model.defaultSite) { routes = await model.routes(for: ask) }
-    }
-
-    private func row(_ route: Core.Routes.Route, copies: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                Text(verbatim: route.name).font(.body.weight(.semibold)).foregroundStyle(Look.ink)
-                if let badge = route.badge {
-                    Text(verbatim: badge)
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(Look.onGold)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(Look.gold, in: .capsule)
-                }
-            }
-            Text(verbatim: route.line).font(.footnote).foregroundStyle(Look.inkSoft)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 14) { actions(route, copies: copies) }
-                VStack(alignment: .leading, spacing: 2) { actions(route, copies: copies) }
-            }
-            .padding(.top, 6)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 13)
-    }
-
-    @ViewBuilder
-    private func actions(_ route: Core.Routes.Route, copies: String) -> some View {
-        Button {
-            UIPasteboard.general.string = copies
-            model.say("App Store link copied")
-            openURL.web(route.open.url)
-        } label: {
-            Label(route.open.label, systemImage: "doc.on.clipboard")
-        }
-        .buttonStyle(SoftAction())
-        if let listing = route.listing {
-            Button { openURL.web(listing.url) } label: { LeavingLabel(listing.label) }.buttonStyle(PlainAction())
-        }
-        if let label = route.makeDefault {
-            Button(label) { model.makeDefault(route.provider) }.buttonStyle(PlainAction())
-        }
     }
 }

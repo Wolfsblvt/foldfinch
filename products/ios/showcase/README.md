@@ -16,7 +16,7 @@ Every picture carries at least one of these marks, and its footnote spells them 
 | --- | --- |
 | `records` | The apps and what the sources say about them are real records, from the small sample of the sources' public lists in [`fixtures/`](../../../fixtures/README.md) |
 | `example` | The owner's observation was written for the picture and is not a real report |
-| `stand-in` | The app draws this inside itself; the App Store page behind it and the sheet are not the system's own |
+| `stand-in` | The app shows this inside itself; it was not opened from the App Store, whose page would be behind it |
 | `drawn` | The app draws what the action finds, says and shows; it is not a photograph of Siri or Shortcuts |
 
 A test refuses a picture that shows an owner's observation without the `example` mark.
@@ -31,7 +31,7 @@ A test refuses a picture that shows an owner's observation without the `example`
 - `marks`: one or more of the four above.
 - `photographs`: one to three, each with a `label` printed above it, `shows` as its description for someone who cannot see it, and the `scene` the app is launched with. `pose` is `folded` unless given: `folded-turned`, `open` or `open-upright`. `appearance` is `light` unless `dark`.
 
-A scene is the same query the design direction takes in its address, for example `detail=1&app=363590051` or `tab=communities&source=duokits`; [the direction's README](../../../design/direction/README.md) lists them. Apps are named by App Store ID.
+A scene is the same query the design direction takes in its address, for example `detail=1&app=363590051` or `tab=communities&source=duokits`; [the direction's README](../../../design/direction/README.md) lists them. Apps are named by App Store ID. A picture shows what a build shows, the native screens: a photograph of the page, taken with `native=0`, is never used.
 
 **Changing the list changes the set.** The build's photograph step reads this file too: a scene it would not photograph anyway is photographed for the showcase, in the pose the list asks for. A new scene costs the hosted build about twenty seconds.
 

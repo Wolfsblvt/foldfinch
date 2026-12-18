@@ -21,6 +21,9 @@ targets:
           # The core as the actions run it, before it is bundled into Resources/core.js.
           - "core/**"
           - "PrivacyInfo.xcprivacy"
+      # One provider's records about one app. The app itself reads whole files; a photograph of the Share
+      # Sheet's lookup, shown inside the app, reads them as the extension does.
+      - path: Shared
       # The privacy manifest: what this target uses of the APIs Apple asks a reason for. Each bundle
       # carries its own. Named as a resource so that it lands at the top of the bundle.
       - path: Foldfinch/PrivacyInfo.xcprivacy
@@ -90,7 +93,7 @@ targets:
         buildPhase: resources
       # The same store the app uses, so both read a provider's file the same way.
       - path: Foldfinch/App/FeedStore.swift
-      # What both extensions hand their page: one provider's records about one app.
+      # One provider's records about one app, which is all either extension reads.
       - path: Shared
       # Built from SafariExtension/web and packages/web-section before the project is generated.
       - path: SafariExtension/Resources
@@ -118,13 +121,14 @@ targets:
       - path: ShareExtension
         excludes:
           - "Resources/**"
-          - "web/**"
           - "PrivacyInfo.xcprivacy"
       - path: ShareExtension/PrivacyInfo.xcprivacy
         buildPhase: resources
       - path: Foldfinch/App/FeedStore.swift
       - path: Shared
-      # Built from ShareExtension/web and packages/web-section before the project is generated.
+      # The lookup's screen, and what the app's answer is drawn with: the core, the look and the parts.
+      - path: Foldfinch/Answer
+      # The core and the list of feeds, written by resources.mjs before the project is generated.
       - path: ShareExtension/Resources
         buildPhase: resources
         optional: true

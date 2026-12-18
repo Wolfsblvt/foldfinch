@@ -59,7 +59,7 @@
       "caption": "On an app's page in the App Store, Share and then “Check Duo compatibility” gives the same answer without leaving the store. The app is matched by the App Store ID in the shared link, never by its name.",
       "marks": ["records", "stand-in"],
       "photographs": [
-        { "label": "Folded", "shows": "The Share Sheet lookup for Netflix (App Store ID 363590051), drawn inside the app", "scene": "native=0&surface=share&app=363590051" }
+        { "label": "Folded", "shows": "The Share Sheet lookup for Netflix (App Store ID 363590051), shown inside the app", "scene": "surface=share&app=363590051" }
       ]
     },
     {

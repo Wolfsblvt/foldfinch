@@ -6,7 +6,7 @@ import { PRESENTATION_WORDS } from "../src/reading.js";
 import { PROVIDERS } from "../../compat-core/src/index.js";
 import { openLibrary, plainAnswer } from "../src/index.js";
 import { SIGHTINGS } from "../src/sightings.js";
-import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenFirstUse, screenGuide, screenLegend, screenLibrary, screenMyReport, screenPick, screenSeen, screenShots, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../src/screen.js";
+import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenFirstUse, screenGuide, screenLegend, screenLibrary, screenLookup, screenMyReport, screenPick, screenSeen, screenShots, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../src/screen.js";
 
 const texts = Object.fromEntries(Object.entries(sampleFiles()).map(([id, file]) => [id, JSON.stringify(file)]));
 const { library } = openLibrary(texts);
@@ -25,6 +25,24 @@ test("a list has one row per listed app, in the list's order, and says what each
   assert.deepEqual([by.get(MCDONALDS)?.kind, by.get(MCDONALDS)?.tested, by.get(MCDONALDS)?.sub], ["letterboxed", true, "Tested on a Duo"]);
   assert.deepEqual([by.get(NOTION)?.kind, by.get(NOTION)?.sub], ["disagree", "2 sources"]);
   assert.deepEqual(screenRows(empty), []);
+});
+
+test("the Share Sheet's lookup says which app was shared, or plainly that none was", () => {
+  const shown = screenLookup({ urls: ["https://apps.apple.com/de/app/petit-planet/id999999999"] }, { label: "Foldfinch" });
+  assert.deepEqual(shown.app, { id: 999999999, storefront: "de", name: "Petit Planet", sub: "App Store ID 999999999" });
+  assert.equal(shown.nothing, null);
+  assert.equal(shown.from, "Foldfinch shows community data. It is not from Apple.");
+  const other = screenLookup({ urls: ["https://example.com/x"] });
+  assert.deepEqual([other.app, other.nothing?.foot], [null, "The shared link goes to example.com."]);
+  assert.equal(screenLookup(null).nothing?.foot, "No link was shared.");
+});
+
+test("in the Share Sheet a report keeps no default site, and says when the link is copied", () => {
+  const inApp = screenReport(library, NETFLIX, "tried"), shared = screenReport(library, NETFLIX, "tried", { shared: true });
+  assert.ok(inApp.groups.some((group) => group.routes.some((route) => route.makeDefault)));
+  assert.ok(shared.groups.every((group) => group.routes.every((route) => route.makeDefault === null)));
+  assert.match(shared.note, /^When their form opens,/);
+  assert.deepEqual(shared.groups.map((group) => group.routes.map((route) => route.open)), inApp.groups.map((group) => group.routes.map((route) => route.open)));
 });
 
 test("the words a drawing is read by are the product's words", () => {

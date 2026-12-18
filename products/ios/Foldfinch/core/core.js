@@ -13,7 +13,7 @@
  */
 import { findApps, openLibrary, plainAnswer } from "../../../../packages/plain-answer/src/index.js";
 import { reportText } from "../../../../packages/plain-answer/src/report.js";
-import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenFirstUse, screenGuide, screenLegend, screenLibrary, screenMyReport, screenPick, screenSeen, screenShots, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
+import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenFirstUse, screenGuide, screenLegend, screenLibrary, screenLookup, screenMyReport, screenPick, screenSeen, screenShots, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
 import { diagnostics, diagnosticsText } from "../../../../packages/plain-answer/src/diagnostics.js";
 import { EXAMPLE_SAVED, EXAMPLE_SEEN } from "../../../../packages/plain-answer/src/examples.js";
 import { EXAMPLE_PICTURES, EXAMPLE_SCREENS, exampleStoreApps, stepShots, stillToAsk } from "../../../../packages/plain-answer/src/shots.js";
@@ -23,9 +23,9 @@ import { PlainURL } from "./url.js";
 
 if (typeof (/** @type {any} */ (globalThis).URL) !== "function") /** @type {any} */ (globalThis).URL = PlainURL;
 
-/** The providers that publish a file. */
 /** The public page that lists every request the app makes and everything it keeps. */
 const PRIVACY_PAGE = "https://github.com/Wolfsblvt/foldfinch/blob/main/docs/PRIVACY-AND-DATA.md";
+/** The providers that publish a file. */
 const FEEDS = PROVIDERS.filter((provider) => provider.feed).map((provider) => provider.id);
 /** Each provider's file as text, by provider id. @type {Record<string, string>} */
 const texts = {};
@@ -41,6 +41,17 @@ function readAdding(context) {
   const adding = context.adding;
   if (!adding || typeof adding.review !== "string") return { ...context, adding: null };
   return { ...context, adding: { ...adding, review: JSON.parse(adding.review) } };
+}
+
+/**
+ * When each provider's copy was downloaded. The bundled sample was not, so a photograph says the day it was
+ * cut, as the page's photographs do. The build puts that day in.
+ * @param {Record<string, any>} context
+ * @returns {Record<string, string | null>}
+ */
+function savedIn(context) {
+  const cut = /** @type {any} */ (globalThis).SAMPLE_CUT_ON ?? null;
+  return context.sample === true ? Object.fromEntries(FEEDS.map((id) => [id, context.saved?.[id] ?? cut])) : context.saved ?? {};
 }
 
 /** @param {() => unknown} work @returns {string} */
@@ -139,18 +150,30 @@ function answer(work) {
   /**
    * Where a report about one app can go.
    * @param {number} id @param {string} focus  `tried`, `wrong` or `missing`.
-   * @param {string} context  JSON: a name and storefront for an app no directory lists, and `defaultSite`.
+   * @param {string} context  JSON: a name and storefront for an app no directory lists, `defaultSite`, and
+   *   `shared` in the Share Sheet.
    */
   routes: (id, focus, context) => answer(() => screenReport(open().library, Number(id), /** @type {any} */ (focus), JSON.parse(context || "{}"))),
+  /**
+   * What stands around the answer in the Share Sheet's lookup, and which app was shared.
+   * @param {string} shared  JSON: `urls` and `texts`, as the Share Sheet handed them over.
+   */
+  lookup: (shared) => answer(() => screenLookup(JSON.parse(shared || "null"), { label: "Foldfinch" })),
   /** Communities: every source, and the choice of a default report site. */
   sources: () => answer(() => screenSources({ label: "Foldfinch" })),
   /**
    * One source's own page.
    * @param {string} id @param {string} context  JSON: `status`, `saved` (when each copy was saved, as ISO text), `sample` and `defaultSite`.
    */
-  source: (id, context) => answer(() => screenSource(open(), String(id), { ...JSON.parse(context || "{}"), label: "Foldfinch" })),
-  /** How current each provider's copy is. @param {string} context  JSON: `status` and `saved`. */
-  data: (context) => answer(() => screenData(open(), JSON.parse(context || "{}"))),
+  source: (id, context) => answer(() => {
+    const more = JSON.parse(context || "{}");
+    return screenSource(open(), String(id), { ...more, saved: savedIn(more), label: "Foldfinch" });
+  }),
+  /** How current each provider's copy is. @param {string} context  JSON: `status`, `saved` and `sample`. */
+  data: (context) => answer(() => {
+    const more = JSON.parse(context || "{}");
+    return screenData(open(), { ...more, saved: savedIn(more) });
+  }),
   /**
    * What a tester copies when something is off: the rows, and the same as text to paste.
    * @param {string} context  JSON: `about` (version and build), `device` (system and model), `sample`, `status`,
@@ -161,13 +184,14 @@ function answer(work) {
     const more = JSON.parse(context || "{}");
     const { library, updated } = open();
     const status = more.status ?? {}, copies = more.copies ?? {};
+    const saved = savedIn({ sample: more.sample, saved: Object.fromEntries(FEEDS.map((id) => [id, copies[id]?.saved ?? null])) });
     const directories = PROVIDERS.filter((provider) => provider.feed).map((provider) => {
       const state = status[provider.id] ?? (provider.id in updated ? "ok" : "failed");
       let records = 0;
       for (const app of library.apps.values()) records += app.observations.some((item) => item.provider === provider.id) ? 1 : 0;
       const copy = copies[provider.id] ?? {};
       return { name: provider.name, state, records: state === "ok" && provider.id in updated ? records : null,
-        updated: updated[provider.id] ?? null, saved: copy.saved ?? null, checked: copy.checked ?? null, problem: copy.problem ?? null };
+        updated: updated[provider.id] ?? null, saved: saved[provider.id], checked: copy.checked ?? null, problem: copy.problem ?? null };
     });
     const rows = diagnostics({ app: "Foldfinch", about: more.about ?? null, device: more.device ?? null, sample: more.sample === true,
       directories, built: more.built ?? null, safariOn: more.safariOn ?? "unknown" });

@@ -24,7 +24,7 @@ struct AppearanceScreen: View {
                 SectionTitle(look.colours.title).padding(.top, 22).padding(.bottom, 8).padding(.horizontal, 4)
                 VStack(spacing: 0) {
                     ForEach(Array(look.colours.choices.enumerated()), id: \.offset) { index, choice in
-                        if index > 0 { Divider().overlay(Look.hairline).padding(.leading, 52) }
+                        if index > 0 { RowLine(from: 52) }
                         colourChoice(choice)
                     }
                 }
@@ -154,7 +154,7 @@ struct GuideScreen: View {
     private func card(_ section: Core.Guide.Section) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(section.items.enumerated()), id: \.offset) { index, item in
-                if index > 0 { Divider().overlay(Look.hairline).padding(.leading, section.kind == "steps" ? 52 : 14) }
+                if index > 0 { RowLine(from: section.kind == "steps" ? 52 : 14) }
                 if section.kind == "steps" {
                     step(item, number: index + 1)
                 } else {
@@ -171,7 +171,7 @@ struct GuideScreen: View {
                 }
             }
             if section.kind == "uses", section.foot != nil || section.action != nil {
-                Divider().overlay(Look.hairline).padding(.leading, 14)
+                RowLine(from: 14)
                 VStack(alignment: .leading, spacing: 10) {
                     if let foot = section.foot {
                         Text(verbatim: foot).font(.footnote).foregroundStyle(Look.inkSoft)

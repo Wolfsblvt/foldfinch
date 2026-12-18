@@ -53,7 +53,7 @@ jobs:
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     # A run that photographs the iPhone and iPad as well takes about twenty minutes longer.
-    timeout-minutes: ${{ inputs.all_devices && 120 || 70 }}
+    timeout-minutes: ${{ inputs.all_devices && 120 || 85 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -73,7 +73,7 @@ jobs:
           test -s products/ios/Foldfinch/Resources/core.js
           test -s products/ios/SafariExtension/Resources/manifest.json
           test -s products/ios/SafariExtension/Resources/content.js
-          test -s products/ios/ShareExtension/Resources/lookup.html
+          test -s products/ios/ShareExtension/Resources/core.js
       - name: Install digest-pinned XcodeGen
         run: bash products/ios/ci/tools.sh
       - name: Generate the Xcode project
@@ -110,7 +110,7 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$extension/Info.plist")" = "$BUILD_NUMBER"
           # So is the Share Sheet action, offered for links and text and for nothing wider.
           action=build/device/Build/Products/Release-iphoneos/Foldfinch.app/PlugIns/ShareExtension.appex
-          for file in lookup.html feeds.json; do test -s "$action/$file"; done
+          for file in core.js feeds.json; do test -s "$action/$file"; done
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$action/Info.plist")" = com.wolfsblvt.foldfinch.ShareExtension
           test "$(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$action/Info.plist")" = com.apple.ui-services
           test "$(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPrincipalClass' "$action/Info.plist")" = ShareExtension.LookupViewController
@@ -173,8 +173,9 @@ jobs:
       - name: Photograph it in the simulator
         working-directory: products/ios
         continue-on-error: true
-        # The Duo in every pose takes about forty minutes; each other device adds about ten, and its first boot more.
-        timeout-minutes: ${{ inputs.all_devices && 90 || 50 }}
+        # The Duo in every pose takes about forty minutes on a quick runner, and a runner can be half as slow again;
+        # each other device adds about ten, and its first boot more.
+        timeout-minutes: ${{ inputs.all_devices && 90 || 65 }}
         env:
           KINDS: ${{ inputs.all_devices && 'duo phone tablet' || 'duo' }}
           ONLY: ${{ inputs.only }}
