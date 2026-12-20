@@ -26,18 +26,19 @@ The Foldfinch app for iPhone and iPad, its Safari Web Extension, its Share Sheet
 
 ## The native screens
 
-The app's screens as system views, in [`Foldfinch/Native/`](Foldfinch/Native). A build shows them: `Switches.nativeInterface` in [`Foldfinch/App/Switches.swift`](Foldfinch/App/Switches.swift) is on. The page stays in the app until Wolf has used the native screens on his Duo. A photograph asks for it with `native=0` in its scene, so each run still shows the page's screens beside the native ones of the same name.
+The app's screens as system views, in [`Foldfinch/Native/`](Foldfinch/Native). A build shows them: `Switches.nativeInterface` in [`Foldfinch/App/Switches.swift`](Foldfinch/App/Switches.swift) is on. The page stays in the app until Wolf has used the native screens on his Duo. A photograph asks for it with `native=0` in its scene, and each run still takes a few of the page, to show that it opens. The design direction shows all of its screens without a simulator.
 
-- **Rebuilt so far:** Look Up with its search, counts and filters; one app's answer, with both drawings, what each source says and where owners report; the key to the drawings; the sheet that says where a report goes; Communities with each source's page and the default report site; and Settings with its directory data, Appearance, the setup screens for Siri and Shortcuts, the Share Sheet and Safari, Privacy and "Version and diagnostics"; and the Library with its counts, filters and Apple's own apps apart, "What I've seen", "Which app?" with Apple's search when asked, "What do you see?", a note, "Your report", and "What you saw" on an answer; and adding apps from screenshots, every stage of it, with the system's `PhotosPicker`. First use shows the ways in above Look Up's list until the person picks something, as the page does. App icons arrive over the letters as the page has them, and an answer shows Apple's badge beside its icon. SwiftUI cannot draw SVG data, so `Badge.swift` draws the badge's filled paths exactly as Apple's file gives them, and a badge using anything else is not drawn, which keeps every app on its letter.
+What the Share Sheet's lookup draws too is in [`Foldfinch/Answer/`](Foldfinch/Answer), which the app and that extension both compile: the core, the look, the two drawings and the parts of an answer.
+
+- **All of them:** Look Up with its search, counts and filters; one app's answer, with both drawings, what each source says and where owners report; the key to the drawings; the sheet that says where a report goes; Communities with each source's page and the default report site; and Settings with its directory data, Appearance, the setup screens for Siri and Shortcuts, the Share Sheet and Safari, Privacy and "Version and diagnostics"; and the Library with its counts, filters and Apple's own apps apart, "What I've seen", "Which app?" with Apple's search when asked, "What do you see?", a note, "Your report", and "What you saw" on an answer; and adding apps from screenshots, every stage of it, with the system's `PhotosPicker`. First use shows the ways in above Look Up's list until the person picks something, as the page does. App icons arrive over the letters as the page has them, and an answer shows Apple's badge beside its icon. SwiftUI cannot draw SVG data, so `Badge.swift` draws the badge's filled paths exactly as Apple's file gives them, and a badge using anything else is not drawn, which keeps every app on its letter.
 - **The words and the rules stay in the core.** A native screen asks the core what it shows and gets plain data back: [`screen.js`](../../packages/plain-answer/src/screen.js) in `plain-answer` gives a list its rows, the line above it and its filters, and an answer its parts. Swift decides how a part looks and never what it says. A test holds what the bundled script answers to those functions.
 - **The bars are the system's own.** The four places are a `TabView`, each with the system's navigation and toolbars. Apple's guidance for iPhone Duo is that the system then stands those bars in a column beside the display when it is folded, or open and held wide, and lays them along the top and bottom when it is open and held upright. Nothing in the app places a bar by hand.
 - **Two panes when there is room.** From 700 points of width the list leads and the answer trails, half the display each, so nothing crosses the fold. Narrower, the answer comes over the list.
 - **The drawings are drawn in Swift,** line for line from [`draw.js`](../../packages/web-section/src/draw.js) in `web-section`, and the colours are the [sheet](../../design/sheet/README.md)'s. Symbols, glass, the text sizes and the size a person chose for text are the system's.
 - **It keeps what the page keeps.** The saved apps and the default report site are read from, and written to, the same record the page uses, so a person switching between the two interfaces sees the same shortlist.
 - **Adding from screenshots looks up as the page does.** The native screen hands the names no directory has to `NameLookups`, so the looking up goes on when the person leaves the app, and a review it was working on is there again after the app was ended. It says how far it is as the page does: what the directories found, a bar of what Apple found, what needs a look and what still waits, the minutes to go or when Apple will be asked again, and what happened while the person was away. What is found so far can be added while the rest is still looked up, and the Library keeps a line about the lookup until its apps are added.
-- **Not there yet:** the Share Sheet's own screen. The Share Sheet is its own extension and still draws the page, so it looks as it did.
 - **What a person meets, against the page:** the bars are the system's, in a column beside the display folded; the page's own Settings → Prototype controls are not there; everything else is in the same place and says the same words. The saved apps and the default report site are the same record, so nothing kept is lost.
-- **Motion and larger text:** what moves is what the direction moves, between 150 and 380 ms; with Reduce Motion every change happens at once. App names and the words for answers wrap at larger sizes rather than being cut off, and the photographs show Look Up and an answer at an accessibility size. The page still opens by default; the native screens are switched on for photographs.
+- **Motion and larger text:** what moves is what the direction moves, between 150 and 380 ms; with Reduce Motion every change happens at once. App names and the words for answers wrap at larger sizes rather than being cut off, and the photographs show Look Up and an answer at an accessibility size.
 - **Not seen on a device:** all of it. The photographs are of the simulator.
 
 ## The Safari extension
@@ -57,15 +58,15 @@ Embedded in the app as `PlugIns/ShareExtension.appex`. In the App Store app, Sha
 
 - **It is an action, offered for a link or for text,** and not for files. The system cannot be told to offer it for App Store links only, so it also appears when something else is shared; then the lookup says there is nothing to check and names the site the link goes to.
 - **It reads which app from what was shared,** by the numeric App Store ID in a link. A name is never matched. An app no directory lists still gets an answer; its name is read out of the shared link and is only shown.
-- **Its screen is one bundled page** drawn from [`packages/web-section`](../../packages/web-section/README.md), the same lookup the design direction shows. The page's own policy allows it no network and no code or image from anywhere. It asks `LookupViewController` for each directory's records about that one app, which come from the same `FeedStore` and the same cut as the Safari extension's.
+- **Its screen is native,** [`Lookup.swift`](Foldfinch/Answer/Lookup.swift), made of the same parts as the app's answer and with the words the design direction has for it. The extension carries `core.js` and runs it itself, on each directory's records about that one app, which come from the same `FeedStore` and the same cut as the Safari extension's. It shows no icon, no key to the drawings and no default report site: those are the app's, and the extension reads nothing the app keeps about the person. Drawings are always in colour there for the same reason.
 - **A link may not open.** An extension in the Share Sheet is not promised that. A tapped link asks the system to open it; when the system refuses, the link is copied and the lookup says so.
 - **Reporting is in the sheet, and may end on a copied link.** The routes are the app's. A tap asks the system to open the community's form; when the system refuses, the form's link is copied and the lookup says to paste it in Safari. When it opens, the app's App Store link is on the clipboard for the form.
-- **Done closes it, and so does a pull down from the top.** The sheet is one page that scrolls, so the page takes that pull and the system's own swipe to close does not get it: on the first build on a Duo the page stretched and stayed. `LookupViewController` now watches the same pull and closes when it is let go far enough down or flicked. It ends the request whenever its screen goes away, so nothing is left waiting if the system closes the sheet itself.
+- **Done closes it, and so does a pull down from the top.** Done is the system's button in the system's bar, drawn as the ✕ the app's other sheets have; VoiceOver calls it Done. On the first build on a Duo, when the screen was a page, the system's own swipe to close did not get the pull: the page stretched and stayed. `LookupViewController` watches the same pull and closes when it is let go far enough down or flicked. It ends the request whenever its screen goes away, so nothing is left waiting if the system closes the sheet itself.
 - **No saving from the sheet yet.** The library is kept by the app where an extension cannot reach until a signed build has the App Group.
 - **It works when the app is not running,** and without the App Group, keeping its own copy of each directory.
 - **Seen on an iPhone Duo on 10 December 2026:** the action is in the App Store app's Share Sheet, opens, finds the app by its ID and draws its answer.
-- **Seen on an iPhone Duo on 10 December 2026, on the next build:** letting go of a pull down closes it. It looked like scrolling while it lasted: the page stretched over a grey gap and nothing said that letting go would close. The page now moves down with the finger instead of stretching, and a line above it says "Pull down to close", then "Let go to close" with a tap from the device once letting go will.
-- **Not seen on a device:** the page following the pull and the line above it, where the system puts the sheet folded and unfolded, and whether a link or a community's form opens.
+- **Seen on an iPhone Duo on 10 December 2026, on the next build:** letting go of a pull down closes it. It looked like scrolling while it lasted: the page stretched over a grey gap and nothing said that letting go would close. The screen now moves down with the finger instead of stretching, and a line above it says "Pull down to close", then "Let go to close" with a tap from the device once letting go will.
+- **Not seen on a device:** the native screen in the Share Sheet, the screen following the pull and the line above it, where the system puts the sheet folded and unfolded, and whether a link or a community's form opens.
 
 ## The actions for Siri and Shortcuts
 
@@ -98,7 +99,7 @@ Two App Intents in the app itself, in [`Foldfinch/Actions/`](Foldfinch/Actions).
 
 ## What it is not
 
-- Not yet without the page. The page, `DirectionView` and the bridge are still in the app, for photographs; the Share Sheet extension still draws its page.
+- Not yet without the page. The page, `DirectionView` and the bridge are still in the app, for photographs.
 - No entitlements file. The build is unsigned; whether a signed build has the App Group is settled where it is signed. Until it has, the app and each extension keep their own copies of the directories.
 - No extension icons. None is drawn yet, so Safari's settings and the Share Sheet show the system's placeholder.
 - No decided refresh policy. The intervals are provisional and listed under [Decisions → Open](../../docs/DECISIONS.md#open).
@@ -111,11 +112,12 @@ Two App Intents in the app itself, in [`Foldfinch/Actions/`](Foldfinch/Actions).
 Foldfinch/
   App/               the app entry, the view that shows the page, FeedStore, which fetches and keeps the feeds,
                      and Device, the system version and model code
-  Actions/           the two actions for Siri and Shortcuts, the core they run, the search by name,
-                     what a person saw, and the cards they show
-  Native/            the screens as system views, being rebuilt beside the page: the look, the two drawings,
-                     what the core gives a screen, and Look Up, the answer, the key and the report sheet
-  core/              the entry of the script the actions run, its URL stand-in, and their tests; not compiled
+  Actions/           the two actions for Siri and Shortcuts, the search by name, what a person saw, and the
+                     cards they show
+  Answer/            what the app and the Share Sheet's lookup both compile: the core, the look, the two
+                     drawings, the parts of an answer, and the lookup itself
+  Native/            the app's own screens as system views, and what the core gives each of them
+  core/              the entry of the script the core runs, its URL stand-in, and their tests; not compiled
   Assets.xcassets/   the launch background
   PrivacyInfo.xcprivacy   the app's privacy manifest; each extension has its own beside its sources
   Resources/         generated, not committed: the built page, core.js, feeds.json, one sample file per provider
@@ -125,11 +127,10 @@ SafariExtension/
   Resources/         generated, not committed: the manifest with the app's version, the page script
                      built into one file, the background script, feeds.json
 ShareExtension/
-  LookupViewController.swift   shows the lookup page and answers it: what was shared, one app's
-                     records, taking a link out, closing
-  web/               the page's entry and template, and their tests
-  Resources/         generated, not committed: the lookup as one page, feeds.json
-Shared/              what both extensions compile: AppRecords, one provider's records about one app
+  LookupViewController.swift   holds the lookup's screen and does what only the extension can: reading
+                     what was shared, taking a link out, closing
+  Resources/         generated, not committed: core.js, feeds.json
+Shared/              AppRecords, one provider's records about one app: what either extension reads
 ci/                  runner tools, the simulator photographs and the helper that moves the simulator's hinge
 showcase/            the list of showcase pictures and the code that makes them from the photographs
 store/               the App Store page: its words, and the code that makes its screenshots from the photographs
@@ -149,15 +150,15 @@ node products/ios/resources.mjs
 cd products/ios && xcodegen generate
 ```
 
-The build is unsigned. The bundle identifiers of the app and its extensions are fixed in [Decisions](../../docs/DECISIONS.md); signing and delivery to test devices happen outside this repository. A run fails if the built app does not hold both extensions, whole, under their fixed identifiers, or does not hold `core.js` and the two actions in its App Intents metadata.
+The build is unsigned. The bundle identifiers of the app and its extensions are fixed in [Decisions](../../docs/DECISIONS.md); signing and delivery to test devices happen outside this repository. A run fails if the built app does not hold both extensions, whole, under their fixed identifiers, or does not hold `core.js` in the app and in the Share Sheet action, or the two actions in its App Intents metadata.
 
 ## Photographs
 
-Each run photographs the simulator build with [`ci/screenshots.py`](ci/screenshots.py): every scene on the folded Duo, and a shorter set folded and turned, unfolded, and unfolded and upright. The files are named `duo-<pose>-<scene>.png`. The `action-*` photographs are the app launched with `-action`: what each action finds, says and shows, laid out on one screen. They are not Siri or Shortcuts. The `native-*` photographs are the [native screens](#the-native-screens), each showing what the page's scene of the same name shows; the page's scenes ask for the page with `native=0`.
+Each run photographs the simulator build with [`ci/screenshots.py`](ci/screenshots.py): every scene on the folded Duo, and a shorter set folded and turned, unfolded, and unfolded and upright. The files are named `duo-<pose>-<scene>.png`. The `action-*` photographs are the app launched with `-action`: what each action finds, says and shows, laid out on one screen. They are not Siri or Shortcuts. The `native-*` photographs are the [native screens](#the-native-screens), what a build shows. `native-share` and its fellows are the Share Sheet's lookup shown inside the app, over an empty ground, because the extension cannot be opened from a script. The few `page-*` photographs are the page, asked for with `native=0`.
 
 Started by hand with `only` filled in, a run photographs just the scenes whose name starts that way, each in every pose: `native` gives the native screens alone. Such a run makes no showcase pictures.
 
-The `screenshots-*` photographs are adding apps from screenshots. Six show the made-up pictures as written: `screenshots-asking` and `screenshots-back` show a long list's made-up counts while it asks, before and after leaving the app, and `screenshots-live` is what was found while it still asks. `screenshots-read` is different: there the app draws the made-up screens as pictures and reads them with the system's text recognition, as it reads a person's screenshots, so what it shows is what the reading found. It is given twenty seconds longer than the others. Drawn text on a white ground is the easy case; it shows that the picker's path, the reading and the rules hold together, and says little about a real screenshot.
+The `native-screenshots-*` photographs are adding apps from screenshots. Six show the made-up pictures as written: `native-screenshots-asking` and `native-screenshots-back` show a long list's made-up counts while it asks, before and after leaving the app, and `native-screenshots-live` is what was found while it still asks. `native-screenshots-read` is different: there the app draws the made-up screens as pictures and reads them with the system's text recognition, as it reads a person's screenshots, so what it shows is what the reading found. It is given twenty seconds longer than the others. Drawn text on a white ground is the easy case; it shows that the picker's path, the reading and the rules hold together, and says little about a real screenshot.
 
 A screen is photographed six seconds after its launch and then again every two seconds until two photographs show the same, three more times at most; the log names a screen that was still changing. All light scenes are photographed before the dark ones, because the simulator redraws everything when its appearance changes and photographs taken soon after have come out black. Both came from one run in which three photographs showed a screen that had not finished drawing.
 
@@ -170,7 +171,7 @@ Beside the photographs the run writes `photographs.json`, which says which file 
 - **Minimum iOS version.** The shell asks for iOS 26, the first release with Liquid Glass. The product's floor is not decided.
 - **Swift language mode.** The shell uses Swift 6.
 - **The Safari extension has not been seen working anywhere.** It compiles and is embedded. On an iPhone Duo Safari was shown no App Store page. Whether "Request Desktop Website" changes that, whether an iPad shows the section, where the section sits on the real page, whether Apple's page keeps a block it did not draw, and the path from the page to the native code are all unseen. The photographs cannot show it: the simulator run photographs the app, not Safari.
-- **The Share Sheet action has run on a Duo once.** The App Store app offered it, and it opened and drew the right app. The pull down closed it on a second build but looked like scrolling; the page following the finger, opening a link or a form from it, and its place on the folded and unfolded display are still to be seen. The photographs show the lookup as the prototype draws it inside the app, not the action itself.
+- **The Share Sheet action has run on a Duo once.** The App Store app offered it, and it opened and drew the right app. The pull down closed it on a second build but looked like scrolling; the page following the finger, opening a link or a form from it, and its place on the folded and unfolded display are still to be seen. The photographs show the lookup's screen inside the app, not the action itself.
 - **App icons were seen on a device with one app per request; several per request has not been.** On the first test build with icons the app reached Apple, the badge and the icons arrived, and the pace was too slow. A request now names up to twenty apps, and rows are asked about from the top of the screen down. Neither has been seen on a device. `IconStore`'s network code is compiled and not exercised by any test: a photograph contacts no one. Also open: the person's own store, and a sharper icon for the answer, neither of which Apple's documentation shows.
 - **The actions for Siri and Shortcuts have not run on a device.** They compile, the build checks that both are in the app's App Intents metadata, and a run photographs what they find, say and show on the sample. Siri by voice, the Shortcuts app, the Action button and Control Center can only be seen on a Duo.
 - **Whether the app should have its own Control Center control.** It would need a widget extension, a new target. Shortcuts' own control runs the same action today.

@@ -62,8 +62,7 @@ private struct SettingsRows: View {
                                 SectionTitle(group.title).padding(.leading, 4)
                             }
                             .padding(.top, index == 0 ? 0 : 10)
-                            .textCase(nil)
-                            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                            .listTitle()
                         }
                     }
                     if let sources {
@@ -75,7 +74,7 @@ private struct SettingsRows: View {
                                 row(Core.SettingsList.Row(title: age.name, line: age.line, opens: nil))
                             }
                         } header: {
-                            SectionTitle(ages.title).padding(.top, 10).padding(.leading, 4).textCase(nil)
+                            SectionTitle(ages.title).padding(.top, 10).padding(.leading, 4).listTitle()
                         } footer: {
                             Button(ages.check) { Task { await model.retry() } }
                                 .buttonStyle(SoftAction())
@@ -99,7 +98,7 @@ private struct SettingsRows: View {
                                 .accessibilityLabel("Foldfinch")
                         }
                         .padding(.top, 10)
-                        .textCase(nil)
+                        .listTitle()
                     }
                 }
             }
@@ -144,7 +143,7 @@ private struct SettingsRows: View {
         }
         .accessibilityElement(children: .combine)
         .listRowInsets(AppRow.insets)
-        .listRowBackground(Look.surface.overlay(sideBySide && opens != nil && model.setting == opens ? Look.tintSoft : Color.clear))
+        .rowGround(chosen: sideBySide && opens != nil && model.setting == opens)
     }
 }
 
@@ -155,7 +154,7 @@ struct FactCard: View {
     var body: some View {
         VStack(spacing: 0) {
             ForEach(Array(facts.enumerated()), id: \.offset) { index, fact in
-                if index > 0 { Divider().overlay(Look.hairline).padding(.leading, 14) }
+                if index > 0 { RowLine(from: 14) }
                 VStack(alignment: .leading, spacing: 3) {
                     Text(verbatim: fact.title).font(.callout.weight(.semibold)).foregroundStyle(Look.ink)
                     Text(verbatim: fact.line).font(.footnote).foregroundStyle(Look.inkSoft)
@@ -242,7 +241,7 @@ private struct DiagnosticsScreen: View {
             if let diagnostics {
                 VStack(spacing: 0) {
                     ForEach(Array(diagnostics.rows.enumerated()), id: \.offset) { index, row in
-                        if index > 0 { Divider().overlay(Look.hairline).padding(.leading, 14) }
+                        if index > 0 { RowLine(from: 14) }
                         VStack(alignment: .leading, spacing: 3) {
                             Text(verbatim: row.title).font(.callout.weight(.semibold)).foregroundStyle(Look.ink)
                             Text(verbatim: row.value).font(.footnote).foregroundStyle(Look.inkSoft).textSelection(.enabled)

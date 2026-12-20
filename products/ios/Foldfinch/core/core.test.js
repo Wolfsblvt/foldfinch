@@ -6,9 +6,9 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { bundleScript } from "../../../../design/direction/bundle.mjs";
 import { findAppStoreListing, parseAppStoreUrl } from "../../../../packages/compat-core/src/index.js";
-import { sampleFiles } from "../../../../design/direction/specimens.mjs";
+import { SAMPLE_CUT_ON, sampleFiles } from "../../../../design/direction/specimens.mjs";
 import { findApps, openLibrary, plainAnswer } from "../../../../packages/plain-answer/src/index.js";
-import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenGuide, screenLegend, screenLibrary, screenMyReport, screenPick, screenSeen, screenShots, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
+import { screenAnswer, screenAppearance, screenData, screenDiagnostics, screenGuide, screenLegend, screenLibrary, screenLookup, screenMyReport, screenPick, screenSeen, screenShots, screenPrivacy, screenReport, screenRows, screenSearch, screenSettings, screenSource, screenSources, screenSummary, screenWords } from "../../../../packages/plain-answer/src/screen.js";
 import { SIGHTINGS } from "../../../../packages/plain-answer/src/sightings.js";
 import { PlainURL } from "./url.js";
 
@@ -19,7 +19,7 @@ const files = Object.fromEntries(Object.entries(sampleFiles()).map(([id, file]) 
 /** The script as the app bundles it, in an engine with the language and nothing else. */
 function bare() {
   const context = vm.createContext({});
-  vm.runInContext(`(() => {\n${bundleScript(resolve(here, "core.js"))}\n})();`, context);
+  vm.runInContext(`(() => {\n${bundleScript(resolve(here, "core.js"), { SAMPLE_CUT_ON })}\n})();`, context);
   /** @param {string} call @param {unknown[]} args */
   return (call, ...args) => JSON.parse(vm.runInContext(`core.${call}(${args.map((arg) => JSON.stringify(arg)).join(", ")})`, context));
 }
@@ -169,7 +169,7 @@ test("communities, a source's page, directory data and diagnostics answer as the
   const core = bare();
   for (const [id, text] of Object.entries(files)) core("load", id, text);
   const opened = openLibrary(files);
-  const saved = { worksonduo: "2026-12-17T09:30:00Z" };
+  const saved = { worksonduo: "2026-12-17T09:30:00Z", duokits: "2026-12-16T09:30:00Z" };
   assert.deepEqual(core("sources"), screenSources({ label: "Foldfinch" }));
   for (const id of Object.keys(files)) {
     const context = { saved, sample: true, defaultSite: null, now: Date.parse("2026-12-17T10:00:00Z") };
@@ -186,6 +186,36 @@ test("communities, a source's page, directory data and diagnostics answer as the
   assert.equal(checked.rows.find((row) => row.title === "Safari section").value, "In this build. Turned on.");
   assert.ok(checked.text.startsWith("Foldfinch: 1.0 (7)\n"));
   assert.equal(checked.copy, screenDiagnostics().copy);
+});
+
+test("the bundled sample says the day it was cut, where a downloaded copy says when it was downloaded", () => {
+  const core = bare();
+  for (const [id, text] of Object.entries(files)) core("load", id, text);
+  const sample = core("diagnostics", JSON.stringify({ sample: true, copies: { worksonduo: { saved: null, checked: null, problem: null } } }));
+  for (const name of ["WorksOnDuo", "DuoKits"]) {
+    assert.match(sample.rows.find((row) => row.title === name).value, new RegExp(`, downloaded ${SAMPLE_CUT_ON}\\. The bundled sample\\.`));
+  }
+  for (const row of core("data", JSON.stringify({ sample: true })).rows) assert.match(row.line, /ownloaded on 9 Dec 2026\.$/);
+  assert.match(core("source", "worksonduo", JSON.stringify({ sample: true })).facts[0].lines[1], /ownloaded on 9 Dec 2026\.$/);
+  // Without the sample, a missing date stays missing.
+  const real = core("diagnostics", JSON.stringify({ copies: {} }));
+  assert.doesNotMatch(real.rows.find((row) => row.title === "WorksOnDuo").value, /downloaded/);
+});
+
+test("the Share Sheet's lookup names the shared app and answers as the app does", () => {
+  const core = bare();
+  for (const [id, text] of Object.entries(files)) core("load", id, text);
+  const { library } = openLibrary(files);
+  const shared = { urls: ["https://apps.apple.com/us/app/netflix/id363590051"], texts: [] };
+  const lookup = core("lookup", JSON.stringify(shared));
+  assert.deepEqual(lookup, screenLookup(shared, { label: "Foldfinch" }));
+  assert.equal(lookup.app.id, 363590051);
+  assert.deepEqual(core("screen", lookup.app.id, JSON.stringify(lookup.app)), JSON.parse(JSON.stringify(screenAnswer(library, 363590051, { label: "Foldfinch" }))));
+  const routes = core("routes", lookup.app.id, "tried", JSON.stringify({ shared: true }));
+  assert.ok(routes.groups.every((group) => group.routes.every((route) => route.makeDefault === null)));
+  // The site of a link that is not an app's is read without the engine having a URL of its own.
+  assert.equal(core("lookup", JSON.stringify({ urls: ["https://www.example.com/a?b=c"] })).nothing.foot, "The shared link goes to example.com.");
+  assert.equal(core("lookup", "").app, null);
 });
 
 test("the library answers as the module does", () => {

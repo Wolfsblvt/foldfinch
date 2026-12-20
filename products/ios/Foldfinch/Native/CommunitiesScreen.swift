@@ -70,10 +70,10 @@ private struct CommunitiesList: View {
                             .tag(source.id)
                             .listRowInsets(AppRow.insets)
                             .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
-                            .listRowBackground(Look.surface.overlay(sideBySide && model.source == source.id ? Look.tintSoft : Color.clear))
+                            .rowGround(chosen: sideBySide && model.source == source.id)
                         }
                     } header: {
-                        SectionTitle(group.title).padding(.top, 10).padding(.leading, 4).textCase(nil)
+                        SectionTitle(group.title).padding(.top, 10).padding(.leading, 4).listTitle()
                     }
                 }
                 SiteSection(site: sources.site)
@@ -115,10 +115,10 @@ struct SiteSection: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(chosen ? [.isSelected] : [])
                 .listRowInsets(AppRow.insets)
-                .listRowBackground(Look.surface)
+                .rowGround()
             }
         } header: {
-            SectionTitle(site.title).padding(.top, 10).padding(.leading, 4).textCase(nil)
+            SectionTitle(site.title).padding(.top, 10).padding(.leading, 4).listTitle()
         } footer: {
             Text(verbatim: site.foot).font(.caption).foregroundStyle(Look.inkSoft).padding(.horizontal, 4)
         }
@@ -158,7 +158,7 @@ struct SourceScreen: View {
                         SectionTitle(words.title).padding(.top, 22).padding(.bottom, 8).padding(.horizontal, 4)
                         VStack(spacing: 0) {
                             ForEach(Array(words.rows.enumerated()), id: \.offset) { index, row in
-                                if index > 0 { Divider().overlay(Look.hairline).padding(.leading, 14) }
+                                if index > 0 { RowLine(from: 14) }
                                 HStack(spacing: 12) {
                                     Text(verbatim: row.theirs)
                                         .font(.footnote.monospaced())
@@ -216,7 +216,7 @@ struct SourceScreen: View {
     private func facts(_ facts: [Core.Source.Fact]) -> some View {
         VStack(spacing: 0) {
             ForEach(Array(facts.enumerated()), id: \.offset) { index, fact in
-                if index > 0 { Divider().overlay(Look.hairline).padding(.leading, 14) }
+                if index > 0 { RowLine(from: 14) }
                 VStack(alignment: .leading, spacing: 3) {
                     Text(verbatim: fact.title).font(.callout.weight(.semibold)).foregroundStyle(Look.ink)
                     ForEach(fact.lines.filter { !$0.isEmpty }, id: \.self) { line in

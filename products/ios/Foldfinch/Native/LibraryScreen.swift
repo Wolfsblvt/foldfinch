@@ -170,7 +170,7 @@ private struct LibraryList: View {
                         .tag(Directories.Pick.app(row.id))
                         .listRowInsets(AppRow.insets)
                         .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
-                        .listRowBackground(ground(of: .app(row.id)))
+                        .rowGround(chosen: isChosen(.app(row.id)))
                 }
             } header: {
                 VStack(alignment: .leading, spacing: 8) {
@@ -247,7 +247,7 @@ private struct LibraryList: View {
                     .tag(Directories.Pick.app(row.appId))
                     .listRowInsets(AppRow.insets)
                     .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
-                    .listRowBackground(ground(of: .app(row.appId)))
+                    .rowGround(chosen: isChosen(.app(row.appId)))
             }
         } header: {
             VStack(alignment: .leading, spacing: 4) {
@@ -280,8 +280,8 @@ private struct LibraryList: View {
     }
 
     /// A row is marked as chosen only where what it opened is on show beside it.
-    private func ground(of pick: Directories.Pick) -> some View {
-        Look.surface.overlay(sideBySide && model.picked == pick ? Look.tintSoft : Color.clear)
+    private func isChosen(_ pick: Directories.Pick) -> Bool {
+        sideBySide && model.picked == pick
     }
 }
 

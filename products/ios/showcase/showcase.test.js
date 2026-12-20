@@ -61,6 +61,10 @@ test("a photograph is found by its scene, pose and appearance, and only on the D
   assert.equal(photographOf(taken, folded)?.file, "duo-folded-answer.png");
   assert.equal(photographOf(taken, open)?.file, "duo-open-answer.png");
   assert.equal(photographOf(taken, { ...folded, appearance: "dark" }), null);
+  // Taken under the native screens' own name, it is the same photograph; taken of the page, it is not.
+  const named = (/** @type {string} */ scene) => [{ file: "duo-folded-native-answer.png", kind: "duo", pose: "folded", scene, appearance: "light" }];
+  assert.equal(photographOf(named("native=1&detail=1"), folded)?.file, "duo-folded-native-answer.png");
+  assert.equal(photographOf(named("native=0&detail=1"), folded), null);
 });
 
 test("one upright photograph sits beside the words; a wide one or several sit in a row that fits", () => {

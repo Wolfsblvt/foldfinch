@@ -85,7 +85,7 @@ struct ShotsScreen: View {
             SectionTitle(steps.section).padding(.top, 22).padding(.bottom, 8).padding(.horizontal, 4)
             VStack(spacing: 0) {
                 ForEach(Array(steps.items.enumerated()), id: \.offset) { index, item in
-                    if index > 0 { Divider().overlay(Look.hairline).padding(.leading, 52) }
+                    if index > 0 { RowLine(from: 52) }
                     HStack(alignment: .top, spacing: 12) {
                         Text(verbatim: "\(index + 1)")
                             .font(.footnote.weight(.bold))
@@ -146,7 +146,7 @@ struct ShotsScreen: View {
             if let away = asking.away { AwayNote(line: away).padding(.top, 14) }
             VStack(spacing: 0) {
                 ForEach(Array(asking.rows.enumerated()), id: \.offset) { index, row in
-                    if index > 0 { Divider().overlay(Look.hairline).padding(.leading, 14) }
+                    if index > 0 { RowLine(from: 14) }
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(verbatim: row.title).font(.callout.weight(.semibold)).foregroundStyle(Look.ink)
@@ -370,7 +370,7 @@ private struct ReviewPage: View {
             if !part.rows.isEmpty {
                 VStack(spacing: 0) {
                     ForEach(Array(part.rows.enumerated()), id: \.element.id) { index, row in
-                        if index > 0 { Divider().overlay(Look.hairline).padding(.leading, 50) }
+                        if index > 0 { RowLine(from: 50) }
                         Button { Task { await model.tickShot(row.id) } } label: {
                             HStack(spacing: 12) {
                                 Image(systemName: row.on ? "checkmark.circle.fill" : "circle")
@@ -421,7 +421,7 @@ private struct Which: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
             ForEach(Array(item.options.enumerated()), id: \.offset) { _, option in
-                Divider().overlay(Look.hairline).padding(.leading, 50)
+                RowLine(from: 50)
                 Button { Task { await model.pickShot(item.name, option.id) } } label: {
                     HStack(spacing: 12) {
                         Image(systemName: option.on ? "largecircle.fill.circle" : "circle")
@@ -587,7 +587,7 @@ private struct NameList: View {
     var body: some View {
         VStack(spacing: 0) {
             ForEach(Array(names.enumerated()), id: \.offset) { index, name in
-                if index > 0 { Divider().overlay(Look.hairline).padding(.leading, 14) }
+                if index > 0 { RowLine(from: 14) }
                 Text(verbatim: name)
                     .font(.body)
                     .foregroundStyle(Look.ink)

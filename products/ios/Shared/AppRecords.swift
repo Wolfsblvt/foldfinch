@@ -1,22 +1,31 @@
 import Foundation
 
-/// One provider's records about one app, as an extension hands them to its page.
+/// One provider's records about one app, as an extension hands them to what reads them: the Safari section's
+/// page, and the Share Sheet lookup's core.
 ///
-/// Both extensions show a single app, so neither hands its page a whole directory. The answer is the
+/// Both extensions show a single app, so neither hands over a whole directory. The answer is the
 /// provider's file as `FeedStore` holds it, cut down to the records that name that app: a few hundred bytes
-/// instead of a few megabytes. Deciding what a record means stays with the core's adapters in the page;
+/// instead of a few megabytes. Deciding what a record means stays with the core's adapters;
 /// here a record is only kept or left out.
 ///
-/// A page names a provider only by its id and an app only by its App Store ID. Which file a provider's id
+/// Whoever asks names a provider only by its id and an app only by its App Store ID. Which file a provider's id
 /// means is decided by the list bundled with the extension.
 enum AppRecords {
-    /// The one question a page may ask.
+    /// The one question there is to ask.
     struct Question: Sendable {
         let feed: String
         let want: FeedStore.Want
         let have: Date?
         let app: Int
 
+        init(feed: String, want: FeedStore.Want, have: Date?, app: Int) {
+            self.feed = feed
+            self.want = want
+            self.have = have
+            self.app = app
+        }
+
+        /// As a page asks it.
         init?(_ message: [String: Any]?) {
             guard let message,
                 let feed = message["feed"] as? String,
@@ -73,8 +82,8 @@ enum AppRecords {
     }
 
     /// Whether a record carries this App Store ID, as a number or in its App Store link. This is a coarse
-    /// sieve; the adapters in the page do the matching. It knows the two ways today's providers name an
-    /// app, `id` and `appStoreUrl`. A provider that names it another way needs a line here, or the page will
+    /// sieve; the core's adapters do the matching. It knows the two ways today's providers name an
+    /// app, `id` and `appStoreUrl`. A provider that names it another way needs a line here, or the answer will
     /// say the provider does not list the app.
     private static func names(_ record: Any, _ app: Int) -> Bool {
         guard let record = record as? [String: Any] else { return false }

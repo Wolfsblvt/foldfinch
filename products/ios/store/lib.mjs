@@ -8,6 +8,8 @@
  * Everything in a frame is a photograph of the app as built. What is drawn around it is said to be drawn.
  */
 
+import { sceneOf } from "../showcase/lib.mjs";
+
 /**
  * The sizes App Store Connect takes for each set, in pixels, and the scale a browser draws them at: the
  * image is laid out at the size divided by the scale. Read from Apple's screenshot specifications on
@@ -126,8 +128,7 @@ export function problems(written, known) {
 }
 
 /**
- * The photograph of a scene among those a run took, or null when the run did not take it. A run may have taken
- * it under the native screens' own name, `native=1&` before the scene, which is what a build shows.
+ * The photograph of a scene among those a run took, or null when the run did not take it.
  *
  * @param {Taken[]} taken
  * @param {keyof typeof SETS} kind
@@ -135,7 +136,7 @@ export function problems(written, known) {
  */
 export function photographOf(taken, kind, wanted) {
   return taken.find((item) => item.kind === kind && (kind !== "duo" || item.pose === wanted.pose)
-    && item.scene.replace(/^native=1&/, "") === wanted.scene && item.appearance === wanted.appearance) ?? null;
+    && sceneOf(item.scene) === wanted.scene && item.appearance === wanted.appearance) ?? null;
 }
 
 /** `01-before-you-install`: an image's place in the list and its id, as a file name. @param {Image} image @param {number} index */

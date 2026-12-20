@@ -6,23 +6,6 @@ import Foundation
 /// says, where a report goes. A screen made of system views decides how a part looks and never what it
 /// says. Each type here is one of the shapes `packages/plain-answer/src/screen.js` answers with.
 extension Core {
-    /// The words a drawing is read by, so a row need only name its kind.
-    struct Words: Decodable, Sendable {
-        struct Kind: Decodable, Sendable {
-            let word: String
-            let gloss: String
-        }
-
-        let kinds: [String: Kind]
-        let tested: String
-        let untested: String
-
-        /// What a drawing says to someone who cannot see it.
-        func spoken(_ kind: String, tested: Bool) -> String {
-            "\(kinds[kind]?.word ?? kind), \(tested ? self.tested : untested)"
-        }
-    }
-
     /// One listed app in a list.
     struct Row: Decodable, Sendable, Identifiable {
         let id: Int
@@ -94,112 +77,6 @@ extension Core {
         let filters: [Filter]
     }
 
-    /// One app's answer, part by part.
-    struct Screen: Decodable, Sendable {
-        struct Note: Decodable, Sendable {
-            let text: String
-            let busy: Bool
-        }
-
-        struct Side: Decodable, Sendable {
-            let kind: String
-            let tested: Bool
-            let word: String
-            let names: String
-        }
-
-        struct Standing: Decodable, Sendable {
-            let tested: Bool
-            let strong: String
-            let rest: String
-            let foot: String
-        }
-
-        struct Reading: Decodable, Sendable {
-            /// `checking`, `unreached` or `read`.
-            let state: String
-            let kind: String
-            let tested: Bool
-            let word: String
-            let gloss: String
-            /// Each position and who holds it, when the sources differ.
-            let sides: [Side]
-            let standing: Standing?
-            let again: String?
-            let notes: [Note]
-        }
-
-        struct Link: Decodable, Sendable {
-            let label: String
-            let url: String
-        }
-
-        struct Owners: Decodable, Sendable {
-            struct Site: Decodable, Sendable {
-                let provider: String
-                let name: String
-                let caption: String
-                let url: String
-            }
-
-            let title: String
-            let line: String
-            let links: [Site]
-            let action: String
-        }
-
-        struct Evidence: Decodable, Sendable {
-            let kind: String
-            let site: String
-            let url: String?
-            let date: String
-        }
-
-        struct Action: Decodable, Sendable {
-            let label: String
-            /// `tried`, `wrong` or `missing` for a report, `retry` to ask the providers again.
-            let does: String
-        }
-
-        struct Source: Decodable, Sendable {
-            let provider: String
-            let name: String
-            let role: String
-            /// `link`, `pending`, `failed`, `absent` or `stated`.
-            let state: String
-            let quiet: String?
-            let kind: String?
-            let tested: Bool
-            let word: String?
-            let theirs: String?
-            let meta: String?
-            let summary: String?
-            let evidence: [Evidence]
-            let evidenceTitle: String?
-            let link: Link?
-            let action: Action?
-        }
-
-        struct Shared: Decodable, Sendable {
-            let strong: String
-            let rest: String
-        }
-
-        let id: Int
-        let name: String
-        let letter: String
-        let sub: String
-        let storeUrl: String
-        let eyebrow: String
-        let reading: Reading
-        let owners: Owners
-        let sourcesTitle: String
-        let sources: [Source]
-        let shared: [Shared]
-        let credits: [String]
-        let legend: String
-    }
-
     /// The key to the drawings.
     struct Legend: Decodable, Sendable {
         struct Row: Decodable, Sendable {
@@ -220,40 +97,6 @@ extension Core {
         let testedTitle: String
         let tested: String
         let report: String
-    }
-
-    /// Where a report about one app can go.
-    struct Routes: Decodable, Sendable {
-        struct Route: Decodable, Sendable {
-            let provider: String
-            let name: String
-            let badge: String?
-            let line: String
-            let open: Screen.Link
-            let listing: Screen.Link?
-            let makeDefault: String?
-        }
-
-        struct Group: Decodable, Sendable {
-            let intent: String
-            let title: String
-            let routes: [Route]
-        }
-
-        let title: String
-        let line: String
-        let groups: [Group]
-        let note: String
-        /// The App Store link a person pastes into a community's form.
-        let copies: String
-    }
-
-    /// What is known about an app no directory lists: a name read from its link, for display only.
-    struct Known: Sendable {
-        var name: String?
-        var storefront: String?
-        /// Its maker, where the App Store named one. Apple's own apps are kept in a section of their own.
-        var developer: String?
     }
 
     /// The Library: what the person keeps, or what they saw. The part not on show is nil.
@@ -407,7 +250,7 @@ extension Core {
             }
             context["store"] = answered
         }
-        return decoded(Pick.self, call("pick", [typed, Self.json(context)]))
+        return decoded(Pick.self, call("pick", [typed, Self.jsonText(context)]))
     }
 
     /// What the person saw of one app, and the words of the sheets that keep it.
@@ -470,7 +313,7 @@ extension Core {
         let text = sample ? "[]" : await SeenStore.shared.text()
         var context: [String: Any] = ["seen": (try? JSONSerialization.jsonObject(with: Data(text.utf8))) ?? [], "sample": sample]
         if let name { context["name"] = name }
-        return decoded(SeenPart.self, call("seen", [id, Self.json(context)]))
+        return decoded(SeenPart.self, call("seen", [id, Self.jsonText(context)]))
     }
 
     /// "Your report" on one kept observation.
@@ -528,7 +371,7 @@ extension Core {
         ]
         if let source { context["source"] = source }
         if let defaultSite { context["defaultSite"] = defaultSite }
-        return decoded(MyReport.self, call("myReport", [seenId, Self.json(context)]))
+        return decoded(MyReport.self, call("myReport", [seenId, Self.jsonText(context)]))
     }
 
     /// The apps a photograph's library keeps, as the page's photographs keep them.
@@ -552,7 +395,7 @@ extension Core {
         var context: [String: Any] = ["saved": saved, "known": names, "seen": seen, "status": status, "part": part, "sample": sample]
         if let filter { context["filter"] = filter }
         if let adding { context["adding"] = adding.json }
-        return decoded(Library.self, call("library", [Self.json(context)]))
+        return decoded(Library.self, call("library", [Self.jsonText(context)]))
     }
 
     /// One source in the Communities list.
@@ -781,7 +624,7 @@ extension Core {
 
     func settings(built: (safari: Bool, share: Bool)) -> SettingsList? {
         let context: [String: Any] = ["built": ["safari": built.safari, "share": built.share], "about": Self.about]
-        return decoded(SettingsList.self, call("settings", [Self.json(context)]))
+        return decoded(SettingsList.self, call("settings", [Self.jsonText(context)]))
     }
 
     func privacy() -> Privacy? {
@@ -796,7 +639,7 @@ extension Core {
     func guide(_ which: String, built: (safari: Bool, share: Bool), app: Int?) -> Guide? {
         var context: [String: Any] = ["built": ["safari": built.safari, "share": built.share]]
         if let app { context["app"] = app }
-        return decoded(Guide.self, call("guide", [which, Self.json(context)]))
+        return decoded(Guide.self, call("guide", [which, Self.jsonText(context)]))
     }
 
     /// This build's version and build number, as a tester is asked for them.
@@ -812,11 +655,11 @@ extension Core {
     func source(_ id: String, status: [String: String], sample: Bool, defaultSite: String?) -> Source? {
         var context: [String: Any] = ["status": status, "saved": saved(), "sample": sample]
         if let defaultSite { context["defaultSite"] = defaultSite }
-        return decoded(Source.self, call("source", [id, Self.json(context)]))
+        return decoded(Source.self, call("source", [id, Self.jsonText(context)]))
     }
 
-    func copyAges(status: [String: String]) -> CopyAges? {
-        decoded(CopyAges.self, call("data", [Self.json(["status": status, "saved": saved()])]))
+    func copyAges(status: [String: String], sample: Bool) -> CopyAges? {
+        decoded(CopyAges.self, call("data", [Self.jsonText(["status": status, "saved": saved(), "sample": sample])]))
     }
 
     /// - Parameters:
@@ -829,11 +672,7 @@ extension Core {
             "sample": sample, "status": status, "copies": copies(),
             "built": ["safari": built.safari, "share": built.share], "safariOn": safariOn,
         ]
-        return decoded(Diagnostics.self, call("diagnostics", [Self.json(context)]))
-    }
-
-    func words() -> Words? {
-        decoded(Words.self, call("words", []))
+        return decoded(Diagnostics.self, call("diagnostics", [Self.jsonText(context)]))
     }
 
     func rows() -> [Row] {
@@ -846,27 +685,11 @@ extension Core {
 
     /// - Parameter status: How far each provider's file has come, by provider id: `pending`, `ok` or `failed`.
     func summary(status: [String: String], sample: Bool) -> Summary? {
-        decoded(Summary.self, call("summary", [Self.json(["status": status, "sample": sample])]))
-    }
-
-    func screen(_ id: Int, known: Known?, status: [String: String]) -> Screen? {
-        var context: [String: Any] = ["status": status]
-        if let name = known?.name { context["name"] = name }
-        if let storefront = known?.storefront { context["storefront"] = storefront }
-        return decoded(Screen.self, call("screen", [id, Self.json(context)]))
+        decoded(Summary.self, call("summary", [Self.jsonText(["status": status, "sample": sample])]))
     }
 
     func legend(status: [String: String]) -> Legend? {
-        decoded(Legend.self, call("legend", [Self.json(["status": status])]))
-    }
-
-    /// - Parameter focus: `tried`, `wrong` or `missing`: the kind of report shown first.
-    func routes(_ id: Int, focus: String, known: Known?, defaultSite: String?) -> Routes? {
-        var context: [String: Any] = [:]
-        if let name = known?.name { context["name"] = name }
-        if let storefront = known?.storefront { context["storefront"] = storefront }
-        if let defaultSite { context["defaultSite"] = defaultSite }
-        return decoded(Routes.self, call("routes", [id, focus, Self.json(context)]))
+        decoded(Legend.self, call("legend", [Self.jsonText(["status": status])]))
     }
 
     // MARK: First use
@@ -1127,7 +950,7 @@ extension Core {
 
     /// One step, from the state as the last step left it and what was just done.
     func shots(_ state: String?, action: String, saved: [Int]) -> ShotsStep? {
-        decoded(ShotsStep.self, call("shots", [state ?? "null", action, Self.json(["saved": saved])]))
+        decoded(ShotsStep.self, call("shots", [state ?? "null", action, Self.jsonText(["saved": saved])]))
     }
 
     /// A lookup from screenshots, as the core takes it: the review it belongs to, in the core's text, and
@@ -1160,7 +983,7 @@ extension Core {
         if let show { context["show"] = show }
         if let away { context["away"] = ["closed": away.closed, "more": away.more] }
         if let adding { context["adding"] = adding.json }
-        return decoded(Shots.self, call("shotsScreen", [state ?? "null", Self.json(context)]))
+        return decoded(Shots.self, call("shotsScreen", [state ?? "null", Self.jsonText(context)]))
     }
 
     /// The made-up screens a photograph draws and reads, as JSON text.
@@ -1171,22 +994,5 @@ extension Core {
     /// What the stand-in App Store answers for a name, for a photograph.
     func exampleStore(_ name: String) -> [ShotsStep.App] {
         decoded([ShotsStep.App].self, call("exampleStore", [name])) ?? []
-    }
-
-    /// A value as JSON text, to hand to the core.
-    static func jsonText(_ value: Any) -> String {
-        guard JSONSerialization.isValidJSONObject(value), let data = try? JSONSerialization.data(withJSONObject: value) else { return "{}" }
-        return String(data: data, encoding: .utf8) ?? "{}"
-    }
-
-    /// A value for JSON: the text, or null.
-    static func orNull(_ value: String?) -> Any {
-        if let value { return value }
-        return NSNull()
-    }
-
-    private static func json(_ value: [String: Any]) -> String {
-        guard let data = try? JSONSerialization.data(withJSONObject: value) else { return "{}" }
-        return String(data: data, encoding: .utf8) ?? "{}"
     }
 }

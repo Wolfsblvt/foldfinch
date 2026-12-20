@@ -16,6 +16,7 @@ import { PROVIDERS, providerById, providerLinks } from "../../compat-core/src/pr
 import { FILTERS, blankApp, byApple, nameFromLink, searchApps } from "./library.js";
 import { NOTE_MAX, SIGHTINGS, readSeenList, seenKind, seenOn, sightingById } from "./sightings.js";
 import { report, reportJson, reportLines, sourceWords } from "./report.js";
+import { LOOKUP_WORDS, readShared } from "./shared.js";
 import { MADE_UP_TALLY, lookedUp, lookupTally, readyOf, reviewOf, unsureOf, chosenOf } from "./shots.js";
 import { BASIS_WORDS, PRESENTATION_WORDS, deviceLine, readApp, reportRoutes, statementKind } from "./reading.js";
 import { day } from "./index.js";
@@ -374,6 +375,7 @@ export function screenLegend(library, status = {}) {
  * @param {string | null} [context.name]
  * @param {string | null} [context.storefront]
  * @param {string | null} [context.defaultSite]  The provider the person reports to by default.
+ * @param {boolean} [context.shared]  True in the Share Sheet, where no default site is kept and the link is copied once the form has opened.
  */
 export function screenReport(library, id, focus, context = {}) {
   const app = appOf(library, id, context);
@@ -394,7 +396,7 @@ export function screenReport(library, id, focus, context = {}) {
           line: intent === "wrong" ? `Fixes to this listing go to ${provider.name}.` : `Opens their form at ${host(url)}.`,
           open: { label: "Copy link and open", url },
           listing: listing ? { label: "Their listing", url: listing } : null,
-          makeDefault: intent === "tried" && !isDefault ? "Make my default" : null,
+          makeDefault: intent === "tried" && !isDefault && !context.shared ? "Make my default" : null,
         }];
       }),
     }];
@@ -403,8 +405,31 @@ export function screenReport(library, id, focus, context = {}) {
     title: `Report on ${appName(app)}`,
     line: "Reports go to the communities, on their own sites.",
     groups,
-    note: "The App Store link is copied, so you can paste it into their form.",
+    note: context.shared ? LOOKUP_WORDS.formNote : "The App Store link is copied, so you can paste it into their form.",
     copies: storeUrl(app),
+  };
+}
+
+/**
+ * The Share Sheet's lookup, around the answer: which app was shared, or that nothing shared is an app.
+ * The answer itself is `screenAnswer`'s, for the app named here.
+ * @param {{ urls?: unknown, texts?: unknown } | null | undefined} shared  What was shared, as plain strings.
+ * @param {{ label?: string }} [context]
+ */
+export function screenLookup(shared, context = {}) {
+  const found = readShared(shared);
+  const words = LOOKUP_WORDS;
+  return {
+    title: words.title, done: words.done, close: words.close,
+    app: found.listing ? {
+      id: found.listing.appId, storefront: found.listing.storefront,
+      // Only ever shown, and only for an app no directory lists.
+      name: found.link ? nameFromLink(found.link) : null,
+      sub: `App Store ID ${found.listing.appId}`,
+    } : null,
+    nothing: found.listing ? null : { word: words.nothing, gloss: words.nothingGloss, foot: words.wentTo(found.host) },
+    from: words.from(context.label ?? "This app"),
+    formCopied: words.formCopied, linkCopied: words.linkCopied,
   };
 }
 
@@ -450,12 +475,14 @@ const SAVED_TIME = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "
 
 /**
  * When a copy was saved, as the end of a sentence: "today at 14:02", or "on 9 Dec 2026". Unlike a provider's
- * own dates, this one is a moment on this device, so it is read in local time.
+ * own dates, this one is a moment on this device, so it is read in local time. The bundled sample has only
+ * the day it was cut, which is that day everywhere.
  * @param {string | null | undefined} iso @param {number} now
  */
 function savedWhen(iso, now) {
   const time = iso ? Date.parse(iso) : NaN;
   if (Number.isNaN(time)) return "earlier";
+  if (/** @type {string} */ (iso).length === 10) return `on ${day(iso)}`;
   return SAVED_DAY.format(time) === SAVED_DAY.format(now) ? `today at ${SAVED_TIME.format(time)}` : `on ${SAVED_DAY.format(time)}`;
 }
 
@@ -711,7 +738,7 @@ export function screenGuide(which, context = {}) {
         step("Open an app in the App Store", null, app ? { kind: "store", title: `Open ${appName(app)}`, url: storeUrl(app) } : null),
         step("Tap Share"),
         step("Tap Check Duo compatibility", "Not in the list? Scroll to the end, tap Edit Actions and add it."),
-      ], "There's nothing to switch on in Settings for this one. The answer opens over the App Store. Done, or a swipe down, takes you back.")],
+      ], "There's nothing to switch on in Settings for this one. The answer opens over the App Store. Close it, or swipe down, to go back.")],
     };
   }
   if (which === "safari") {
