@@ -738,7 +738,7 @@ export function screenGuide(which, context = {}) {
         step("Open an app in the App Store", null, app ? { kind: "store", title: `Open ${appName(app)}`, url: storeUrl(app) } : null),
         step("Tap Share"),
         step("Tap Check Duo compatibility", "Not in the list? Scroll to the end, tap Edit Actions and add it."),
-      ], "There's nothing to switch on in Settings for this one. The answer opens over the App Store. Done, or a swipe down, takes you back.")],
+      ], "There's nothing to switch on in Settings for this one. The answer opens over the App Store. Close it, or swipe down, to go back.")],
     };
   }
   if (which === "safari") {
